@@ -1,6 +1,8 @@
 package config
 
 import (
+	"strings"
+
 	"github.com/spf13/viper"
 )
 
@@ -102,7 +104,8 @@ func Load() (*Config, error) {
 	viper.AddConfigPath("./config")
 	viper.AddConfigPath(".")
 
-	// 支持环境变量覆盖
+	// 支持环境变量覆盖：database.host -> DATABASE_HOST
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	viper.AutomaticEnv()
 
 	// 尝试读取配置文件
@@ -123,7 +126,8 @@ func LoadWithFile(configFile string) (*Config, error) {
 	viper.SetConfigFile(configFile)
 	viper.SetConfigType("yaml")
 
-	// 支持环境变量覆盖
+	// 支持环境变量覆盖：database.host -> DATABASE_HOST
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	viper.AutomaticEnv()
 
 	if err := viper.ReadInConfig(); err != nil {

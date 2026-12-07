@@ -1,6 +1,7 @@
 package database
 
 import (
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -9,6 +10,14 @@ import (
 
 	"github.com/d60-Lab/gin-template/internal/model"
 )
+
+// 首次启动创建 admin 时使用；不设置则保留模板默认口令。
+func initialAdminPassword() string {
+	if password := os.Getenv("SEED_ADMIN_PASSWORD"); password != "" {
+		return password
+	}
+	return "ant.design" // pragma: allowlist secret
+}
 
 // SeedDefaultAccount 首次启动时准备一个可登录的默认账号，
 // 让管理端个人中心 / 个人设置页能直接联调。已存在则不处理。
@@ -21,7 +30,7 @@ func SeedDefaultAccount(db *gorm.DB) error {
 		return nil
 	}
 
-	hashed, err := bcrypt.GenerateFromPassword([]byte("ant.design"), 14) // pragma: allowlist secret
+	hashed, err := bcrypt.GenerateFromPassword([]byte(initialAdminPassword()), 14) // pragma: allowlist secret
 	if err != nil {
 		return err
 	}

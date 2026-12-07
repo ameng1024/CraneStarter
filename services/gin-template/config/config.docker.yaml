@@ -1,44 +1,50 @@
 server:
   port: 8080
-  mode: release # debug, release, test
+  mode: release
   read_timeout: 60
   write_timeout: 60
 
 database:
   driver: postgres
-  host: postgres # Docker容器服务名
+  host: db
   port: 5432
-  database: gin_template
-  username: postgres
-  password: postgres # pragma: allowlist secret - 生产环境建议使用环境变量 ${DB_PASSWORD}
+  database: cranekit
+  username: cranekit
+  password: "" # pragma: allowlist secret - 由 DATABASE_PASSWORD 注入
   max_open_conns: 25
   max_idle_conns: 10
-  conn_max_lifetime: 300 # 秒
+  conn_max_lifetime: 300
 
+# 当前版本未使用 Redis，保留配置结构以兼容模板
 redis:
-  host: redis # Docker容器服务名
+  host: redis
   port: 6379
-  password: "" # pragma: allowlist secret - 生产环境建议使用环境变量 ${REDIS_PASSWORD}
+  password: ""
   db: 0
 
 jwt:
-  secret: your-secret-key-change-in-production # pragma: allowlist secret - 生产环境建议使用环境变量 ${JWT_SECRET}
-  expire: 86400 # 24小时，单位秒
+  secret: change-me-in-production # pragma: allowlist secret - 由 JWT_SECRET 注入
+  expire: 86400
 
-# Pprof 性能分析配置
 pprof:
-  enabled: false # 生产环境建议关闭，需要时再开启
+  enabled: false
 
-# Sentry 错误追踪配置
 sentry:
-  enabled: false # 按需开启
-  dsn: "" # Sentry DSN，从 Sentry 项目设置中获取
-  environment: production # 环境名称：development, staging, production
-  traces_sample_rate: 0.1 # 采样率，0.0-1.0，生产环境建议降低采样率
-  debug: false # 是否开启调试模式
+  enabled: false
+  dsn: ""
+  environment: production
+  traces_sample_rate: 0.1
+  debug: false
 
-# OpenTelemetry 追踪配置
 tracing:
-  enabled: false # 按需开启
-  service_name: gin-template # 服务名称
-  jaeger_endpoint: http://jaeger:14268/api/traces # Jaeger endpoint (Docker容器服务名)
+  enabled: false
+  service_name: cranekit-api
+  jaeger_endpoint: ""
+
+cos:
+  secret_id: ""
+  secret_key: ""
+  bucket: crane-1541479711
+  region: ap-guangzhou
+  base_url: ""
+  prefix: cranekit
