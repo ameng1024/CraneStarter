@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#FFF6F2E9</color>
+    <color name="ink">#FF131416</color>
+    <color name="cinnabar">#FFB03A2E</color>
+    <color name="window_background">@color/paper</color>
+</resources>

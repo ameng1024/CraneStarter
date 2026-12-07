@@ -1,0 +1,280 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "CraneKit"
+    },
+    {
+      "name": "tab_home",
+      "value": "首页"
+    },
+    {
+      "name": "tab_settings",
+      "value": "设置"
+    },
+    {
+      "name": "home_badge",
+      "value": "原生多端模板"
+    },
+    {
+      "name": "home_title",
+      "value": "三端同源，从这里开始"
+    },
+    {
+      "name": "home_subtitle",
+      "value": "一套架构，iOS、Android 与 HarmonyOS 共用同一份约定。"
+    },
+    {
+      "name": "home_platforms",
+      "value": "iOS · Android · HarmonyOS"
+    },
+    {
+      "name": "home_current_target",
+      "value": "当前工程"
+    },
+    {
+      "name": "label_environment",
+      "value": "环境"
+    },
+    {
+      "name": "label_version",
+      "value": "版本"
+    },
+    {
+      "name": "label_bundle_id",
+      "value": "Bundle ID"
+    },
+    {
+      "name": "label_api_base",
+      "value": "API 地址"
+    },
+    {
+      "name": "label_cache",
+      "value": "缓存"
+    },
+    {
+      "name": "env_debug",
+      "value": "开发"
+    },
+    {
+      "name": "env_release",
+      "value": "生产"
+    },
+    {
+      "name": "home_capabilities",
+      "value": "已内置能力"
+    },
+    {
+      "name": "home_capability_config",
+      "value": "配置中心"
+    },
+    {
+      "name": "home_capability_config_detail",
+      "value": "环境、版本与 API 地址集中管理"
+    },
+    {
+      "name": "home_capability_network",
+      "value": "网络层"
+    },
+    {
+      "name": "home_capability_network_detail",
+      "value": "统一响应、错误与 Token 注入"
+    },
+    {
+      "name": "home_capability_storage",
+      "value": "本地存储"
+    },
+    {
+      "name": "home_capability_storage_detail",
+      "value": "偏好设置与登录态持久化"
+    },
+    {
+      "name": "home_capability_design",
+      "value": "设计系统"
+    },
+    {
+      "name": "home_capability_design_detail",
+      "value": "色彩、字体与常用组件"
+    },
+    {
+      "name": "home_capability_i18n",
+      "value": "多语言"
+    },
+    {
+      "name": "home_capability_i18n_detail",
+      "value": "中英文资源与运行时切换"
+    },
+    {
+      "name": "home_capability_log",
+      "value": "日志"
+    },
+    {
+      "name": "home_capability_log_detail",
+      "value": "统一出口，便于定位问题"
+    },
+    {
+      "name": "home_next_steps",
+      "value": "开始改造"
+    },
+    {
+      "name": "home_step_rename",
+      "value": "01 改名称与 Bundle ID"
+    },
+    {
+      "name": "home_step_rename_detail",
+      "value": "运行 scripts/bootstrap.sh 或手动替换"
+    },
+    {
+      "name": "home_step_business",
+      "value": "02 替换首页与业务模块"
+    },
+    {
+      "name": "home_step_business_detail",
+      "value": "在 Features 下新增页面与状态"
+    },
+    {
+      "name": "home_step_release",
+      "value": "03 补齐签名与上架配置"
+    },
+    {
+      "name": "home_step_release_detail",
+      "value": "图标、隐私清单、商店素材"
+    },
+    {
+      "name": "settings_title",
+      "value": "设置"
+    },
+    {
+      "name": "settings_appearance",
+      "value": "外观"
+    },
+    {
+      "name": "settings_appearance_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "settings_appearance_light",
+      "value": "浅色"
+    },
+    {
+      "name": "settings_appearance_dark",
+      "value": "深色"
+    },
+    {
+      "name": "settings_language",
+      "value": "语言"
+    },
+    {
+      "name": "settings_language_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "settings_language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_language_english",
+      "value": "English"
+    },
+    {
+      "name": "settings_language_hint",
+      "value": "切换后重启应用生效"
+    },
+    {
+      "name": "settings_storage",
+      "value": "存储"
+    },
+    {
+      "name": "settings_clear_cache",
+      "value": "清除缓存"
+    },
+    {
+      "name": "settings_clear_cache_detail",
+      "value": "删除临时文件，不影响登录状态"
+    },
+    {
+      "name": "settings_about",
+      "value": "关于"
+    },
+    {
+      "name": "settings_about_detail",
+      "value": "版本、环境与开源说明"
+    },
+    {
+      "name": "settings_developer",
+      "value": "开发者"
+    },
+    {
+      "name": "settings_developer_detail",
+      "value": "仅调试构建显示"
+    },
+    {
+      "name": "about_title",
+      "value": "关于"
+    },
+    {
+      "name": "about_tagline",
+      "value": "原生多端工程模板"
+    },
+    {
+      "name": "about_version",
+      "value": "版本"
+    },
+    {
+      "name": "about_environment",
+      "value": "环境"
+    },
+    {
+      "name": "about_bundle_id",
+      "value": "Bundle ID"
+    },
+    {
+      "name": "about_api_base",
+      "value": "API 地址"
+    },
+    {
+      "name": "about_description",
+      "value": "为 SwiftUI、Compose 与 ArkUI 准备的共性基础设施。克隆后改名字，就能开始写业务。"
+    },
+    {
+      "name": "common_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "common_confirm",
+      "value": "确定"
+    },
+    {
+      "name": "common_clear",
+      "value": "清除"
+    },
+    {
+      "name": "common_copied",
+      "value": "已复制"
+    },
+    {
+      "name": "cache_empty",
+      "value": "暂无缓存"
+    },
+    {
+      "name": "cache_cleared",
+      "value": "缓存已清除"
+    },
+    {
+      "name": "language_restart_hint",
+      "value": "语言设置将在下次启动生效"
+    },
+    {
+      "name": "about_copyright",
+      "value": "© 2026 NovLearn"
+    },
+    {
+      "name": "module_desc",
+      "value": "CraneKit 模板入口模块"
+    },
+    {
+      "name": "ability_desc",
+      "value": "CraneKit 主界面"
+    }
+  ]
+}

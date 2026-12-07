@@ -1,0 +1,55 @@
+# macOS
+
+.DS_Store
+
+# 本地归档，不入库
+.archive/
+
+# Xcode
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Android / Gradle
+.gradle/
+.kotlin/
+**/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# HarmonyOS
+.hvigor/
+**/oh_modules/
+**/.preview/
+**/build/default/
+*.hap
+*.app
+
+# 密钥与签名
+*.jks
+*.keystore
+*.p12
+*.p7b
+*.cer
+*.csr
+*.mobileprovision
+.private/
+keystore.properties
+
+# 环境变量
+.env
+.env.*
+!.env.example
+
+# Go 本地构建产物
+/services/gin-template/server

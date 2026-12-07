@@ -1,0 +1,13 @@
+{
+  "modelVersion": "5.0.5",
+  "name": "crane-harmony",
+  "version": "1.0.0",
+  "description": "CraneKit HarmonyOS template",
+  "main": "",
+  "author": "novlearn",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hypium": "1.0.21"
+  }
+}

@@ -1,0 +1,280 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "CraneKit"
+    },
+    {
+      "name": "tab_home",
+      "value": "Home"
+    },
+    {
+      "name": "tab_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "home_badge",
+      "value": "Native multi-platform template"
+    },
+    {
+      "name": "home_title",
+      "value": "One foundation. Three native platforms."
+    },
+    {
+      "name": "home_subtitle",
+      "value": "A shared architecture for iOS, Android and HarmonyOS."
+    },
+    {
+      "name": "home_platforms",
+      "value": "iOS · Android · HarmonyOS"
+    },
+    {
+      "name": "home_current_target",
+      "value": "Current project"
+    },
+    {
+      "name": "label_environment",
+      "value": "Environment"
+    },
+    {
+      "name": "label_version",
+      "value": "Version"
+    },
+    {
+      "name": "label_bundle_id",
+      "value": "Bundle ID"
+    },
+    {
+      "name": "label_api_base",
+      "value": "API base URL"
+    },
+    {
+      "name": "label_cache",
+      "value": "Cache"
+    },
+    {
+      "name": "env_debug",
+      "value": "Debug"
+    },
+    {
+      "name": "env_release",
+      "value": "Release"
+    },
+    {
+      "name": "home_capabilities",
+      "value": "Built in"
+    },
+    {
+      "name": "home_capability_config",
+      "value": "Configuration"
+    },
+    {
+      "name": "home_capability_config_detail",
+      "value": "Environment, version and API base in one place"
+    },
+    {
+      "name": "home_capability_network",
+      "value": "Networking"
+    },
+    {
+      "name": "home_capability_network_detail",
+      "value": "Envelope decoding, errors and auth injection"
+    },
+    {
+      "name": "home_capability_storage",
+      "value": "Storage"
+    },
+    {
+      "name": "home_capability_storage_detail",
+      "value": "Preferences and session persistence"
+    },
+    {
+      "name": "home_capability_design",
+      "value": "Design system"
+    },
+    {
+      "name": "home_capability_design_detail",
+      "value": "Colors, typography and shared components"
+    },
+    {
+      "name": "home_capability_i18n",
+      "value": "Localization"
+    },
+    {
+      "name": "home_capability_i18n_detail",
+      "value": "Chinese and English resources"
+    },
+    {
+      "name": "home_capability_log",
+      "value": "Logging"
+    },
+    {
+      "name": "home_capability_log_detail",
+      "value": "One outlet for easier debugging"
+    },
+    {
+      "name": "home_next_steps",
+      "value": "Make it yours"
+    },
+    {
+      "name": "home_step_rename",
+      "value": "01 Rename the project"
+    },
+    {
+      "name": "home_step_rename_detail",
+      "value": "Run scripts/bootstrap.sh or edit by hand"
+    },
+    {
+      "name": "home_step_business",
+      "value": "02 Replace home and features"
+    },
+    {
+      "name": "home_step_business_detail",
+      "value": "Add screens and state under Features"
+    },
+    {
+      "name": "home_step_release",
+      "value": "03 Prepare signing and release"
+    },
+    {
+      "name": "home_step_release_detail",
+      "value": "Icons, privacy manifest and store assets"
+    },
+    {
+      "name": "settings_title",
+      "value": "Settings"
+    },
+    {
+      "name": "settings_appearance",
+      "value": "Appearance"
+    },
+    {
+      "name": "settings_appearance_system",
+      "value": "System"
+    },
+    {
+      "name": "settings_appearance_light",
+      "value": "Light"
+    },
+    {
+      "name": "settings_appearance_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "settings_language",
+      "value": "Language"
+    },
+    {
+      "name": "settings_language_system",
+      "value": "System"
+    },
+    {
+      "name": "settings_language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "settings_language_english",
+      "value": "English"
+    },
+    {
+      "name": "settings_language_hint",
+      "value": "Takes effect after restart"
+    },
+    {
+      "name": "settings_storage",
+      "value": "Storage"
+    },
+    {
+      "name": "settings_clear_cache",
+      "value": "Clear cache"
+    },
+    {
+      "name": "settings_clear_cache_detail",
+      "value": "Removes temporary files, keeps you signed in"
+    },
+    {
+      "name": "settings_about",
+      "value": "About"
+    },
+    {
+      "name": "settings_about_detail",
+      "value": "Version, environment and details"
+    },
+    {
+      "name": "settings_developer",
+      "value": "Developer"
+    },
+    {
+      "name": "settings_developer_detail",
+      "value": "Only visible in debug builds"
+    },
+    {
+      "name": "about_title",
+      "value": "About"
+    },
+    {
+      "name": "about_tagline",
+      "value": "A native multi-platform template"
+    },
+    {
+      "name": "about_version",
+      "value": "Version"
+    },
+    {
+      "name": "about_environment",
+      "value": "Environment"
+    },
+    {
+      "name": "about_bundle_id",
+      "value": "Bundle ID"
+    },
+    {
+      "name": "about_api_base",
+      "value": "API base URL"
+    },
+    {
+      "name": "about_description",
+      "value": "Shared foundations for SwiftUI, Compose and ArkUI. Clone it, rename it, and start building."
+    },
+    {
+      "name": "common_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "common_confirm",
+      "value": "OK"
+    },
+    {
+      "name": "common_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "common_copied",
+      "value": "Copied"
+    },
+    {
+      "name": "cache_empty",
+      "value": "No cache yet"
+    },
+    {
+      "name": "cache_cleared",
+      "value": "Cache cleared"
+    },
+    {
+      "name": "language_restart_hint",
+      "value": "Language changes apply on next launch"
+    },
+    {
+      "name": "about_copyright",
+      "value": "© 2026 NovLearn"
+    },
+    {
+      "name": "module_desc",
+      "value": "CraneKit template entry module"
+    },
+    {
+      "name": "ability_desc",
+      "value": "CraneKit main ability"
+    }
+  ]
+}

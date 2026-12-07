@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "CraneKit entry module",
+  "main": "",
+  "author": "novlearn",
+  "license": "MIT",
+  "dependencies": {
+    "common": "file:../commons/common"
+  }
+}

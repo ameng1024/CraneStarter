@@ -1,0 +1,112 @@
+# CraneKit
+
+原生多端 App 工程模板。iOS、Android、HarmonyOS 三端共用一套目录约定、设计语言和接口契约，后端附带 Go + Gin 服务模板。
+
+新应用从这份仓库克隆后，只需跑一次改名脚本，就能得到一个三端可编译、带基础能力的空壳，直接从业务功能开始写。
+
+## 已内置
+
+| 能力 | iOS | Android | HarmonyOS |
+| --- | --- | --- | --- |
+| 分层与依赖注入 | `AppContainer` | `AppContainer` | `AppContainer` + `GlobalContext` |
+| 环境配置（Debug/Release） | `AppConfig` | `AppConfig` + BuildConfig | `AppConfig` |
+| 网络层（统一 `code/message/data` 契约） | `APIClient` actor | `ApiClient` + OkHttp | `HttpClient` |
+| Token 存储 | Keychain + `SessionStore` | DataStore + `SessionStore` | Preferences + `SessionStore` |
+| 偏好设置 | `SettingsStore` | `SettingsStore` | `SettingsStore` |
+| 外观（跟随系统/浅色/深色） | ✅ | ✅ | ✅ |
+| 中英文资源 | String Catalog | `values` / `values-en` | `base` / `en_US` |
+| 设计令牌与通用组件 | `DesignSystem/` | `core/design/` | `entry/components/` + 资源色板 |
+| 导航骨架（首页/设置/关于） | `TabView` + `NavigationStack` | Navigation Compose | `Tabs` + `Navigation` |
+| 日志 | OSLog | `AppLog` | hilog |
+| 单元测试 | Swift Testing | JUnit | 手动验收（测试框架待接） |
+
+## 目录
+
+```
+apps/CraneIOS          iOS（SwiftUI，iOS 27+）
+apps/CraneAndroid      Android（Jetpack Compose + Material 3，minSdk 31）
+apps/CraneHarmonyOS    HarmonyOS（ArkTS + ArkUI V2）
+services/gin-template  Go + Gin 后端模板（独立演进，按需接入）
+assets/logo            品牌图标源文件
+docs/                  架构、设计系统、新增功能说明
+scripts/bootstrap.sh   克隆后一键改名
+```
+
+## 从模板创建新应用
+
+```bash
+# 1. 复制仓库（不要保留原仓库的 .git）
+cp -R CraneKit MyApp && cd MyApp && rm -rf .git
+
+# 2. 改名：应用名、包名/Bundle ID
+./scripts/bootstrap.sh MyApp com.example.myapp
+
+# 3. 三端分别打开构建
+```
+
+应用名使用大驼峰（会生成 `MyAppIOS`、`MyAppAndroid`、`MyAppHarmonyOS`），包名同时用作 iOS Bundle ID、Android `applicationId` 和鸿蒙 `bundleName`。
+
+改名脚本会同步处理目录名、Xcode target/scheme、Gradle 命名空间、鸿蒙模块引用和显示名称。后端 Go module 不自动改，按需手动调整。
+
+## 构建
+
+iOS：
+
+```bash
+xcodebuild -project apps/CraneIOS/CraneIOS.xcodeproj \
+  -scheme CraneIOS \
+  -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.0' build
+```
+
+Android：
+
+```bash
+cd apps/CraneAndroid
+./gradlew :app:assembleDebug
+```
+
+HarmonyOS：用 DevEco Studio 打开 `apps/CraneHarmonyOS` 运行；命令行构建需要本机 DevEco SDK：
+
+```bash
+cd apps/CraneHarmonyOS
+ohpm install --all
+export DEVECO_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk
+export NODE_HOME=/Applications/DevEco-Studio.app/Contents/tools/node
+export PATH="$NODE_HOME/bin:$PATH"
+/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw assembleHap \
+  --mode module -p product=default -p buildMode=debug --no-daemon
+```
+
+鸿蒙真机安装需要签名，模板默认不携带任何个人证书。首次在 DevEco 打开项目后：
+
+1. `File → Project Structure → Signing Configs`
+2. 勾选「自动生成签名文件」，选择自己的华为开发者团队
+3. `Apply → OK`，DevEco 会生成本机调试证书并写回 `build-profile.json5`
+4. 重新构建，产物为 `entry/build/default/outputs/default/entry-default-signed.hap`
+5. `hdc install -r entry-default-signed.hap`
+
+自动生成的签名配置含本机绝对路径，提交前不要把 `build-profile.json5` 里的 `signingConfigs` 一起提交。
+
+## 接口契约
+
+三端网络层都按 `services/gin-template` 的响应格式实现：
+
+```json
+{ "code": 0, "message": "success", "data": {} }
+```
+
+`code == 0` 为成功，其余按业务错误处理。换后端时只改各端 `AppConfig` 里的 base URL 和 `APIError` 映射，不动 UI。
+
+## 下一步
+
+- 新增业务功能的三端对照步骤见 [docs/new-feature.md](docs/new-feature.md)
+- 分层、配置、错误处理约定见 [docs/architecture.md](docs/architecture.md)
+- 颜色、字体、间距、组件用法见 [docs/design-system.md](docs/design-system.md)
+
+## 已知约束
+
+- Android 使用 AGP 9.4.1，Kotlin 支持已内置，不要再 apply `org.jetbrains.kotlin.android`，否则会报 `extension 'kotlin' already registered`。
+- iOS 的自定义 Info.plist 键必须走显式 `INFOPLIST_FILE`；`INFOPLIST_KEY_*` 只对系统已知键生效。
+- 鸿蒙命令行构建依赖 DevEco 内置 SDK 与 Node，并先执行 `ohpm install --all`；系统 `~/Library/Huawei/Sdk` 缺 API 包时会报 `00303312`。
+- 鸿蒙模板默认不写 `signingConfigs`，CLI 直接构建只会得到 `entry-default-unsigned.hap`；真机安装前先在 DevEco 里自动生成签名。
+- iOS 27 的 deployment target 只能跑 iOS 27 模拟器；`iPhone 17 Pro` 若还是 iOS 26.5，请改用 `iPhone 17` 或 `iPhone 18 Pro Max`。
