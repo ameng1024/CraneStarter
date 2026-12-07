@@ -12,8 +12,8 @@ struct RootView: View {
                 HomeView()
             }
 
-            Tab("设置", systemImage: "gearshape") {
-                SettingsView()
+            Tab("我的", systemImage: "person.crop.circle") {
+                ProfileView()
             }
         }
         .tint(AppColor.accent)

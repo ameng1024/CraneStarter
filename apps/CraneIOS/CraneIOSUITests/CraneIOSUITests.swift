@@ -31,26 +31,32 @@ final class CraneIOSUITests: XCTestCase {
         attachScreenshot(of: app, name: "01-home")
 
         let tabBar = app.tabBars.firstMatch
-        if tabBar.waitForExistence(timeout: 5) {
-            tabBar.buttons.element(boundBy: 1).tap()
-        } else {
-            app.buttons["设置"].firstMatch.tap()
-        }
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
+        tabBar.buttons["我的"].tap()
+        XCTAssertTrue(app.navigationBars["我的"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, name: "02-profile")
+
+        app.buttons["个人信息"].tap()
+        XCTAssertTrue(app.navigationBars["个人信息"].waitForExistence(timeout: 5))
+        attachScreenshot(of: app, name: "03-profile-detail")
+        app.navigationBars["个人信息"].buttons.firstMatch.tap()
+
+        app.buttons["设置"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, name: "02-settings")
+        attachScreenshot(of: app, name: "04-settings")
 
         let dark = app.buttons["深色"].firstMatch
         if dark.waitForExistence(timeout: 3) {
             dark.tap()
         }
-        attachScreenshot(of: app, name: "03-dark")
+        attachScreenshot(of: app, name: "05-dark")
 
         let about = app.buttons["关于"].firstMatch
         if about.waitForExistence(timeout: 3) {
             about.tap()
         }
         XCTAssertTrue(app.staticTexts["版本"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, name: "04-about")
+        attachScreenshot(of: app, name: "06-about")
     }
 
     private func attachScreenshot(of app: XCUIApplication, name: String) {

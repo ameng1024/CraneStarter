@@ -30,15 +30,7 @@ struct HomeView: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 14) {
-                Image("BrandMark")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 56, height: 56)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(AppColor.separator.opacity(0.6))
-                    )
+                BrandMarkAvatar(size: 56, cornerRadius: 16)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(container.config.displayName)
