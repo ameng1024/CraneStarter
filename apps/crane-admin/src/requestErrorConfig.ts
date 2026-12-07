@@ -64,7 +64,7 @@ export const errorConfig: RequestConfig = {
               });
               break;
             case ErrorShowType.REDIRECT:
-              window.location.href = '/user/login';
+              window.location.href = '/admin/user/login';
               break;
             default:
               message.error(errorMessage);

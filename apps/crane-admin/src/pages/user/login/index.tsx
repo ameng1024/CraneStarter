@@ -32,7 +32,12 @@ const getSafeRedirectUrl = (redirect: string | null): string => {
   try {
     const parsed = new URL(redirect, window.location.origin);
     if (parsed.origin !== window.location.origin) return '/';
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    let path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    // 兼容旧地址把 /admin 带进 redirect 的情况，避免 history.push 再拼一次前缀
+    if (path === '/admin') path = '/';
+    if (path.startsWith('/admin/')) path = path.slice('/admin'.length);
+    if (path.startsWith('/user/login')) return '/';
+    return path;
   } catch {
     return '/';
   }
@@ -226,7 +231,7 @@ const Login: React.FC = () => {
                 }}
                 placeholder={intl.formatMessage({
                   id: 'pages.login.username.placeholder',
-                  defaultMessage: '用户名：admin',
+                  defaultMessage: '请输入用户名',
                 })}
                 rules={[
                   {

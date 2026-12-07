@@ -26,6 +26,8 @@
 apps/CraneIOS          iOS（SwiftUI，iOS 27+）
 apps/CraneAndroid      Android（Jetpack Compose + Material 3，minSdk 31）
 apps/CraneHarmonyOS    HarmonyOS（ArkTS + ArkUI V2）
+apps/crane-web         官网（Next.js 16 + Tailwind CSS）
+apps/crane-admin       运营后台（Umi Max + Ant Design Pro）
 services/gin-template  Go + Gin 后端模板（独立演进，按需接入）
 assets/logo            品牌图标源文件
 docs/                  架构、设计系统、新增功能说明
@@ -65,6 +67,14 @@ cd apps/CraneAndroid
 ./gradlew :app:assembleDebug
 ```
 
+官网 / Admin：
+
+```bash
+cd apps/crane-web && npm install && npm run dev   # http://localhost:3000
+
+cd apps/crane-admin && npm install && npm run dev # http://localhost:8000/admin/
+```
+
 HarmonyOS：用 DevEco Studio 打开 `apps/CraneHarmonyOS` 运行；命令行构建需要本机 DevEco SDK：
 
 ```bash
@@ -86,6 +96,15 @@ export PATH="$NODE_HOME/bin:$PATH"
 5. `hdc install -r entry-default-signed.hap`
 
 自动生成的签名配置含本机绝对路径，提交前不要把 `build-profile.json5` 里的 `signingConfigs` 一起提交。
+
+## 线上地址
+
+- 官网：<https://crane.aurvis.com.cn>
+- Admin：<https://crane.aurvis.com.cn/admin/>
+- 访问统计：<https://analytics.aurvis.com.cn>
+- GitHub：<https://github.com/ameng1024/CraneKit>
+
+生产部署说明见 [deploy/production/README.md](deploy/production/README.md)。
 
 ## 接口契约
 

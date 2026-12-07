@@ -22,11 +22,10 @@ import {
 import { currentUser as queryCurrentUser } from '@/services/ant-design-pro/api';
 import defaultSettings from '../config/defaultSettings';
 import { errorConfig } from './requestErrorConfig';
+import { isLoginRoute, normalizeRoutePath, stripAdminBase } from './utils/route';
 
 const isDev = process.env.NODE_ENV === 'development';
 const loginPath = '/user/login';
-const normalizePath = (path: string) => path.replace(/\/+$/, '') || '/';
-const isLoginPath = (path: string) => normalizePath(path) === loginPath;
 
 /**
  * @see https://umijs.org/docs/api/runtime-config#getinitialstate
@@ -47,9 +46,9 @@ export async function getInitialState(): Promise<{
     } catch (_error) {
       const { pathname, search, hash } = history.location;
       // 请求层遇到 401 时已跳转到登录页，这里避免重复 replace 造成 redirect 嵌套
-      if (!isLoginPath(pathname)) {
+      if (!isLoginRoute(pathname)) {
         history.replace(
-          `${loginPath}?redirect=${encodeURIComponent(pathname + search + hash)}`,
+          `${loginPath}?redirect=${encodeURIComponent(stripAdminBase(pathname) + search + hash)}`,
         );
       }
     }
@@ -58,9 +57,9 @@ export async function getInitialState(): Promise<{
   // 如果不是登录页面，执行
   const { location } = history;
   if (
-    !isLoginPath(location.pathname) &&
+    !isLoginRoute(location.pathname) &&
     !['/user/register', '/user/register-result'].includes(
-      normalizePath(location.pathname),
+      normalizeRoutePath(location.pathname),
     )
   ) {
     const currentUser = await fetchUserInfo();
@@ -133,9 +132,9 @@ export const layout: RunTimeLayoutConfig = ({
     onPageChange: () => {
       const { location } = history;
       // 如果没有登录，重定向到 login
-      if (!initialState?.currentUser && !isLoginPath(location.pathname)) {
+      if (!initialState?.currentUser && !isLoginRoute(location.pathname)) {
         history.replace(
-          `${loginPath}?redirect=${encodeURIComponent(location.pathname + location.search + location.hash)}`,
+          `${loginPath}?redirect=${encodeURIComponent(stripAdminBase(location.pathname) + location.search + location.hash)}`,
         );
       }
     },
@@ -210,8 +209,8 @@ export const layout: RunTimeLayoutConfig = ({
  * @doc https://umijs.org/docs/max/request#配置
  */
 export const request: RequestConfig = {
-  // 生产环境与后端同域：Nginx 把 /api/ 反代到 Go 服务
-  baseURL: '',
+  // Admin 挂在 /admin 下，接口统一走 /admin/api，由 Admin 容器内 Nginx 去掉前缀后转发。
+  baseURL: '/admin',
   ...errorConfig,
 };
 

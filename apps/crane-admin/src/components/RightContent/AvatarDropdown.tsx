@@ -41,13 +41,13 @@ const loginOut = async () => {
   } catch {
     // Local logout has already cleared user state; redirect should still proceed.
   }
-  const { search, pathname } = window.location;
+  const { search, pathname } = history.location;
   const urlParams = new URL(window.location.href).searchParams;
   const searchParams = new URLSearchParams({
     redirect: pathname + search,
   });
   const redirect = urlParams.get('redirect');
-  if (window.location.pathname !== '/user/login' && !redirect) {
+  if (pathname.replace(/\/+$/, '') !== '/user/login' && !redirect) {
     history.replace({
       pathname: '/user/login',
       search: searchParams.toString(),

@@ -65,7 +65,7 @@ function renderErrorFallback(
               defaultMessage: 'Reload Page',
             })}
           </Button>,
-          <Button href="/" key="home">
+          <Button href="/admin/" key="home">
             {intl.formatMessage({
               id: 'app.error.home',
               defaultMessage: 'Back Home',

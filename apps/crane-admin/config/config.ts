@@ -31,7 +31,7 @@ const commitHash =
  * @description 部署时的路径，如果部署在非根目录下，需要配置这个变量
  * @doc https://umijs.org/docs/api/config#publicpath
  */
-const PUBLIC_PATH: string = '/';
+const PUBLIC_PATH: string = '/admin/';
 
 export default defineConfig({
   alias: {
@@ -44,6 +44,7 @@ export default defineConfig({
    */
   hash: true,
 
+  base: PUBLIC_PATH,
   publicPath: PUBLIC_PATH,
 
   /**
@@ -115,7 +116,7 @@ export default defineConfig({
    * @doc https://umijs.org/docs/max/layout-menu
    */
   title: 'CraneKit',
-  favicons: ['/favicon.png'],
+  favicons: [join(PUBLIC_PATH, 'favicon.png')],
   layout: {
     locale: true,
     ...defaultSettings,

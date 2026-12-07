@@ -5,7 +5,7 @@ export default {
   'pages.login.accountLogin.errorMessage': '用户名或密码错误',
   'pages.login.failure': '登录失败，请重试！',
   'pages.login.success': '登录成功！',
-  'pages.login.username.placeholder': '用户名: admin',
+  'pages.login.username.placeholder': '请输入用户名',
   'pages.login.username.required': '用户名是必填项！',
   'pages.login.password.placeholder': '请输入密码',
   'pages.login.password.required': '密码是必填项！',

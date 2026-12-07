@@ -5,7 +5,7 @@ export default {
   'pages.login.accountLogin.errorMessage': 'Incorrect username or password',
   'pages.login.failure': 'Login failed, please try again!',
   'pages.login.success': 'Login successful!',
-  'pages.login.username.placeholder': 'Username: admin',
+  'pages.login.username.placeholder': 'Please input your username',
   'pages.login.username.required': 'Please input your username!',
   'pages.login.password.placeholder': 'Please input your password',
   'pages.login.password.required': 'Please input your password!',
