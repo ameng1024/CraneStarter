@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -15,9 +17,11 @@ import (
 )
 
 var (
-	ErrUserExists      = errors.New("user already exists")
-	ErrUserNotFound    = errors.New("user not found")
-	ErrInvalidPassword = errors.New("invalid password")
+	ErrUserExists       = errors.New("user already exists")
+	ErrUserNotFound     = errors.New("user not found")
+	ErrInvalidPassword  = errors.New("invalid password")
+	ErrNotSystemAccount = errors.New("system account required")
+	ErrInvalidPhone     = errors.New("invalid phone number")
 )
 
 // UserService 用户服务接口
@@ -26,8 +30,8 @@ type UserService interface {
 	GetByID(ctx context.Context, id string) (*dto.UserResponse, error)
 	Update(ctx context.Context, id string, req *dto.UpdateUserRequest) (*dto.UserResponse, error)
 	Delete(ctx context.Context, id string) error
-	Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error)
-	List(ctx context.Context, page, pageSize int) ([]*dto.UserResponse, error)
+	Login(ctx context.Context, req *dto.LoginRequest, ip string) (*dto.LoginResponse, error)
+	List(ctx context.Context, page, pageSize int, keyword string) (*dto.UserListResponse, error)
 }
 
 type userService struct {
@@ -69,12 +73,18 @@ func (s *userService) Create(ctx context.Context, req *dto.CreateUserRequest) (*
 	}
 
 	// 创建用户
+	role := req.Role
+	if role == "" {
+		role = model.RoleUser
+	}
+
 	user := &model.User{
 		ID:       uuid.New().String(),
 		Username: req.Username,
 		Email:    req.Email,
 		Password: hashedPassword, // pragma: allowlist secret
 		Age:      req.Age,
+		Role:     role,
 	}
 
 	if err := s.userRepo.Create(ctx, user); err != nil {
@@ -105,14 +115,31 @@ func (s *userService) Update(ctx context.Context, id string, req *dto.UpdateUser
 	}
 
 	// 更新字段
-	if req.Username != nil {
+	if req.Username != nil && *req.Username != user.Username {
+		existing, err := s.userRepo.GetByUsername(ctx, *req.Username)
+		if err != nil {
+			return nil, err
+		}
+		if existing != nil && existing.ID != user.ID {
+			return nil, ErrUserExists
+		}
 		user.Username = *req.Username
 	}
-	if req.Email != nil {
+	if req.Email != nil && *req.Email != user.Email {
+		existing, err := s.userRepo.GetByEmail(ctx, *req.Email)
+		if err != nil {
+			return nil, err
+		}
+		if existing != nil && existing.ID != user.ID {
+			return nil, ErrUserExists
+		}
 		user.Email = *req.Email
 	}
 	if req.Age != nil {
 		user.Age = *req.Age
+	}
+	if req.Role != nil {
+		user.Role = *req.Role
 	}
 
 	if err := s.userRepo.Update(ctx, user); err != nil {
@@ -134,8 +161,13 @@ func (s *userService) Delete(ctx context.Context, id string) error {
 	return s.userRepo.Delete(ctx, id)
 }
 
-func (s *userService) Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error) {
-	user, err := s.userRepo.GetByUsername(ctx, req.Username)
+func (s *userService) Login(ctx context.Context, req *dto.LoginRequest, ip string) (*dto.LoginResponse, error) {
+	username := strings.TrimSpace(req.Username)
+	if username == "" || req.Password == "" {
+		return nil, ErrUserNotFound
+	}
+
+	user, err := s.userRepo.GetByUsername(ctx, username)
 	if err != nil {
 		return nil, err
 	}
@@ -148,8 +180,30 @@ func (s *userService) Login(ctx context.Context, req *dto.LoginRequest) (*dto.Lo
 		return nil, ErrInvalidPassword
 	}
 
-	// 生成 JWT token
-	token, err := jwt.GenerateToken(user.ID, user.Username, s.cfg.JWT.Secret, s.cfg.JWT.Expire) // pragma: allowlist secret
+	// 后台只允许系统账号登录，普通用户账号一律拒绝
+	if user.Role != model.RoleSystem {
+		return nil, ErrNotSystemAccount
+	}
+
+	return issueLoginToken(ctx, s.userRepo, s.cfg, user, ip)
+}
+
+// issueLoginToken 记录最近登录信息并签发带角色的 JWT
+func issueLoginToken(
+	ctx context.Context,
+	userRepo repository.UserRepository,
+	cfg *config.Config,
+	user *model.User,
+	ip string,
+) (*dto.LoginResponse, error) {
+	now := time.Now()
+	user.LastLoginAt = &now
+	user.LastLoginIP = ip
+	if err := userRepo.Update(ctx, user); err != nil {
+		return nil, err
+	}
+
+	token, err := jwt.GenerateToken(user.ID, user.Username, user.Role, cfg.JWT.Secret, cfg.JWT.Expire) // pragma: allowlist secret
 	if err != nil {
 		return nil, err
 	}
@@ -158,12 +212,25 @@ func (s *userService) Login(ctx context.Context, req *dto.LoginRequest) (*dto.Lo
 		Token:    token,
 		UserID:   user.ID,
 		Username: user.Username,
+		Role:     user.Role,
 	}, nil
 }
 
-func (s *userService) List(ctx context.Context, page, pageSize int) ([]*dto.UserResponse, error) {
+func (s *userService) List(ctx context.Context, page, pageSize int, keyword string) (*dto.UserListResponse, error) {
 	offset := (page - 1) * pageSize
-	users, err := s.userRepo.List(ctx, offset, pageSize)
+	users, err := s.userRepo.Search(ctx, keyword, offset, pageSize)
+	if err != nil {
+		return nil, err
+	}
+	total, err := s.userRepo.CountSearch(ctx, keyword)
+	if err != nil {
+		return nil, err
+	}
+	systemCount, err := s.userRepo.CountByRole(ctx, model.RoleSystem)
+	if err != nil {
+		return nil, err
+	}
+	normalCount, err := s.userRepo.CountByRole(ctx, model.RoleUser)
 	if err != nil {
 		return nil, err
 	}
@@ -173,17 +240,32 @@ func (s *userService) List(ctx context.Context, page, pageSize int) ([]*dto.User
 		responses[i] = s.toUserResponse(user)
 	}
 
-	return responses, nil
+	return &dto.UserListResponse{
+		Page:        page,
+		PageSize:    pageSize,
+		Total:       total,
+		SystemCount: systemCount,
+		NormalCount: normalCount,
+		List:        responses,
+	}, nil
 }
 
 func (s *userService) toUserResponse(user *model.User) *dto.UserResponse {
+	lastLoginAt := ""
+	if user.LastLoginAt != nil {
+		lastLoginAt = user.LastLoginAt.Format("2006-01-02 15:04:05")
+	}
 	return &dto.UserResponse{
-		ID:        user.ID,
-		Username:  user.Username,
-		Email:     user.Email,
-		Age:       user.Age,
-		CreatedAt: user.CreatedAt.Format("2006-01-02 15:04:05"),
-		UpdatedAt: user.UpdatedAt.Format("2006-01-02 15:04:05"),
+		ID:          user.ID,
+		Username:    user.Username,
+		Nickname:    user.Nickname,
+		Email:       user.Email,
+		Avatar:      user.Avatar,
+		Role:        user.Role,
+		Age:         user.Age,
+		LastLoginAt: lastLoginAt,
+		CreatedAt:   user.CreatedAt.Format("2006-01-02 15:04:05"),
+		UpdatedAt:   user.UpdatedAt.Format("2006-01-02 15:04:05"),
 	}
 }
 

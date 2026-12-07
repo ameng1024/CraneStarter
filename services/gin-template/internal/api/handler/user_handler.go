@@ -1,23 +1,40 @@
 package handler
 
 import (
+	"errors"
+
 	"github.com/gin-gonic/gin"
 
 	"github.com/d60-Lab/gin-template/internal/api/middleware"
 	"github.com/d60-Lab/gin-template/internal/dto"
 	"github.com/d60-Lab/gin-template/internal/service"
 	"github.com/d60-Lab/gin-template/pkg/response"
+	"github.com/d60-Lab/gin-template/pkg/storage"
 )
 
 // Handler 处理器结构
 type Handler struct {
-	userService service.UserService
+	userService      service.UserService
+	accountService   service.AccountService
+	articleService   service.ArticleService
+	siteAssetService service.SiteAssetService
+	storage          storage.Uploader
 }
 
 // NewHandler 创建处理器实例
-func NewHandler(userService service.UserService) *Handler {
+func NewHandler(
+	userService service.UserService,
+	accountService service.AccountService,
+	articleService service.ArticleService,
+	siteAssetService service.SiteAssetService,
+	uploader storage.Uploader,
+) *Handler {
 	return &Handler{
-		userService: userService,
+		userService:      userService,
+		accountService:   accountService,
+		articleService:   articleService,
+		siteAssetService: siteAssetService,
+		storage:          uploader,
 	}
 }
 
@@ -52,7 +69,7 @@ func (h *Handler) CreateUser(c *gin.Context) {
 	user, err := h.userService.Create(c.Request.Context(), req)
 	if err != nil {
 		if err == service.ErrUserExists {
-			response.BadRequest(c, "user already exists")
+			response.BadRequest(c, "用户名或邮箱已存在")
 			return
 		}
 		response.InternalError(c, err)
@@ -107,10 +124,19 @@ func (h *Handler) GetUser(c *gin.Context) {
 func (h *Handler) UpdateUser(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.UpdateUserRequest](c)
 
+	if currentUserID, ok := c.Get("userID"); ok && req.ID == currentUserID && req.Role != nil {
+		response.BadRequest(c, "不能修改当前登录账号的角色")
+		return
+	}
+
 	user, err := h.userService.Update(c.Request.Context(), req.ID, req)
 	if err != nil {
 		if err == service.ErrUserNotFound {
-			response.NotFound(c, "user not found")
+			response.NotFound(c, "用户不存在")
+			return
+		}
+		if err == service.ErrUserExists {
+			response.BadRequest(c, "用户名或邮箱已被占用")
 			return
 		}
 		response.InternalError(c, err)
@@ -137,9 +163,14 @@ func (h *Handler) UpdateUser(c *gin.Context) {
 func (h *Handler) DeleteUser(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.DeleteUserRequest](c)
 
+	if currentUserID, ok := c.Get("userID"); ok && req.ID == currentUserID {
+		response.BadRequest(c, "不能删除当前登录账号")
+		return
+	}
+
 	if err := h.userService.Delete(c.Request.Context(), req.ID); err != nil {
 		if err == service.ErrUserNotFound {
-			response.NotFound(c, "user not found")
+			response.NotFound(c, "用户不存在")
 			return
 		}
 		response.InternalError(c, err)
@@ -163,17 +194,73 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 func (h *Handler) Login(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.LoginRequest](c)
 
-	loginResp, err := h.userService.Login(c.Request.Context(), req)
+	var (
+		loginResp *dto.LoginResponse
+		err       error
+	)
+	if req.Type == "mobile" {
+		loginResp, err = h.accountService.LoginByPhone(c.Request.Context(), req.Phone, req.Code, c.ClientIP())
+	} else {
+		loginResp, err = h.userService.Login(c.Request.Context(), req, c.ClientIP())
+	}
 	if err != nil {
-		if err == service.ErrUserNotFound || err == service.ErrInvalidPassword {
-			response.BadRequest(c, "invalid username or password")
-			return
+		switch {
+		case errors.Is(err, service.ErrUserNotFound), errors.Is(err, service.ErrInvalidPassword):
+			response.BadRequest(c, "用户名或密码错误")
+		case errors.Is(err, service.ErrNotSystemAccount):
+			response.Forbidden(c, "仅系统账号可登录后台")
+		case errors.Is(err, service.ErrVerifyCodeInvalid):
+			response.BadRequest(c, "验证码错误或已过期")
+		case errors.Is(err, service.ErrInvalidPhone):
+			response.BadRequest(c, "请输入正确的手机号")
+		default:
+			response.InternalError(c, err)
 		}
-		response.InternalError(c, err)
 		return
 	}
 
 	response.Success(c, loginResp)
+}
+
+// SendLoginCode 发送后台登录验证码
+// @Summary 发送登录验证码
+// @Description 仅系统账号已绑定的手机号可收到验证码；开发环境直接回传验证码
+// @Tags 认证
+// @Accept json
+// @Produce json
+// @Param request body dto.SendCodeRequest true "手机号"
+// @Success 200 {object} response.Response{data=dto.SendCodeResponse}
+// @Failure 400 {object} response.Response
+// @Router /api/v1/auth/sms-code [post]
+func (h *Handler) SendLoginCode(c *gin.Context) {
+	req := middleware.MustGetRequest[dto.SendCodeRequest](c)
+
+	resp, err := h.accountService.SendLoginCode(c.Request.Context(), req)
+	if err != nil {
+		switch {
+		case errors.Is(err, service.ErrNotSystemAccount):
+			response.Forbidden(c, "该手机号未绑定系统账号")
+		case errors.Is(err, service.ErrInvalidPhone):
+			response.BadRequest(c, "请输入正确的手机号")
+		default:
+			response.InternalError(c, err)
+		}
+		return
+	}
+
+	response.Success(c, resp)
+}
+
+// Logout 用户登出
+// @Summary 用户登出
+// @Description JWT 无状态，服务端仅确认请求合法，客户端负责清除本地 token
+// @Tags 认证
+// @Produce json
+// @Security Bearer
+// @Success 200 {object} response.Response
+// @Router /api/v1/auth/logout [post]
+func (h *Handler) Logout(c *gin.Context) {
+	response.Success(c, gin.H{"status": "ok"})
 }
 
 // ListUsers 获取用户列表
@@ -191,15 +278,11 @@ func (h *Handler) ListUsers(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.ListUsersRequest](c)
 	req.SetDefaults()
 
-	users, err := h.userService.List(c.Request.Context(), req.Page, req.PageSize)
+	users, err := h.userService.List(c.Request.Context(), req.Page, req.PageSize, req.Keyword)
 	if err != nil {
 		response.InternalError(c, err)
 		return
 	}
 
-	response.Success(c, gin.H{
-		"page":      req.Page,
-		"page_size": req.PageSize,
-		"list":      users,
-	})
+	response.Success(c, users)
 }

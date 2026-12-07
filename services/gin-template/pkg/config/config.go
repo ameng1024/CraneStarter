@@ -14,6 +14,17 @@ type Config struct {
 	Sentry   SentryConfig   `mapstructure:"sentry"`
 	Tracing  TracingConfig  `mapstructure:"tracing"`
 	OSS      OSSConfig      `mapstructure:"oss"`
+	COS      COSConfig      `mapstructure:"cos"`
+}
+
+// COSConfig 腾讯云对象存储配置
+type COSConfig struct {
+	SecretID  string `mapstructure:"secret_id"`
+	SecretKey string `mapstructure:"secret_key"`
+	Bucket    string `mapstructure:"bucket"`
+	Region    string `mapstructure:"region"`
+	BaseURL   string `mapstructure:"base_url"`
+	Prefix    string `mapstructure:"prefix"`
 }
 
 // OSSConfig 对象存储配置

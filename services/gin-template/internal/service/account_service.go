@@ -1,0 +1,605 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/rand"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/d60-Lab/gin-template/internal/dto"
+	"github.com/d60-Lab/gin-template/internal/model"
+	"github.com/d60-Lab/gin-template/internal/repository"
+	"github.com/d60-Lab/gin-template/pkg/config"
+)
+
+var (
+	ErrBindingNotFound   = errors.New("binding not found")
+	ErrBindingExists     = errors.New("binding already exists")
+	ErrVerifyCodeInvalid = errors.New("verify code invalid or expired")
+	ErrSamePassword      = errors.New("new password must be different")
+)
+
+// 通知项目，与前端展示顺序一致
+var notificationCatalog = []struct {
+	Key   string
+	Title string
+}{
+	{Key: "user-message", Title: "用户消息"},
+	{Key: "system-message", Title: "系统消息"},
+	{Key: "todo-task", Title: "待办任务"},
+}
+
+var bindingCatalog = []struct {
+	Provider    string
+	Title       string
+	Placeholder string
+}{
+	{Provider: model.BindingProviderWeChat, Title: "绑定微信", Placeholder: "微信用户"},
+	{Provider: model.BindingProviderPhone, Title: "绑定手机号", Placeholder: "手机号"},
+	{Provider: model.BindingProviderQQ, Title: "绑定 QQ", Placeholder: "QQ 用户"},
+}
+
+// AccountService 账户中心服务接口
+type AccountService interface {
+	GetProfile(ctx context.Context, userID string) (*dto.ProfileResponse, error)
+	UpdateProfile(ctx context.Context, userID string, req *dto.UpdateProfileRequest) (*dto.ProfileResponse, error)
+	Overview(ctx context.Context, userID string) (*dto.AccountOverviewResponse, error)
+	ListBindings(ctx context.Context, userID string) ([]dto.BindingItem, error)
+	Bind(ctx context.Context, userID string, req *dto.BindProviderRequest) (*dto.BindingItem, error)
+	Unbind(ctx context.Context, userID, provider string) error
+	SendCode(ctx context.Context, userID string, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error)
+	SendLoginCode(ctx context.Context, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error)
+	LoginByPhone(ctx context.Context, phone, code, ip string) (*dto.LoginResponse, error)
+	ChangePassword(ctx context.Context, userID string, req *dto.ChangePasswordRequest) (*dto.PasswordStrengthResponse, error)
+	ListNotifications(ctx context.Context, userID string) ([]dto.NotificationItem, error)
+	UpdateNotifications(ctx context.Context, userID string, req *dto.UpdateNotificationRequest) ([]dto.NotificationItem, error)
+	SaveAvatar(ctx context.Context, userID, avatarURL string) (*dto.ProfileResponse, error)
+}
+
+type accountService struct {
+	userRepo    repository.UserRepository
+	accountRepo repository.AccountRepository
+	cfg         *config.Config
+}
+
+// NewAccountService 创建账户中心服务实例
+func NewAccountService(
+	userRepo repository.UserRepository,
+	accountRepo repository.AccountRepository,
+	cfg *config.Config,
+) AccountService {
+	return &accountService{
+		userRepo:    userRepo,
+		accountRepo: accountRepo,
+		cfg:         cfg,
+	}
+}
+
+func (s *accountService) GetProfile(ctx context.Context, userID string) (*dto.ProfileResponse, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrUserNotFound
+	}
+	return s.toProfile(ctx, user)
+}
+
+func (s *accountService) UpdateProfile(ctx context.Context, userID string, req *dto.UpdateProfileRequest) (*dto.ProfileResponse, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrUserNotFound
+	}
+
+	if req.Email != nil && *req.Email != user.Email {
+		existing, err := s.userRepo.GetByEmail(ctx, *req.Email)
+		if err != nil {
+			return nil, err
+		}
+		if existing != nil && existing.ID != user.ID {
+			return nil, ErrUserExists
+		}
+		user.Email = *req.Email
+	}
+	if req.Nickname != nil {
+		user.Nickname = *req.Nickname
+	}
+	if req.Signature != nil {
+		user.Signature = *req.Signature
+	}
+	if req.Title != nil {
+		user.Title = *req.Title
+	}
+	if req.Team != nil {
+		user.Team = *req.Team
+	}
+	if req.Province != nil {
+		user.Province = *req.Province
+	}
+	if req.City != nil {
+		user.City = *req.City
+	}
+	if req.Address != nil {
+		user.Address = *req.Address
+	}
+	if req.Avatar != nil {
+		user.Avatar = *req.Avatar
+	}
+	if req.Tags != nil {
+		user.Tags = joinTags(*req.Tags)
+	}
+
+	if err := s.userRepo.Update(ctx, user); err != nil {
+		return nil, err
+	}
+	return s.toProfile(ctx, user)
+}
+
+func (s *accountService) Overview(ctx context.Context, userID string) (*dto.AccountOverviewResponse, error) {
+	profile, err := s.GetProfile(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	bindings, err := s.ListBindings(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	notifications, err := s.ListNotifications(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrUserNotFound
+	}
+
+	return &dto.AccountOverviewResponse{
+		Profile:       *profile,
+		Bindings:      bindings,
+		Notifications: notifications,
+		Security: dto.SecurityOverview{
+			PasswordStrength: user.PasswordStrength,
+			PhoneBound:       phoneBound(bindings),
+			Phone:            profile.Phone,
+			Email:            profile.Email,
+			LastLoginAt:      formatTime(user.LastLoginAt),
+			LastLoginIP:      user.LastLoginIP,
+		},
+	}, nil
+}
+
+func (s *accountService) ListBindings(ctx context.Context, userID string) ([]dto.BindingItem, error) {
+	bindings, err := s.accountRepo.ListBindings(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	byProvider := make(map[string]*model.UserBinding, len(bindings))
+	for _, item := range bindings {
+		byProvider[item.Provider] = item
+	}
+
+	items := make([]dto.BindingItem, 0, len(bindingCatalog))
+	for _, meta := range bindingCatalog {
+		item := dto.BindingItem{
+			Provider: meta.Provider,
+			Title:    meta.Title,
+		}
+		if binding, ok := byProvider[meta.Provider]; ok {
+			item.Bound = true
+			item.Account = binding.Account
+			item.Nickname = binding.Nickname
+			item.Avatar = binding.Avatar
+			item.BoundAt = binding.BoundAt.Format("2006-01-02 15:04:05")
+			item.Description = fmt.Sprintf("已绑定：%s", binding.Account)
+			if meta.Provider == model.BindingProviderPhone {
+				item.Description = fmt.Sprintf("已绑定手机：%s", maskPhone(binding.Account))
+			}
+		} else {
+			item.Description = fmt.Sprintf("当前未绑定%s", strings.TrimPrefix(meta.Title, "绑定"))
+			if meta.Provider == model.BindingProviderPhone {
+				item.Description = "当前未绑定手机号"
+			}
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
+func (s *accountService) Bind(ctx context.Context, userID string, req *dto.BindProviderRequest) (*dto.BindingItem, error) {
+	existing, err := s.accountRepo.GetBinding(ctx, userID, req.Provider)
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil {
+		return nil, ErrBindingExists
+	}
+
+	binding := &model.UserBinding{
+		ID:       uuid.New().String(),
+		UserID:   userID,
+		Provider: req.Provider,
+		BoundAt:  time.Now(),
+	}
+
+	switch req.Provider {
+	case model.BindingProviderPhone:
+		if req.Phone == "" || req.Code == "" {
+			return nil, ErrVerifyCodeInvalid
+		}
+		if !isPhone(req.Phone) {
+			return nil, ErrVerifyCodeInvalid
+		}
+		code, err := s.accountRepo.GetValidVerifyCode(ctx, req.Phone, "bind_phone", req.Code)
+		if err != nil {
+			return nil, err
+		}
+		if code == nil {
+			return nil, ErrVerifyCodeInvalid
+		}
+		if err := s.accountRepo.MarkVerifyCodeUsed(ctx, code.ID); err != nil {
+			return nil, err
+		}
+		binding.Account = req.Phone
+		binding.OpenID = req.Phone
+		binding.Nickname = req.Phone
+
+	case model.BindingProviderWeChat, model.BindingProviderQQ:
+		// 真实环境这里应使用 OAuth 授权码换取 openid；当前为联调用模拟授权，
+		// 前端会把用户在对接页拿到的授权码透传进来，没有则直接模拟一个账号。
+		nickname := req.Nickname
+		if nickname == "" {
+			if req.Provider == model.BindingProviderWeChat {
+				nickname = "微信用户"
+			} else {
+				nickname = "QQ 用户"
+			}
+		}
+		binding.OpenID = uuid.New().String()
+		binding.Account = nickname
+		binding.Nickname = nickname
+	}
+
+	if err := s.accountRepo.SaveBinding(ctx, binding); err != nil {
+		return nil, err
+	}
+
+	items, err := s.ListBindings(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		if items[i].Provider == req.Provider {
+			return &items[i], nil
+		}
+	}
+	return nil, ErrBindingNotFound
+}
+
+func (s *accountService) Unbind(ctx context.Context, userID, provider string) error {
+	binding, err := s.accountRepo.GetBinding(ctx, userID, provider)
+	if err != nil {
+		return err
+	}
+	if binding == nil {
+		return ErrBindingNotFound
+	}
+	return s.accountRepo.DeleteBinding(ctx, userID, provider)
+}
+
+func (s *accountService) SendCode(ctx context.Context, _ string, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error) {
+	return s.createCode(ctx, req.Phone, "bind_phone")
+}
+
+// SendLoginCode 下发后台登录验证码。仅系统账号绑定的手机号才会收到，
+// 避免对任意手机号都能触发短信。
+func (s *accountService) SendLoginCode(ctx context.Context, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error) {
+	if !isPhone(req.Phone) {
+		return nil, ErrInvalidPhone
+	}
+
+	user, err := s.systemUserByPhone(ctx, req.Phone)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrNotSystemAccount
+	}
+
+	return s.createCode(ctx, req.Phone, "login")
+}
+
+// LoginByPhone 手机号 + 验证码登录，只允许系统账号。
+func (s *accountService) LoginByPhone(ctx context.Context, phone, code, ip string) (*dto.LoginResponse, error) {
+	if !isPhone(phone) {
+		return nil, ErrInvalidPhone
+	}
+	if code == "" {
+		return nil, ErrVerifyCodeInvalid
+	}
+
+	item, err := s.accountRepo.GetValidVerifyCode(ctx, phone, "login", code)
+	if err != nil {
+		return nil, err
+	}
+	if item == nil {
+		return nil, ErrVerifyCodeInvalid
+	}
+
+	user, err := s.systemUserByPhone(ctx, phone)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrNotSystemAccount
+	}
+
+	if err := s.accountRepo.MarkVerifyCodeUsed(ctx, item.ID); err != nil {
+		return nil, err
+	}
+
+	return issueLoginToken(ctx, s.userRepo, s.cfg, user, ip)
+}
+
+// systemUserByPhone 按手机号绑定找到系统账号；找不到或不是系统账号都返回 nil。
+func (s *accountService) systemUserByPhone(ctx context.Context, phone string) (*model.User, error) {
+	binding, err := s.accountRepo.GetBindingByAccount(ctx, model.BindingProviderPhone, phone)
+	if err != nil {
+		return nil, err
+	}
+	if binding == nil {
+		return nil, nil
+	}
+
+	user, err := s.userRepo.GetByID(ctx, binding.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil || user.Role != model.RoleSystem {
+		return nil, nil
+	}
+	return user, nil
+}
+
+// createCode 生成验证码并落库；非 release 环境直接回传，便于本地联调。
+func (s *accountService) createCode(ctx context.Context, phone, scene string) (*dto.SendCodeResponse, error) {
+	code := fmt.Sprintf("%06d", rand.Intn(1000000))
+	item := &model.VerifyCode{
+		Phone:     phone,
+		Code:      code,
+		Scene:     scene,
+		ExpiresAt: time.Now().Add(5 * time.Minute),
+	}
+	if err := s.accountRepo.CreateVerifyCode(ctx, item); err != nil {
+		return nil, err
+	}
+
+	resp := &dto.SendCodeResponse{
+		Phone:     phone,
+		ExpiresIn: 300,
+	}
+	// 生产环境不返回验证码，交由短信通道下发；开发环境直接回传便于联调。
+	if s.cfg.Server.Mode != "release" {
+		resp.Code = code
+	}
+	return resp, nil
+}
+
+func (s *accountService) ChangePassword(ctx context.Context, userID string, req *dto.ChangePasswordRequest) (*dto.PasswordStrengthResponse, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrUserNotFound
+	}
+	if !checkPasswordHash(req.OldPassword, user.Password) {
+		return nil, ErrInvalidPassword
+	}
+	if req.OldPassword == req.NewPassword {
+		return nil, ErrSamePassword
+	}
+
+	hashed, err := hashPassword(req.NewPassword)
+	if err != nil {
+		return nil, err
+	}
+	user.Password = hashed
+	user.PasswordStrength = passwordStrength(req.NewPassword)
+	if err := s.userRepo.Update(ctx, user); err != nil {
+		return nil, err
+	}
+	return &dto.PasswordStrengthResponse{Strength: user.PasswordStrength}, nil
+}
+
+func (s *accountService) ListNotifications(ctx context.Context, userID string) ([]dto.NotificationItem, error) {
+	rows, err := s.accountRepo.ListNotifications(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	enabled := make(map[string]bool, len(rows))
+	for _, row := range rows {
+		enabled[row.Key] = row.Enabled
+	}
+
+	items := make([]dto.NotificationItem, 0, len(notificationCatalog))
+	for _, meta := range notificationCatalog {
+		value, ok := enabled[meta.Key]
+		if !ok {
+			value = true
+		}
+		items = append(items, dto.NotificationItem{
+			Key:     meta.Key,
+			Title:   meta.Title,
+			Enabled: value,
+		})
+	}
+	return items, nil
+}
+
+func (s *accountService) UpdateNotifications(ctx context.Context, userID string, req *dto.UpdateNotificationRequest) ([]dto.NotificationItem, error) {
+	allowed := make(map[string]bool, len(notificationCatalog))
+	for _, meta := range notificationCatalog {
+		allowed[meta.Key] = true
+	}
+	for _, item := range req.Items {
+		if !allowed[item.Key] {
+			return nil, errors.New("unknown notification key: " + item.Key)
+		}
+		if err := s.accountRepo.SaveNotification(ctx, &model.UserNotificationSetting{
+			UserID:  userID,
+			Key:     item.Key,
+			Enabled: item.Enabled,
+		}); err != nil {
+			return nil, err
+		}
+	}
+	return s.ListNotifications(ctx, userID)
+}
+
+func (s *accountService) SaveAvatar(ctx context.Context, userID, avatarURL string) (*dto.ProfileResponse, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrUserNotFound
+	}
+	user.Avatar = avatarURL
+	if err := s.userRepo.Update(ctx, user); err != nil {
+		return nil, err
+	}
+	return s.toProfile(ctx, user)
+}
+
+func (s *accountService) toProfile(ctx context.Context, user *model.User) (*dto.ProfileResponse, error) {
+	phone := ""
+	binding, err := s.accountRepo.GetBinding(ctx, user.ID, model.BindingProviderPhone)
+	if err != nil {
+		return nil, err
+	}
+	if binding != nil {
+		phone = binding.Account
+	}
+
+	nickname := user.Nickname
+	if nickname == "" {
+		nickname = user.Username
+	}
+
+	return &dto.ProfileResponse{
+		ID:        user.ID,
+		Username:  user.Username,
+		Role:      user.Role,
+		Nickname:  nickname,
+		Email:     user.Email,
+		Phone:     phone,
+		Avatar:    user.Avatar,
+		Signature: user.Signature,
+		Title:     user.Title,
+		Team:      user.Team,
+		Province:  user.Province,
+		City:      user.City,
+		Address:   user.Address,
+		Tags:      splitTags(user.Tags),
+		CreatedAt: user.CreatedAt.Format("2006-01-02 15:04:05"),
+		UpdatedAt: user.UpdatedAt.Format("2006-01-02 15:04:05"),
+	}, nil
+}
+
+func splitTags(raw string) []dto.ProfileTag {
+	tags := make([]dto.ProfileTag, 0)
+	for _, label := range strings.Split(raw, ",") {
+		label = strings.TrimSpace(label)
+		if label == "" {
+			continue
+		}
+		tags = append(tags, dto.ProfileTag{
+			Key:   fmt.Sprintf("tag-%d", len(tags)),
+			Label: label,
+		})
+	}
+	return tags
+}
+
+func joinTags(tags []dto.ProfileTag) string {
+	labels := make([]string, 0, len(tags))
+	for _, tag := range tags {
+		label := strings.TrimSpace(tag.Label)
+		if label == "" {
+			continue
+		}
+		labels = append(labels, label)
+	}
+	return strings.Join(labels, ",")
+}
+
+func phoneBound(bindings []dto.BindingItem) bool {
+	for _, item := range bindings {
+		if item.Provider == model.BindingProviderPhone {
+			return item.Bound
+		}
+	}
+	return false
+}
+
+func passwordStrength(password string) string {
+	hasLetter := strings.ContainsAny(password, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	hasDigit := strings.ContainsAny(password, "0123456789")
+	hasSymbol := strings.ContainsAny(password, "!@#$%^&*()_+-=[]{};:'\",.<>/?\\|`~")
+	score := 0
+	if hasLetter {
+		score++
+	}
+	if hasDigit {
+		score++
+	}
+	if hasSymbol {
+		score++
+	}
+	switch {
+	case len(password) >= 10 && score >= 2:
+		return "strong"
+	case len(password) >= 8 && score >= 2:
+		return "medium"
+	default:
+		return "weak"
+	}
+}
+
+func isPhone(value string) bool {
+	if len(value) != 11 {
+		return false
+	}
+	for _, r := range value {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return value[0] == '1'
+}
+
+func maskPhone(phone string) string {
+	if len(phone) != 11 {
+		return phone
+	}
+	return phone[:3] + "****" + phone[7:]
+}
+
+func formatTime(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return t.Format("2006-01-02 15:04:05")
+}

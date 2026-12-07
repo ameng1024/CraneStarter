@@ -6,6 +6,7 @@ type CreateUserRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
 	Age      int    `json:"age" binding:"omitempty,gte=0,lte=130"`
+	Role     string `json:"role" binding:"omitempty,oneof=admin user"`
 }
 
 // UpdateUserRequest 更新用户请求
@@ -14,6 +15,7 @@ type UpdateUserRequest struct {
 	Username *string `json:"username" binding:"omitempty,username"`
 	Email    *string `json:"email" binding:"omitempty,email"`
 	Age      *int    `json:"age" binding:"omitempty,gte=0,lte=130"`
+	Role     *string `json:"role" binding:"omitempty,oneof=admin user"`
 }
 
 // GetUserRequest 获取用户请求
@@ -28,8 +30,9 @@ type DeleteUserRequest struct {
 
 // ListUsersRequest 用户列表请求
 type ListUsersRequest struct {
-	Page     int `form:"page" binding:"omitempty,gte=1"`
-	PageSize int `form:"page_size" binding:"omitempty,gte=1,lte=100"`
+	Page     int    `form:"page" binding:"omitempty,gte=1"`
+	PageSize int    `form:"page_size" binding:"omitempty,gte=1,lte=100"`
+	Keyword  string `form:"keyword" binding:"omitempty,max=50"`
 }
 
 // SetDefaults 设置默认值
@@ -43,9 +46,13 @@ func (r *ListUsersRequest) SetDefaults() {
 }
 
 // LoginRequest 登录请求
+// Type=account 时使用 username + password；Type=mobile 时使用 phone + code。
 type LoginRequest struct {
-	Username string `json:"username" binding:"required"`
-	Password string `json:"password" binding:"required"`
+	Type     string `json:"type" binding:"omitempty,oneof=account mobile"`
+	Username string `json:"username" binding:"omitempty,max=50"`
+	Password string `json:"password" binding:"omitempty,max=64"`
+	Phone    string `json:"phone" binding:"omitempty,len=11,numeric"`
+	Code     string `json:"code" binding:"omitempty,len=6,numeric"`
 }
 
 // LoginResponse 登录响应
@@ -53,14 +60,29 @@ type LoginResponse struct {
 	Token    string `json:"token"`
 	UserID   string `json:"user_id"`
 	Username string `json:"username"`
+	Role     string `json:"role"`
 }
 
 // UserResponse 用户响应
 type UserResponse struct {
-	ID        string `json:"id"`
-	Username  string `json:"username"`
-	Email     string `json:"email"`
-	Age       int    `json:"age"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	Nickname    string `json:"nickname"`
+	Email       string `json:"email"`
+	Avatar      string `json:"avatar"`
+	Role        string `json:"role"`
+	Age         int    `json:"age"`
+	LastLoginAt string `json:"last_login_at"`
+	CreatedAt   string `json:"created_at"`
+	UpdatedAt   string `json:"updated_at"`
+}
+
+// UserListResponse 用户列表（含分页与角色统计）
+type UserListResponse struct {
+	Page        int             `json:"page"`
+	PageSize    int             `json:"page_size"`
+	Total       int64           `json:"total"`
+	SystemCount int64           `json:"system_count"`
+	NormalCount int64           `json:"normal_count"`
+	List        []*UserResponse `json:"list"`
 }

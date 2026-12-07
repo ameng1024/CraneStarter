@@ -40,6 +40,9 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 	// Swagger 文档
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
+	// 用户上传的头像等静态资源
+	r.Static("/uploads", "./uploads")
+
 	// 健康检查
 	r.GET("/health", h.HealthCheck)
 
@@ -50,16 +53,68 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		auth := v1.Group("/auth")
 		{
 			auth.POST("/login", middleware.Validation(&dto.LoginRequest{}), h.Login)
+			auth.POST("/sms-code", middleware.Validation(&dto.SendCodeRequest{}), h.SendLoginCode)
+			auth.POST("/logout", middleware.Auth(cfg), h.Logout)
 		}
 
-		// 用户模块
+		// 文件上传（对象存储）
+		v1.POST("/upload", middleware.Auth(cfg), middleware.AdminOnly(), h.UploadFile)
+
+		// 站点展位素材（App 端公开读取）
+		v1.GET("/site/placements/:position", middleware.Validation(&dto.SitePlacementRequest{}), h.GetSitePlacement)
+
+		// 用户模块（后台管理能力，仅系统账号可操作）
 		users := v1.Group("/users")
 		{
-			users.POST("", middleware.Validation(&dto.CreateUserRequest{}), h.CreateUser)
-			users.GET("", middleware.Validation(&dto.ListUsersRequest{}), h.ListUsers)
+			users.POST("", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.CreateUserRequest{}), h.CreateUser)
+			users.GET("", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.ListUsersRequest{}), h.ListUsers)
 			users.GET("/:id", middleware.Validation(&dto.GetUserRequest{}), h.GetUser)
 			users.PUT("/:id", middleware.Auth(cfg), middleware.Validation(&dto.UpdateUserRequest{}), h.UpdateUser)
 			users.DELETE("/:id", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.DeleteUserRequest{}), h.DeleteUser)
+		}
+
+		// 账户中心（管理端个人中心 / 个人设置）
+		account := v1.Group("/account", middleware.Auth(cfg))
+		{
+			account.GET("/profile", h.GetProfile)
+			account.PUT("/profile", middleware.Validation(&dto.UpdateProfileRequest{}), h.UpdateProfile)
+			account.GET("/overview", h.GetAccountOverview)
+
+			account.GET("/bindings", h.ListBindings)
+			account.POST("/bindings", middleware.Validation(&dto.BindProviderRequest{}), h.BindProvider)
+			account.DELETE("/bindings/:provider", h.UnbindProvider)
+			account.POST("/bindings/phone/code", middleware.Validation(&dto.SendCodeRequest{}), h.SendBindCode)
+
+			account.PUT("/password", middleware.Validation(&dto.ChangePasswordRequest{}), h.ChangePassword)
+
+			account.GET("/notifications", h.ListNotifications)
+			account.PUT("/notifications", middleware.Validation(&dto.UpdateNotificationRequest{}), h.UpdateNotifications)
+
+			account.POST("/avatar", h.UploadAvatar)
+		}
+
+		// 内容管理（CMS 文章 / 分类，仅系统账号）
+		content := v1.Group("/content", middleware.Auth(cfg), middleware.AdminOnly())
+		{
+			content.GET("/articles", middleware.Validation(&dto.ListArticlesRequest{}), h.ListArticles)
+			content.POST("/articles", middleware.Validation(&dto.CreateArticleRequest{}), h.CreateArticle)
+			content.GET("/articles/:id", middleware.Validation(&dto.ArticleIDRequest{}), h.GetArticle)
+			content.PUT("/articles/:id", middleware.Validation(&dto.UpdateArticleRequest{}), h.UpdateArticle)
+			content.DELETE("/articles/:id", middleware.Validation(&dto.ArticleIDRequest{}), h.DeleteArticle)
+
+			content.GET("/categories", h.ListArticleCategories)
+			content.POST("/categories", middleware.Validation(&dto.CategoryRequest{}), h.CreateArticleCategory)
+			content.PUT("/categories/:id", middleware.Validation(&dto.UpdateCategoryRequest{}), h.UpdateArticleCategory)
+			content.DELETE("/categories/:id", middleware.Validation(&dto.CategoryIDRequest{}), h.DeleteArticleCategory)
+		}
+
+		// 站点管理（Banner / UG 运营位，仅系统账号）
+		site := v1.Group("/site", middleware.Auth(cfg), middleware.AdminOnly())
+		{
+			site.GET("/assets", middleware.Validation(&dto.ListSiteAssetsRequest{}), h.ListSiteAssets)
+			site.POST("/assets", middleware.Validation(&dto.CreateSiteAssetRequest{}), h.CreateSiteAsset)
+			site.PUT("/assets/:id", middleware.Validation(&dto.UpdateSiteAssetRequest{}), h.UpdateSiteAsset)
+			site.DELETE("/assets/:id", middleware.Validation(&dto.SiteAssetIDRequest{}), h.DeleteSiteAsset)
 		}
 	}
 }

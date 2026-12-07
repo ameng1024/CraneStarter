@@ -5,6 +5,7 @@ import (
 
 	"github.com/d60-Lab/gin-template/internal/api/handler"
 	"github.com/d60-Lab/gin-template/internal/service"
+	"github.com/d60-Lab/gin-template/pkg/storage"
 )
 
 // HandlerSet Handler 层 Provider 集合
@@ -13,6 +14,12 @@ var HandlerSet = wire.NewSet(
 )
 
 // ProvideHandler 提供主 Handler
-func ProvideHandler(userService service.UserService) *handler.Handler {
-	return handler.NewHandler(userService)
+func ProvideHandler(
+	userService service.UserService,
+	accountService service.AccountService,
+	articleService service.ArticleService,
+	siteAssetService service.SiteAssetService,
+	uploader storage.Uploader,
+) *handler.Handler {
+	return handler.NewHandler(userService, accountService, articleService, siteAssetService, uploader)
 }

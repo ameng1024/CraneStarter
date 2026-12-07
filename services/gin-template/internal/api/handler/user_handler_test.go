@@ -71,7 +71,7 @@ func (m *MockUserService) Delete(ctx context.Context, id string) error {
 	return args.Error(0)
 }
 
-func (m *MockUserService) Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error) {
+func (m *MockUserService) Login(ctx context.Context, req *dto.LoginRequest, ip string) (*dto.LoginResponse, error) {
 	args := m.Called(ctx, req)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
@@ -82,12 +82,12 @@ func (m *MockUserService) Login(ctx context.Context, req *dto.LoginRequest) (*dt
 	return nil, args.Error(1)
 }
 
-func (m *MockUserService) List(ctx context.Context, page, pageSize int) ([]*dto.UserResponse, error) {
-	args := m.Called(ctx, page, pageSize)
+func (m *MockUserService) List(ctx context.Context, page, pageSize int, keyword string) (*dto.UserListResponse, error) {
+	args := m.Called(ctx, page, pageSize, keyword)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
-	if v, ok := args.Get(0).([]*dto.UserResponse); ok {
+	if v, ok := args.Get(0).(*dto.UserListResponse); ok {
 		return v, args.Error(1)
 	}
 	return nil, args.Error(1)
@@ -97,7 +97,7 @@ func TestGetUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService)
+	handler := NewHandler(mockService, nil, nil, nil, nil)
 
 	expectedUser := &dto.UserResponse{
 		ID:       "1",
@@ -126,7 +126,7 @@ func TestCreateUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService)
+	handler := NewHandler(mockService, nil, nil, nil, nil)
 
 	createReq := &dto.CreateUserRequest{
 		Username: "testuser",
@@ -170,7 +170,7 @@ func TestGetUserNotFound(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService)
+	handler := NewHandler(mockService, nil, nil, nil, nil)
 
 	mockService.On("GetByID", mock.Anything, "999").Return(nil, service.ErrUserNotFound)
 

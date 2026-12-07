@@ -6,13 +6,37 @@ import (
 	"gorm.io/gorm"
 )
 
+// 账号角色。后台只允许系统账号（RoleSystem）登录。
+const (
+	RoleSystem = "admin" // 系统管理员账号
+	RoleUser   = "user"  // 普通用户账号
+)
+
 // User 用户模型
 type User struct {
-	ID        string         `json:"id" gorm:"primaryKey;type:varchar(36)"`
-	Username  string         `json:"username" gorm:"uniqueIndex;type:varchar(50);not null"`
-	Email     string         `json:"email" gorm:"uniqueIndex;type:varchar(100);not null"`
-	Password  string         `json:"-" gorm:"type:varchar(255);not null"`
-	Age       int            `json:"age" gorm:"type:int"`
+	ID       string `json:"id" gorm:"primaryKey;type:varchar(36)"`
+	Username string `json:"username" gorm:"uniqueIndex;type:varchar(50);not null"`
+	Email    string `json:"email" gorm:"uniqueIndex;type:varchar(100);not null"`
+	Password string `json:"-" gorm:"type:varchar(255);not null"`
+	Age      int    `json:"age" gorm:"type:int"`
+	Role     string `json:"role" gorm:"type:varchar(20);not null;default:'user';index"`
+
+	// 个人资料
+	Nickname  string `json:"nickname" gorm:"type:varchar(50);not null;default:''"`
+	Avatar    string `json:"avatar" gorm:"type:varchar(500);not null;default:''"`
+	Signature string `json:"signature" gorm:"type:varchar(255);not null;default:''"`
+	Title     string `json:"title" gorm:"type:varchar(50);not null;default:''"`
+	Team      string `json:"team" gorm:"type:varchar(50);not null;default:''"`
+	Province  string `json:"province" gorm:"type:varchar(50);not null;default:''"`
+	City      string `json:"city" gorm:"type:varchar(50);not null;default:''"`
+	Address   string `json:"address" gorm:"type:varchar(255);not null;default:''"`
+	Tags      string `json:"-" gorm:"type:text;not null;default:''"` // 英文逗号分隔
+
+	// 安全相关
+	PasswordStrength string     `json:"-" gorm:"type:varchar(10);not null;default:'strong'"`
+	LastLoginAt      *time.Time `json:"last_login_at"`
+	LastLoginIP      string     `json:"last_login_ip" gorm:"type:varchar(64);not null;default:''"`
+
 	CreatedAt time.Time      `json:"created_at"`
 	UpdatedAt time.Time      `json:"updated_at"`
 	DeletedAt gorm.DeletedAt `json:"-" gorm:"index"`
@@ -21,4 +45,61 @@ type User struct {
 // TableName 指定表名
 func (User) TableName() string {
 	return "users"
+}
+
+// 账号绑定渠道
+const (
+	BindingProviderPhone  = "phone"
+	BindingProviderWeChat = "wechat"
+	BindingProviderQQ     = "qq"
+)
+
+// UserBinding 第三方账号 / 手机号绑定
+type UserBinding struct {
+	ID        string    `json:"id" gorm:"primaryKey;type:varchar(36)"`
+	UserID    string    `json:"user_id" gorm:"uniqueIndex:idx_user_provider;type:varchar(36);not null"`
+	Provider  string    `json:"provider" gorm:"uniqueIndex:idx_user_provider;type:varchar(20);not null"`
+	OpenID    string    `json:"open_id" gorm:"type:varchar(128);not null;default:''"`
+	Account   string    `json:"account" gorm:"type:varchar(100);not null;default:''"`  // 展示账号：手机号 / 第三方昵称
+	Nickname  string    `json:"nickname" gorm:"type:varchar(100);not null;default:''"` // 第三方昵称
+	Avatar    string    `json:"avatar" gorm:"type:varchar(500);not null;default:''"`
+	BoundAt   time.Time `json:"bound_at"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// TableName 指定表名
+func (UserBinding) TableName() string {
+	return "user_bindings"
+}
+
+// UserNotificationSetting 消息通知开关
+type UserNotificationSetting struct {
+	ID        uint      `json:"id" gorm:"primaryKey;autoIncrement"`
+	UserID    string    `json:"user_id" gorm:"uniqueIndex:idx_user_notify_key;type:varchar(36);not null"`
+	Key       string    `json:"key" gorm:"uniqueIndex:idx_user_notify_key;type:varchar(50);not null"`
+	Enabled   bool      `json:"enabled" gorm:"not null;default:true"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// TableName 指定表名
+func (UserNotificationSetting) TableName() string {
+	return "user_notification_settings"
+}
+
+// VerifyCode 手机号绑定验证码。开发环境由接口直接回传，生产环境应接短信通道。
+type VerifyCode struct {
+	ID        uint      `json:"id" gorm:"primaryKey;autoIncrement"`
+	Phone     string    `json:"phone" gorm:"index;type:varchar(20);not null"`
+	Code      string    `json:"code" gorm:"type:varchar(10);not null"`
+	Scene     string    `json:"scene" gorm:"type:varchar(20);not null"`
+	ExpiresAt time.Time `json:"expires_at"`
+	Used      bool      `json:"used" gorm:"not null;default:false"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// TableName 指定表名
+func (VerifyCode) TableName() string {
+	return "verify_codes"
 }

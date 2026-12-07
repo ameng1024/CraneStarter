@@ -33,3 +33,6 @@ config/config.yaml
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# 用户上传的文件（头像等）
+uploads/

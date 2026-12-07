@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -17,6 +18,9 @@ type UserRepository interface {
 	Update(ctx context.Context, user *model.User) error
 	Delete(ctx context.Context, id string) error
 	List(ctx context.Context, offset, limit int) ([]*model.User, error)
+	Search(ctx context.Context, keyword string, offset, limit int) ([]*model.User, error)
+	CountSearch(ctx context.Context, keyword string) (int64, error)
+	CountByRole(ctx context.Context, role string) (int64, error)
 }
 
 type userRepository struct {
@@ -80,4 +84,37 @@ func (r *userRepository) List(ctx context.Context, offset, limit int) ([]*model.
 	var users []*model.User
 	err := r.db.WithContext(ctx).Offset(offset).Limit(limit).Find(&users).Error
 	return users, err
+}
+
+// Search 按用户名 / 昵称 / 邮箱模糊搜索，keyword 为空时返回全部
+func (r *userRepository) Search(ctx context.Context, keyword string, offset, limit int) ([]*model.User, error) {
+	var users []*model.User
+	err := r.searchQuery(ctx, keyword).
+		Order("created_at ASC").
+		Offset(offset).
+		Limit(limit).
+		Find(&users).Error
+	return users, err
+}
+
+func (r *userRepository) CountSearch(ctx context.Context, keyword string) (int64, error) {
+	var count int64
+	err := r.searchQuery(ctx, keyword).Model(&model.User{}).Count(&count).Error
+	return count, err
+}
+
+func (r *userRepository) CountByRole(ctx context.Context, role string) (int64, error) {
+	var count int64
+	err := r.db.WithContext(ctx).Model(&model.User{}).Where("role = ?", role).Count(&count).Error
+	return count, err
+}
+
+func (r *userRepository) searchQuery(ctx context.Context, keyword string) *gorm.DB {
+	query := r.db.WithContext(ctx).Model(&model.User{})
+	keyword = strings.TrimSpace(keyword)
+	if keyword == "" {
+		return query
+	}
+	like := "%" + keyword + "%"
+	return query.Where("username ILIKE ? OR nickname ILIKE ? OR email ILIKE ?", like, like, like)
 }

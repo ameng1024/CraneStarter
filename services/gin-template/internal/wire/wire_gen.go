@@ -23,8 +23,15 @@ func InitializeApp() (*App, error) {
 		return nil, err
 	}
 	userRepository := ProvideUserRepository(db)
+	accountRepository := ProvideAccountRepository(db)
+	articleRepository := ProvideArticleRepository(db)
+	siteAssetRepository := ProvideSiteAssetRepository(db)
+	uploader := ProvideStorage(config)
 	userService := ProvideUserService(userRepository, config)
-	handler := ProvideHandler(userService)
+	accountService := ProvideAccountService(userRepository, accountRepository, config)
+	articleService := ProvideArticleService(articleRepository, userRepository)
+	siteAssetService := ProvideSiteAssetService(siteAssetRepository)
+	handler := ProvideHandler(userService, accountService, articleService, siteAssetService, uploader)
 	app := NewApp(handler)
 	return app, nil
 }

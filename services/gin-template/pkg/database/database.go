@@ -2,6 +2,7 @@ package database
 
 import (
 	"fmt"
+	"net/url"
 	"time"
 
 	"gorm.io/driver/postgres"
@@ -14,13 +15,14 @@ import (
 
 // InitDB 初始化数据库连接
 func InitDB(cfg *config.Config) (*gorm.DB, error) {
-	dsn := fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
-		cfg.Database.Host,
-		cfg.Database.Port,
-		cfg.Database.Username,
-		cfg.Database.Password,
-		cfg.Database.Database,
-	)
+	// 用 URL 形式拼 DSN：key/value 形式在密码为空时会被 pgx 误解析
+	dsn := (&url.URL{
+		Scheme:   "postgres",
+		User:     url.UserPassword(cfg.Database.Username, cfg.Database.Password),
+		Host:     fmt.Sprintf("%s:%d", cfg.Database.Host, cfg.Database.Port),
+		Path:     "/" + cfg.Database.Database,
+		RawQuery: "sslmode=disable",
+	}).String()
 
 	var logLevel logger.LogLevel
 	if cfg.Server.Mode == "release" {
@@ -47,7 +49,27 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	sqlDB.SetConnMaxLifetime(time.Duration(cfg.Database.ConnMaxLifetime) * time.Second)
 
 	// 自动迁移
-	if err := db.AutoMigrate(&model.User{}); err != nil {
+	if err := db.AutoMigrate(
+		&model.User{},
+		&model.UserBinding{},
+		&model.UserNotificationSetting{},
+		&model.VerifyCode{},
+		&model.ArticleCategory{},
+		&model.Article{},
+		&model.SiteAsset{},
+	); err != nil {
+		return nil, err
+	}
+
+	if err := SeedDefaultAccount(db); err != nil {
+		return nil, err
+	}
+
+	if err := EnsureSystemAccounts(db); err != nil {
+		return nil, err
+	}
+
+	if err := SeedArticleCategories(db); err != nil {
 		return nil, err
 	}
 
