@@ -19,7 +19,9 @@ func ProvideHandler(
 	accountService service.AccountService,
 	articleService service.ArticleService,
 	siteAssetService service.SiteAssetService,
+	appVersionService service.AppVersionService,
+	feedbackService service.FeedbackService,
 	uploader storage.Uploader,
 ) *handler.Handler {
-	return handler.NewHandler(userService, accountService, articleService, siteAssetService, uploader)
+	return handler.NewHandler(userService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader)
 }

@@ -14,6 +14,8 @@ var ServiceSet = wire.NewSet(
 	ProvideAccountService,
 	ProvideArticleService,
 	ProvideSiteAssetService,
+	ProvideAppVersionService,
+	ProvideFeedbackService,
 )
 
 // ProvideUserService 提供用户服务
@@ -44,4 +46,17 @@ func ProvideArticleService(
 // ProvideSiteAssetService 提供站点素材服务
 func ProvideSiteAssetService(repo repository.SiteAssetRepository) service.SiteAssetService {
 	return service.NewSiteAssetService(repo)
+}
+
+// ProvideAppVersionService 提供 App 版本策略服务
+func ProvideAppVersionService(repo repository.AppVersionRepository) service.AppVersionService {
+	return service.NewAppVersionService(repo)
+}
+
+// ProvideFeedbackService 提供意见反馈服务
+func ProvideFeedbackService(
+	feedbackRepo repository.FeedbackRepository,
+	userRepo repository.UserRepository,
+) service.FeedbackService {
+	return service.NewFeedbackService(feedbackRepo, userRepo)
 }

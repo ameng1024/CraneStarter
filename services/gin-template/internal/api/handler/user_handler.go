@@ -14,11 +14,13 @@ import (
 
 // Handler 处理器结构
 type Handler struct {
-	userService      service.UserService
-	accountService   service.AccountService
-	articleService   service.ArticleService
-	siteAssetService service.SiteAssetService
-	storage          storage.Uploader
+	userService       service.UserService
+	accountService    service.AccountService
+	articleService    service.ArticleService
+	siteAssetService  service.SiteAssetService
+	appVersionService service.AppVersionService
+	feedbackService   service.FeedbackService
+	storage           storage.Uploader
 }
 
 // NewHandler 创建处理器实例
@@ -27,14 +29,18 @@ func NewHandler(
 	accountService service.AccountService,
 	articleService service.ArticleService,
 	siteAssetService service.SiteAssetService,
+	appVersionService service.AppVersionService,
+	feedbackService service.FeedbackService,
 	uploader storage.Uploader,
 ) *Handler {
 	return &Handler{
-		userService:      userService,
-		accountService:   accountService,
-		articleService:   articleService,
-		siteAssetService: siteAssetService,
-		storage:          uploader,
+		userService:       userService,
+		accountService:    accountService,
+		articleService:    articleService,
+		siteAssetService:  siteAssetService,
+		appVersionService: appVersionService,
+		feedbackService:   feedbackService,
+		storage:           uploader,
 	}
 }
 

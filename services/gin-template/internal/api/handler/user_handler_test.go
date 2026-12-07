@@ -97,7 +97,7 @@ func TestGetUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService, nil, nil, nil, nil)
+	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil)
 
 	expectedUser := &dto.UserResponse{
 		ID:       "1",
@@ -126,7 +126,7 @@ func TestCreateUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService, nil, nil, nil, nil)
+	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil)
 
 	createReq := &dto.CreateUserRequest{
 		Username: "testuser",
@@ -170,7 +170,7 @@ func TestGetUserNotFound(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService, nil, nil, nil, nil)
+	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil)
 
 	mockService.On("GetByID", mock.Anything, "999").Return(nil, service.ErrUserNotFound)
 

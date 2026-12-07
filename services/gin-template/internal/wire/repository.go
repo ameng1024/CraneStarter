@@ -13,6 +13,8 @@ var RepositorySet = wire.NewSet(
 	ProvideAccountRepository,
 	ProvideArticleRepository,
 	ProvideSiteAssetRepository,
+	ProvideAppVersionRepository,
+	ProvideFeedbackRepository,
 )
 
 // ProvideUserRepository 提供用户仓储
@@ -33,4 +35,14 @@ func ProvideArticleRepository(db *gorm.DB) repository.ArticleRepository {
 // ProvideSiteAssetRepository 提供站点素材仓储
 func ProvideSiteAssetRepository(db *gorm.DB) repository.SiteAssetRepository {
 	return repository.NewSiteAssetRepository(db)
+}
+
+// ProvideAppVersionRepository 提供 App 版本策略仓储
+func ProvideAppVersionRepository(db *gorm.DB) repository.AppVersionRepository {
+	return repository.NewAppVersionRepository(db)
+}
+
+// ProvideFeedbackRepository 提供意见反馈仓储
+func ProvideFeedbackRepository(db *gorm.DB) repository.FeedbackRepository {
+	return repository.NewFeedbackRepository(db)
 }

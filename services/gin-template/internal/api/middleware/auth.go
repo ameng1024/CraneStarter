@@ -38,6 +38,31 @@ func Auth(cfg *config.Config) gin.HandlerFunc {
 	}
 }
 
+// OptionalAuth 可选认证中间件。
+// 未带 token 时按游客放行；带了 token 但无效时仍返回 401，避免用户以为自己已登录。
+func OptionalAuth(cfg *config.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		token := c.GetHeader("Authorization")
+		if token == "" {
+			c.Next()
+			return
+		}
+
+		token = strings.TrimPrefix(token, "Bearer ")
+		claims, err := jwt.ParseToken(token, cfg.JWT.Secret)
+		if err != nil {
+			response.Unauthorized(c)
+			c.Abort()
+			return
+		}
+
+		c.Set("userID", claims.UserID)
+		c.Set("username", claims.Username)
+		c.Set("userRole", claims.Role)
+		c.Next()
+	}
+}
+
 // AdminOnly 管理员权限中间件
 // 注意：此中间件需要配合 Casbin 或用户角色系统使用
 // 使用方法：在路由中添加 middleware.AdminOnly("admin") 来限制只有管理员可访问

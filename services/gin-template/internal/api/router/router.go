@@ -60,8 +60,14 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		// 文件上传（对象存储）
 		v1.POST("/upload", middleware.Auth(cfg), middleware.AdminOnly(), h.UploadFile)
 
+		// App 版本检查（公开，启动时调用）
+		v1.GET("/app/version/check", middleware.Validation(&dto.CheckAppVersionRequest{}), h.CheckAppVersion)
+
 		// 站点展位素材（App 端公开读取）
 		v1.GET("/site/placements/:position", middleware.Validation(&dto.SitePlacementRequest{}), h.GetSitePlacement)
+
+		// 意见反馈（游客可提交；登录用户自动关联账号）
+		v1.POST("/feedback", middleware.OptionalAuth(cfg), middleware.Validation(&dto.CreateFeedbackRequest{}), h.CreateFeedback)
 
 		// 用户模块（后台管理能力，仅系统账号可操作）
 		users := v1.Group("/users")
@@ -109,6 +115,17 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		}
 
 		// 站点管理（Banner / UG 运营位，仅系统账号）
+		// 系统配置（App 版本与强制更新）
+		system := v1.Group("/system", middleware.Auth(cfg), middleware.AdminOnly())
+		{
+			system.GET("/app-versions", h.ListAppVersionPolicies)
+			system.PUT("/app-versions/:platform", middleware.Validation(&dto.UpdateAppVersionPolicyRequest{}), h.UpdateAppVersionPolicy)
+
+			system.GET("/feedbacks", middleware.Validation(&dto.ListFeedbacksRequest{}), h.ListFeedbacks)
+			system.GET("/feedbacks/:id", middleware.Validation(&dto.FeedbackIDRequest{}), h.GetFeedback)
+			system.PATCH("/feedbacks/:id", middleware.Validation(&dto.HandleFeedbackRequest{}), h.HandleFeedback)
+		}
+
 		site := v1.Group("/site", middleware.Auth(cfg), middleware.AdminOnly())
 		{
 			site.GET("/assets", middleware.Validation(&dto.ListSiteAssetsRequest{}), h.ListSiteAssets)

@@ -57,6 +57,8 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		&model.ArticleCategory{},
 		&model.Article{},
 		&model.SiteAsset{},
+		&model.AppVersionPolicy{},
+		&model.Feedback{},
 	); err != nil {
 		return nil, err
 	}
@@ -70,6 +72,14 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	}
 
 	if err := SeedArticleCategories(db); err != nil {
+		return nil, err
+	}
+
+	if err := SeedAppVersionPolicies(db); err != nil {
+		return nil, err
+	}
+
+	if err := SeedFeedbacks(db); err != nil {
 		return nil, err
 	}
 
