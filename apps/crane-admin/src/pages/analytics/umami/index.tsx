@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 const UMAMI_URL = process.env.UMAMI_URL || 'http://localhost:3002';
 const UMAMI_DASHBOARD_URL =
-  process.env.UMAMI_DASHBOARD_URL || `${UMAMI_URL}/share/<share-slug>`;
+  process.env.UMAMI_DASHBOARD_URL || UMAMI_URL;
 
 const UmamiPage: FC = () => {
   const [reloadKey, setReloadKey] = useState(0);

@@ -104,7 +104,7 @@ export PATH="$NODE_HOME/bin:$PATH"
 - 访问统计：<https://analytics.aurvis.com.cn>
 - GitHub：<https://github.com/ameng1024/CraneKit>
 
-生产部署说明见 [deploy/production/README.md](deploy/production/README.md)。
+生产部署配置只保留在本地，不随仓库分发。
 
 ## 接口契约
 

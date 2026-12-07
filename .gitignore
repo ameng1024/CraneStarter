@@ -51,5 +51,8 @@ keystore.properties
 .env.*
 !.env.example
 
+# 本机生产部署配置（只保留在本地，不随仓库分发）
+/deploy/
+
 # Go 本地构建产物
 /services/gin-template/server

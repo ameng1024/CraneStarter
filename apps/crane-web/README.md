@@ -29,4 +29,4 @@ npm run build
 - `public/crane-logo.jpg`：仙鹤品牌标志
 - `public/admin-dashboard.png`：Admin 仪表盘截图
 
-部署说明见 `../../deploy/production/README.md`。
+部署由本机私有脚本完成，不随仓库分发。
