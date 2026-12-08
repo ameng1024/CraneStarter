@@ -16,6 +16,7 @@
         "icon": "$media:app_icon",
         "label": "$string:app_name",
         "exported": true,
+        "orientation": "auto_rotation_unspecified",
         "startWindowIcon": "$media:app_icon",
         "startWindowBackground": "$color:start_window_background",
         "skills": [
