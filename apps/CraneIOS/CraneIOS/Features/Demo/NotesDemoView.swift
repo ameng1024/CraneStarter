@@ -33,7 +33,7 @@ struct NotesDemoView: View {
                 CraneCard {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text("本地数据库")
+                            Text(L("本地数据库"))
                                 .font(AppFont.headline())
                                 .foregroundStyle(AppColor.textPrimary)
                             Spacer()
@@ -41,7 +41,7 @@ struct NotesDemoView: View {
                         }
 
                         HStack(spacing: 10) {
-                            TextField("记一条", text: $draft)
+                            TextField(L("记一条"), text: $draft)
                                 .accessibilityIdentifier("notes.draft")
                                 .font(AppFont.body(size: 15))
                                 .padding(.horizontal, 14)
@@ -53,7 +53,7 @@ struct NotesDemoView: View {
                                 .submitLabel(.done)
                                 .onSubmit(addNote)
 
-                            Button("新增", action: addNote)
+                            Button(L("新增"), action: addNote)
                                 .font(AppFont.headline(size: 15))
                                 .foregroundStyle(AppColor.onAccent)
                                 .frame(width: 84, height: 46)
@@ -66,7 +66,7 @@ struct NotesDemoView: View {
                                 .accessibilityIdentifier("notes.add")
                         }
 
-                        Text("数据写入本机数据库，重启应用后仍在。")
+                        Text(L("数据写入本机数据库，重启应用后仍在。"))
                             .font(AppFont.caption())
                             .foregroundStyle(AppColor.textTertiary)
                     }
@@ -78,7 +78,7 @@ struct NotesDemoView: View {
                             Image(systemName: "tray")
                                 .font(.system(size: 22, weight: .regular))
                                 .foregroundStyle(AppColor.textTertiary)
-                            Text("还没有记录")
+                            Text(L("还没有记录"))
                                 .font(AppFont.callout())
                                 .foregroundStyle(AppColor.textSecondary)
                         }
@@ -109,7 +109,7 @@ struct NotesDemoView: View {
                                             .frame(width: 30, height: 30)
                                     }
                                     .buttonStyle(.plain)
-                                    .accessibilityLabel(Text("删除"))
+                                    .accessibilityLabel(Text(L("删除")))
                                 }
                                 .padding(.horizontal, AppMetrics.cardPadding)
                                 .padding(.vertical, 11)
@@ -126,7 +126,7 @@ struct NotesDemoView: View {
                 }
 
                 if !notes.isEmpty {
-                    Text("共 \(notes.count) 条记录")
+                    Text(L("共 \(notes.count) 条记录"))
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textTertiary)
                         .padding(.horizontal, 4)
@@ -138,7 +138,7 @@ struct NotesDemoView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("数据库")
+        .navigationTitle(L("数据库"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

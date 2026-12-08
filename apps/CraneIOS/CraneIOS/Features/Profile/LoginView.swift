@@ -22,7 +22,7 @@ struct LoginView: View {
                     signedInCard
                 } else {
                     formCard
-                    Text("登录即表示同意《用户协议》与《隐私政策》")
+                    Text(L("登录即表示同意《用户协议》与《隐私政策》"))
                         .font(AppFont.caption(size: 11))
                         .foregroundStyle(AppColor.textTertiary)
                         .multilineTextAlignment(.center)
@@ -35,18 +35,18 @@ struct LoginView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("登录")
+        .navigationTitle(L("登录"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var formCard: some View {
         CraneCard {
             VStack(alignment: .leading, spacing: 14) {
-                Text("账号")
+                Text(L("账号"))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textTertiary)
 
-                TextField("手机号或邮箱", text: $account)
+                TextField(L("手机号或邮箱"), text: $account)
                     .accessibilityIdentifier("login.account")
                     .textContentType(.username)
                     .textInputAutocapitalization(.never)
@@ -59,12 +59,12 @@ struct LoginView: View {
                             .fill(AppColor.surfaceMuted)
                     )
 
-                Text("密码")
+                Text(L("密码"))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textTertiary)
                     .padding(.top, 2)
 
-                SecureField("至少 6 位", text: $password)
+                SecureField(L("至少 6 位"), text: $password)
                     .accessibilityIdentifier("login.password")
                     .textContentType(.password)
                     .font(AppFont.body(size: 15))
@@ -76,7 +76,7 @@ struct LoginView: View {
                     )
 
                 PrimaryButton(
-                    title: "登录",
+                    title: L("登录"),
                     isLoading: isSubmitting,
                     isEnabled: canSubmit
                 ) {
@@ -91,13 +91,13 @@ struct LoginView: View {
         CraneCard {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
-                    Text("CraneStarter 用户")
+                    Text(L("CraneStarter 用户"))
                         .font(AppFont.headline(size: 19))
                         .foregroundStyle(AppColor.textPrimary)
-                    StatusPill(title: "已登录", tint: AppColor.success)
+                    StatusPill(title: L("已登录"), tint: AppColor.success)
                 }
 
-                Text("当前账号已登录，可直接退出")
+                Text(L("当前账号已登录，可直接退出"))
                     .font(AppFont.callout())
                     .foregroundStyle(AppColor.textSecondary)
 
@@ -109,7 +109,7 @@ struct LoginView: View {
                     isMonospaced: true
                 )
 
-                QuietButton(title: "退出登录", isDestructive: true) {
+                QuietButton(title: L("退出登录"), isDestructive: true) {
                     container.session.signOut()
                 }
             }

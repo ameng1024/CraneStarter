@@ -30,7 +30,7 @@ struct CraneCard<Content: View>: View {
 }
 
 struct SectionHeader: View {
-    let title: LocalizedStringKey
+    let title: String
 
     var body: some View {
         Text(title)

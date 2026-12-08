@@ -15,8 +15,8 @@ struct ComponentsView: View {
                     CraneCard {
                         EmptyStateView(
                             systemImage: "square.on.square",
-                            title: "组件库整理中",
-                            message: "按钮、表单、卡片、状态页这些通用件接进来后，会按分类铺在这一页。"
+                            title: L("组件库整理中"),
+                            message: L("按钮、表单、卡片、状态页这些通用件接进来后，会按分类铺在这一页。")
                         )
                     }
                 }
@@ -26,14 +26,14 @@ struct ComponentsView: View {
             }
             .scrollIndicators(.hidden)
             .background(BrandBackground())
-            .navigationTitle("组件")
+            .navigationTitle(L("组件"))
             .navigationBarTitleDisplayMode(.large)
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("通用组件按分类陈列在这里")
+            Text(L("通用组件按分类陈列在这里"))
                 .font(AppFont.callout())
                 .foregroundStyle(AppColor.textSecondary)
         }

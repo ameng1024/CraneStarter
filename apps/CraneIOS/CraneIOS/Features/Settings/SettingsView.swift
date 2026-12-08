@@ -32,17 +32,17 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("设置")
+        .navigationTitle(L("设置"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await refreshCacheSize() }
-        .alert("缓存已清除", isPresented: $showsClearedAlert) {
-            Button("好", role: .cancel) {}
+        .alert(L("缓存已清除"), isPresented: $showsClearedAlert) {
+            Button(L("好"), role: .cancel) {}
         }
     }
 
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "其他")
+            SectionHeader(title: L("其他"))
 
             NavigationLink {
                 AboutView()
@@ -51,7 +51,7 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         SettingsRow(
                             icon: "info.circle",
-                            title: "关于我们",
+                            title: L("关于我们"),
                             subtitle: container.config.versionDescription
                         )
                         Spacer(minLength: 8)
@@ -70,14 +70,14 @@ struct SettingsView: View {
     #if DEBUG
     private var developerSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "开发者")
+            SectionHeader(title: L("开发者"))
 
             CraneCard {
                 VStack(spacing: 13) {
-                    InfoRow(title: "运行环境", value: container.config.environment.title)
+                    InfoRow(title: L("运行环境"), value: container.config.environment.title)
                     Divider().overlay(AppColor.separator)
                     InfoRow(
-                        title: "API 地址",
+                        title: L("API 地址"),
                         value: container.config.apiHostDescription,
                         isMonospaced: true
                     )

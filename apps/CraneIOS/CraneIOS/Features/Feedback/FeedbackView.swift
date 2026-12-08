@@ -30,7 +30,7 @@ struct FeedbackView: View {
                     successCard
                 } else {
                     formCard
-                    Text("反馈会自动附带应用版本与设备平台，方便定位问题。")
+                    Text(L("反馈会自动附带应用版本与设备平台，方便定位问题。"))
                         .font(AppFont.caption(size: 11))
                         .foregroundStyle(AppColor.textTertiary)
                         .padding(.horizontal, 4)
@@ -42,24 +42,24 @@ struct FeedbackView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("意见反馈")
+        .navigationTitle(L("意见反馈"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var formCard: some View {
         CraneCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text("描述越具体，我们越容易定位问题。")
+                Text(L("描述越具体，我们越容易定位问题。"))
                     .font(AppFont.callout())
                     .foregroundStyle(AppColor.textSecondary)
 
-                Text("问题描述")
+                Text(L("问题描述"))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textTertiary)
 
                 ZStack(alignment: .topLeading) {
                     if content.isEmpty {
-                        Text("说说遇到的情况、复现步骤和期望结果")
+                        Text(L("说说遇到的情况、复现步骤和期望结果"))
                             .font(AppFont.body(size: 15))
                             .foregroundStyle(AppColor.textTertiary)
                             .padding(.horizontal, 18)
@@ -80,12 +80,12 @@ struct FeedbackView: View {
                         .fill(AppColor.surfaceMuted)
                 )
 
-                Text("联系方式（选填）")
+                Text(L("联系方式（选填）"))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textTertiary)
                     .padding(.top, 2)
 
-                TextField("邮箱或手机号，方便我们回复", text: $contact)
+                TextField(L("邮箱或手机号，方便我们回复"), text: $contact)
                     .accessibilityIdentifier("feedback.contact")
                     .textContentType(.emailAddress)
                     .textInputAutocapitalization(.never)
@@ -99,14 +99,14 @@ struct FeedbackView: View {
                     )
 
                 if showsFailure {
-                    Text("提交失败，请检查网络后重试。")
+                    Text(L("提交失败，请检查网络后重试。"))
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.danger)
                         .padding(.top, 2)
                 }
 
                 PrimaryButton(
-                    title: isSubmitting ? "提交中" : "提交",
+                    title: isSubmitting ? L("提交中") : L("提交"),
                     isLoading: isSubmitting,
                     isEnabled: !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ) {
@@ -122,11 +122,11 @@ struct FeedbackView: View {
             VStack(spacing: 14) {
                 EmptyStateView(
                     systemImage: "checkmark.circle",
-                    title: "已收到你的反馈",
-                    message: "我们会尽快处理，需要回复时会通过你留下的联系方式联系你。"
+                    title: L("已收到你的反馈"),
+                    message: L("我们会尽快处理，需要回复时会通过你留下的联系方式联系你。")
                 )
 
-                QuietButton(title: "继续反馈") {
+                QuietButton(title: L("继续反馈")) {
                     content = ""
                     contact = ""
                     submitted = false

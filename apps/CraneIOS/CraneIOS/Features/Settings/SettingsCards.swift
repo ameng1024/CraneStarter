@@ -22,11 +22,11 @@ struct SettingsCards: View {
     private var themeCard: some View {
         CraneCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text("主题")
+                Text(L("主题"))
                     .font(AppFont.callout(size: 15))
                     .foregroundStyle(AppColor.textSecondary)
 
-                Picker("主题", selection: $settings.appearance) {
+                Picker(L("主题"), selection: $settings.appearance) {
                     ForEach(AppAppearance.allCases) { appearance in
                         Text(appearance.title).tag(appearance)
                     }
@@ -40,11 +40,11 @@ struct SettingsCards: View {
     private var languageCard: some View {
         CraneCard {
             HStack(spacing: 12) {
-                SettingsRow(icon: "globe", title: "界面语言")
+                SettingsRow(icon: "globe", title: L("界面语言"))
 
                 Spacer(minLength: 8)
 
-                Picker("界面语言", selection: $settings.language) {
+                Picker(L("界面语言"), selection: $settings.language) {
                     ForEach(AppLanguage.allCases) { language in
                         Text(language.title).tag(language)
                     }
@@ -61,7 +61,7 @@ struct SettingsCards: View {
                 HStack(spacing: 12) {
                     SettingsRow(
                         icon: "trash",
-                        title: "清除缓存",
+                        title: L("清除缓存"),
                         subtitle: L("接口响应与临时文件"),
                         tint: AppColor.warning
                     )

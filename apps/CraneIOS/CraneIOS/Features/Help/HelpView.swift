@@ -12,11 +12,11 @@ struct HelpView: View {
 
     @State private var expandedIndex: Int?
 
-    private var faqs: [(question: LocalizedStringKey, answer: LocalizedStringKey)] {
+    private var faqs: [(question: String, answer: String)] {
         [
-            ("怎么切换深色模式和界面语言？", "在「我的 → 设置」里可以切换主题和语言，选择会保存在本机，下次打开自动生效。"),
-            ("换手机后数据还在吗？", "本地缓存和偏好设置存在当前设备上，换设备不会带过去；登录后由服务端同步的数据不受影响。"),
-            ("问题反馈多久会有回复？", "一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。"),
+            (L("怎么切换深色模式和界面语言？"), L("在「我的 → 设置」里可以切换主题和语言，选择会保存在本机，下次打开自动生效。")),
+            (L("换手机后数据还在吗？"), L("本地缓存和偏好设置存在当前设备上，换设备不会带过去；登录后由服务端同步的数据不受影响。")),
+            (L("问题反馈多久会有回复？"), L("一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。")),
         ]
     }
 
@@ -32,13 +32,13 @@ struct HelpView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("帮助中心")
+        .navigationTitle(L("帮助中心"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var faqSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "常见问题")
+            SectionHeader(title: L("常见问题"))
 
             CraneCard(padding: 0) {
                 VStack(spacing: 0) {
@@ -57,7 +57,7 @@ struct HelpView: View {
         }
     }
 
-    private func faqRow(index: Int, question: LocalizedStringKey, answer: LocalizedStringKey) -> some View {
+    private func faqRow(index: Int, question: String, answer: String) -> some View {
         let isExpanded = expandedIndex == index
 
         return Button {
@@ -96,7 +96,7 @@ struct HelpView: View {
 
     private var contactSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "联系我们")
+            SectionHeader(title: L("联系我们"))
 
             CraneCard(padding: 0) {
                 Button {
@@ -105,7 +105,7 @@ struct HelpView: View {
                     HStack(spacing: 12) {
                         SettingsRow(
                             icon: "envelope",
-                            title: "邮件联系",
+                            title: L("邮件联系"),
                             subtitle: container.config.supportEmail,
                             tint: AppColor.warning
                         )

@@ -241,3 +241,13 @@
 第二轮又把视觉层对齐了：卡片圆角 20、按钮 14、分区间距 28、分割线 `#DDD2C0`/`#3A3D43`、iOS 文字三级色提到 `#75705F`、空态 64 圆底、Tab 分隔线、Android 业务图标、Harmony 按压反馈与 32 号标题、iOS 语言即时生效。
 
 保留的差异（按各端原生做法，不强行统一）：Tab 图标体系、设置控件形态（分段按钮 / Picker / chips）、主题与语言切换的生效方式、字号阶梯与大标题收起行为、存档实现（DataStore / Keychain / Preferences）、导航栈组织（单 NavHost / 每 Tab 一个 Stack / NavPathStack）。
+
+## 12. 验收记录（本轮实跑）
+
+| 端 | 构建 | 装机 | 验证方式与结论 |
+| --- | --- | --- | --- |
+| iOS | `xcodebuild build` 通过 | iPhone 17 模拟器 + XCUITest | 新增 `testDatabaseMemberAndAbout` 单条用例 **TEST SUCCEEDED**（51s）：数据库新增一条并断言出现 → 未登录进登录页 → 登录后能力页显示「已登录，可进会员页」→ 会员页「会员专区」→ 退出 → 我的→关于四行齐全。截图由 `xcresulttool export attachments` 导出核对。英文态 `defaults write ... settings.language english` 后重启，整界面即时切换，截图留证 |
+| HarmonyOS | `assembleHap` 通过 | Mate 90 Pro 模拟器（127.0.0.1:5557） | 逐页截图：能力页出现「本地数据库」、DB 页插入 `hello crane` 后列表与「共 1 条记录」正常、分页失败滚到底出现「加载失败 + 重试」、我的页品牌头像 + 主色设置图标 + `CraneStarter 1.0 (1)` |
+| Android | `assembleDebug` 通过 | AVD（Pixel 6 Pro / Small Phone） | 能力页：业务 Tab 已换购物车图标、底栏顶部有分隔线、版本 `1.0 (1)`；网络页：新增「Simulate empty」开关，打开后点 Succeed 正确显示空态（64 圆底图标 + No content）。AVD 在连续截图时 QEMU 线程 hang 崩了两次，分页失败开关 / 密码掩码 / 存储登录态卡 / 数据库页未在模拟器上逐步点完，仅由编译通过 + 代码核对确认 |
+
+三端自动化测试现状：iOS 有单测 + UI 测试（本轮新增一条端到端用例）；Android 仅模板测试；HarmonyOS 工程无 `test` / `ohosTest` 源集，`hvigorw tasks` 里没有任何测试任务，要补必须新增 hypium 依赖与 ohosTest 脚手架（属于工程结构改动，未动）。

@@ -15,8 +15,8 @@ struct BusinessView: View {
                     CraneCard {
                         EmptyStateView(
                             systemImage: "shippingbox",
-                            title: "业务页面待接入",
-                            message: "业务接口和页面定下来后，直接接进这条导航，不用再动导航结构。"
+                            title: L("业务页面待接入"),
+                            message: L("业务接口和页面定下来后，直接接进这条导航，不用再动导航结构。")
                         )
                     }
                 }
@@ -26,14 +26,14 @@ struct BusinessView: View {
             }
             .scrollIndicators(.hidden)
             .background(BrandBackground())
-            .navigationTitle("业务")
+            .navigationTitle(L("业务"))
             .navigationBarTitleDisplayMode(.large)
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("产品的主流程放在这里")
+            Text(L("产品的主流程放在这里"))
                 .font(AppFont.callout())
                 .foregroundStyle(AppColor.textSecondary)
         }

@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct LoadingView: View {
-    var message: LocalizedStringKey = "加载中"
+    var message: String = L("加载中")
 
     var body: some View {
         VStack(spacing: 12) {
@@ -23,9 +23,9 @@ struct LoadingView: View {
 
 struct EmptyStateView: View {
     var systemImage = "tray"
-    var title: LocalizedStringKey = "暂无内容"
-    var message: LocalizedStringKey?
-    var actionTitle: LocalizedStringKey?
+    var title: String = L("暂无内容")
+    var message: String?
+    var actionTitle: String?
     var action: (() -> Void)?
 
     var body: some View {
@@ -64,7 +64,7 @@ struct EmptyStateView: View {
 
 struct ErrorStateView: View {
     let message: String
-    var retryTitle: LocalizedStringKey = "重试"
+    var retryTitle: String = L("重试")
     var retry: (() -> Void)?
 
     var body: some View {

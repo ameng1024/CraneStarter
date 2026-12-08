@@ -19,14 +19,14 @@ struct AboutView: View {
                         .font(AppFont.title(size: 26))
                         .foregroundStyle(AppColor.textPrimary)
 
-                    Text("原生多端应用")
+                    Text(L("原生多端应用"))
                         .font(AppFont.callout())
                         .foregroundStyle(AppColor.textSecondary)
                 }
 
                 CraneCard {
                     VStack(spacing: 12) {
-                        InfoRow(title: "版本", value: container.config.versionDescription)
+                        InfoRow(title: L("版本"), value: container.config.versionDescription)
                         Divider().overlay(AppColor.separator)
                         InfoRow(
                             title: "Bundle ID",
@@ -35,17 +35,17 @@ struct AboutView: View {
                         )
                         Divider().overlay(AppColor.separator)
                         InfoRow(
-                            title: "API 地址",
+                            title: L("API 地址"),
                             value: container.config.apiHostDescription,
                             isMonospaced: true
                         )
                         Divider().overlay(AppColor.separator)
-                        InfoRow(title: "环境", value: container.config.environment.title)
+                        InfoRow(title: L("环境"), value: container.config.environment.title)
                     }
                 }
                 .padding(.top, 8)
 
-                Text("更多产品信息正在完善中。")
+                Text(L("更多产品信息正在完善中。"))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textTertiary)
                     .multilineTextAlignment(.center)
@@ -60,7 +60,7 @@ struct AboutView: View {
             .padding(.horizontal, AppMetrics.screenPadding)
         }
         .background(BrandBackground())
-        .navigationTitle("关于")
+        .navigationTitle(L("关于"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -234,7 +234,7 @@ final class CraneIOSUITests: XCTestCase {
         app.staticTexts["登录"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["会员专区"].waitForExistence(timeout: 8))
         postScreenshot(of: app, name: "41-member")
-        app.staticTexts["退出登录"].firstMatch.tap()
+        app.buttons["退出登录"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["未登录"].waitForExistence(timeout: 8))
 
         // 关于页四行信息。

@@ -65,3 +65,28 @@ struct APIErrorTests {
         #expect(!APIError.unauthorized.isRetryable)
     }
 }
+
+struct AppLocalizationTests {
+    @Test
+    func followsTheAppLanguageSetting() {
+        let defaults = UserDefaults.standard
+        let original = defaults.string(forKey: "settings.language")
+        defer {
+            if let original {
+                defaults.set(original, forKey: "settings.language")
+            } else {
+                defaults.removeObject(forKey: "settings.language")
+            }
+        }
+
+        defaults.set("english", forKey: "settings.language")
+        #expect(L("能力") == "Capabilities")
+        #expect(L("核心") == "Core")
+
+        defaults.set("simplifiedChinese", forKey: "settings.language")
+        #expect(L("能力") == "能力")
+
+        defaults.set("system", forKey: "settings.language")
+        #expect(!L("能力").isEmpty)
+    }
+}

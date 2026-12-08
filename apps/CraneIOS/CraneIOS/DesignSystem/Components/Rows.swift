@@ -7,7 +7,7 @@ import SwiftUI
 
 struct SettingsRow: View {
     let icon: String
-    let title: LocalizedStringKey
+    let title: String
     var subtitle: String?
     var tint: Color = AppColor.secondary
     var showsChevron = false
@@ -44,7 +44,7 @@ struct SettingsRow: View {
 }
 
 struct InfoRow: View {
-    let title: LocalizedStringKey
+    let title: String
     let value: String
     var isMonospaced = false
 
@@ -66,7 +66,7 @@ struct InfoRow: View {
 }
 
 struct StatusPill: View {
-    let title: LocalizedStringKey
+    let title: String
     var tint: Color = AppColor.success
 
     var body: some View {

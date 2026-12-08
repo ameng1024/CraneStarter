@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct PrimaryButton: View {
-    let title: LocalizedStringKey
+    let title: String
     var systemImage: String?
     var isLoading = false
     var isEnabled = true
@@ -40,7 +40,7 @@ struct PrimaryButton: View {
 }
 
 struct QuietButton: View {
-    let title: LocalizedStringKey
+    let title: String
     var isDestructive = false
     let action: () -> Void
 

@@ -15,14 +15,14 @@ struct NavArgsDemoView: View {
             VStack(alignment: .leading, spacing: AppMetrics.sectionSpacing) {
                 CraneCard {
                     VStack(spacing: 13) {
-                        InfoRow(title: "来源", value: source)
+                        InfoRow(title: L("来源"), value: source)
                         Divider().overlay(AppColor.separator)
-                        InfoRow(title: "步数", value: "\(step)")
+                        InfoRow(title: L("步数"), value: "\(step)")
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionHeader(title: "再跳一层")
+                    SectionHeader(title: L("再跳一层"))
 
                     NavigationLink(
                         value: CapabilityRoute.navArgs(source: source, step: step + 1)
@@ -31,7 +31,7 @@ struct NavArgsDemoView: View {
                             HStack(spacing: 12) {
                                 SettingsRow(
                                     icon: "plus.circle",
-                                    title: "步数 +1 再跳一次",
+                                    title: L("步数 +1 再跳一次"),
                                     subtitle: L("同一个路由，参数换成 \(step + 1)"),
                                     tint: AppColor.accent
                                 )
@@ -47,7 +47,7 @@ struct NavArgsDemoView: View {
                     .buttonStyle(.plain)
                 }
 
-                Text("层级多了也不用改导航结构，返回一路 pop 回来即可。")
+                Text(L("层级多了也不用改导航结构，返回一路 pop 回来即可。"))
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textTertiary)
                     .padding(.horizontal, 4)
@@ -58,7 +58,7 @@ struct NavArgsDemoView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("带参跳转")
+        .navigationTitle(L("带参跳转"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -75,7 +75,7 @@ struct NavResultDemoView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppMetrics.sectionSpacing) {
-                Text("选一个值带回上一页")
+                Text(L("选一个值带回上一页"))
                     .font(AppFont.callout())
                     .foregroundStyle(AppColor.textSecondary)
                     .padding(.horizontal, 4)
@@ -89,7 +89,7 @@ struct NavResultDemoView: View {
                             } label: {
                                 DemoRowBody(
                                     icon: "\(index + 1).circle",
-                                    title: LocalizedStringKey("选项 \(option)"),
+                                    title: L("选项 \(option)"),
                                     subtitle: nil,
                                     tint: AppColor.accent
                                 )
@@ -107,7 +107,7 @@ struct NavResultDemoView: View {
                 }
 
                 if let selection {
-                    Text("当前值：\(selection)")
+                    Text(L("当前值：\(selection)"))
                         .font(AppFont.caption())
                         .foregroundStyle(AppColor.textTertiary)
                         .padding(.horizontal, 4)
@@ -119,18 +119,18 @@ struct NavResultDemoView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("结果回传")
+        .navigationTitle(L("结果回传"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-#Preview("带参跳转") {
+#Preview(L("带参跳转")) {
     NavigationStack {
-        NavArgsDemoView(source: "能力页", step: 1)
+        NavArgsDemoView(source: L("能力页"), step: 1)
     }
 }
 
-#Preview("结果回传") {
+#Preview(L("结果回传")) {
     NavigationStack {
         NavResultDemoView(selection: .constant(nil))
     }

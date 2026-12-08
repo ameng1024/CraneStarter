@@ -32,7 +32,7 @@ struct ProfileView: View {
             }
             .scrollIndicators(.hidden)
             .background(BrandBackground())
-            .navigationTitle("我的")
+            .navigationTitle(L("我的"))
             .navigationBarTitleDisplayMode(.large)
         }
     }
@@ -49,7 +49,7 @@ struct ProfileView: View {
                 cardBody
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("登录或注册")
+            .accessibilityLabel(L("登录或注册"))
         }
     }
 
@@ -62,9 +62,9 @@ struct ProfileView: View {
                     HStack(spacing: 8) {
                         Group {
                             if isSignedIn {
-                                Text("CraneStarter 用户")
+                                Text(L("CraneStarter 用户"))
                             } else {
-                                Text("登录 / 注册")
+                                Text(L("登录 / 注册"))
                             }
                         }
                         .font(AppFont.headline(size: 19))
@@ -72,15 +72,15 @@ struct ProfileView: View {
                         .lineLimit(1)
 
                         if isSignedIn {
-                            StatusPill(title: "已登录", tint: AppColor.success)
+                            StatusPill(title: L("已登录"), tint: AppColor.success)
                         }
                     }
 
                     Group {
                         if isSignedIn {
-                            Text("个人账号")
+                            Text(L("个人账号"))
                         } else {
-                            Text("登录后可同步个人数据")
+                            Text(L("登录后可同步个人数据"))
                         }
                     }
                     .font(AppFont.callout())
@@ -107,7 +107,7 @@ struct ProfileView: View {
                     SettingsView()
                         .toolbar(.hidden, for: .tabBar)
                 } label: {
-                    MineEntryRow(icon: "gearshape.fill", title: "设置", tint: AppColor.accent)
+                    MineEntryRow(icon: "gearshape.fill", title: L("设置"), tint: AppColor.accent)
                 }
                 .buttonStyle(.plain)
 
@@ -117,7 +117,7 @@ struct ProfileView: View {
                     HelpView()
                         .toolbar(.hidden, for: .tabBar)
                 } label: {
-                    MineEntryRow(icon: "questionmark.circle.fill", title: "帮助中心", tint: AppColor.warning)
+                    MineEntryRow(icon: "questionmark.circle.fill", title: L("帮助中心"), tint: AppColor.warning)
                 }
                 .buttonStyle(.plain)
 
@@ -127,7 +127,7 @@ struct ProfileView: View {
                     FeedbackView()
                         .toolbar(.hidden, for: .tabBar)
                 } label: {
-                    MineEntryRow(icon: "envelope.fill", title: "意见反馈", tint: AppColor.success)
+                    MineEntryRow(icon: "envelope.fill", title: L("意见反馈"), tint: AppColor.success)
                 }
                 .buttonStyle(.plain)
 
@@ -137,7 +137,7 @@ struct ProfileView: View {
                     AboutView()
                         .toolbar(.hidden, for: .tabBar)
                 } label: {
-                    MineEntryRow(icon: "info.circle.fill", title: "关于我们", tint: AppColor.secondary)
+                    MineEntryRow(icon: "info.circle.fill", title: L("关于我们"), tint: AppColor.secondary)
                 }
                 .buttonStyle(.plain)
             }
@@ -166,7 +166,7 @@ struct ProfileView: View {
                                 .foregroundStyle(.white)
                         }
 
-                    Text("退出登录")
+                    Text(L("退出登录"))
                         .font(AppFont.body(size: 16))
                         .foregroundStyle(AppColor.textPrimary)
 
@@ -197,7 +197,7 @@ struct ProfileView: View {
 
 struct MineEntryRow: View {
     let icon: String
-    let title: LocalizedStringKey
+    let title: String
     let tint: Color
 
     var body: some View {

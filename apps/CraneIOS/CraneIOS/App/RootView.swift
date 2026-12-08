@@ -15,19 +15,19 @@ struct RootView: View {
         let language = container.settings.language
 
         return TabView {
-            Tab("能力", systemImage: "list.bullet") {
+            Tab(L("能力"), systemImage: "list.bullet") {
                 CapabilitiesView().id(language)
             }
 
-            Tab("组件", systemImage: "square.on.square") {
+            Tab(L("组件"), systemImage: "square.on.square") {
                 ComponentsView().id(language)
             }
 
-            Tab("业务", systemImage: "shippingbox") {
+            Tab(L("业务"), systemImage: "shippingbox") {
                 BusinessView().id(language)
             }
 
-            Tab("我的", systemImage: "person.crop.circle") {
+            Tab(L("我的"), systemImage: "person.crop.circle") {
                 ProfileView().id(language)
             }
         }

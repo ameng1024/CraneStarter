@@ -42,7 +42,7 @@ struct CapabilitiesView: View {
             }
             .scrollIndicators(.hidden)
             .background(BrandBackground())
-            .navigationTitle("能力")
+            .navigationTitle(L("能力"))
             .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: CapabilityRoute.self) { route in
                 // 二级页隐藏底部导航，和安卓端保持一致。
@@ -50,8 +50,8 @@ struct CapabilitiesView: View {
                     .toolbar(.hidden, for: .tabBar)
             }
             .task { await refreshCacheSize() }
-            .alert("缓存已清除", isPresented: $showsClearedAlert) {
-                Button("好", role: .cancel) {}
+            .alert(L("缓存已清除"), isPresented: $showsClearedAlert) {
+                Button(L("好"), role: .cancel) {}
             }
         }
     }
@@ -60,14 +60,14 @@ struct CapabilitiesView: View {
         HStack(spacing: 12) {
             BrandMarkAvatar(size: 42, cornerRadius: 12)
 
-            Text("核心、导航、拓展三章合一")
+            Text(L("核心、导航、拓展三章合一"))
                 .font(AppFont.callout())
                 .foregroundStyle(AppColor.textSecondary)
 
             Spacer(minLength: 8)
 
             StatusPill(
-                title: LocalizedStringKey(container.config.environment.title),
+                title: container.config.environment.title,
                 tint: AppColor.success
             )
         }
@@ -75,11 +75,11 @@ struct CapabilitiesView: View {
 
     private var coreSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "核心")
+            SectionHeader(title: L("核心"))
 
             CraneCard {
                 VStack(spacing: 13) {
-                    InfoRow(title: "版本", value: container.config.versionDescription)
+                    InfoRow(title: L("版本"), value: container.config.versionDescription)
                     Divider().overlay(AppColor.separator)
                     InfoRow(
                         title: "Bundle ID",
@@ -88,13 +88,13 @@ struct CapabilitiesView: View {
                     )
                     Divider().overlay(AppColor.separator)
                     InfoRow(
-                        title: "API 地址",
+                        title: L("API 地址"),
                         value: container.config.apiHostDescription,
                         isMonospaced: true
                     )
                     Divider().overlay(AppColor.separator)
                     InfoRow(
-                        title: "缓存",
+                        title: L("缓存"),
                         value: ByteCountFormatter.string(fromByteCount: cacheSize, countStyle: .file)
                     )
                 }
@@ -104,7 +104,7 @@ struct CapabilitiesView: View {
                 DemoRowLink(
                     route: .network,
                     icon: "arrow.triangle.2.circlepath",
-                    title: "网络与状态",
+                    title: L("网络与状态"),
                     subtitle: L("加载、空、错误、成功四态"),
                     tint: AppColor.secondary
                 )
@@ -112,7 +112,7 @@ struct CapabilitiesView: View {
                 DemoRowLink(
                     route: .paging,
                     icon: "list.bullet.rectangle",
-                    title: "分页列表",
+                    title: L("分页列表"),
                     subtitle: L("滚动加载、失败重试、到底提示"),
                     tint: AppColor.accent
                 )
@@ -120,7 +120,7 @@ struct CapabilitiesView: View {
                 DemoRowLink(
                     route: .storage,
                     icon: "externaldrive",
-                    title: "本地存储",
+                    title: L("本地存储"),
                     subtitle: L("Keychain 登录态与本地偏好"),
                     tint: AppColor.warning
                 )
@@ -128,7 +128,7 @@ struct CapabilitiesView: View {
                 DemoRowLink(
                     route: .database,
                     icon: "cylinder.split.1x2",
-                    title: "本地数据库",
+                    title: L("本地数据库"),
                     subtitle: L("增删查与自动刷新"),
                     tint: AppColor.accent
                 )
@@ -136,7 +136,7 @@ struct CapabilitiesView: View {
                 DemoRowLink(
                     route: .cache,
                     icon: "folder",
-                    title: "文件缓存",
+                    title: L("文件缓存"),
                     subtitle: L("写入、读取与清理"),
                     tint: AppColor.success
                 )
@@ -146,13 +146,13 @@ struct CapabilitiesView: View {
 
     private var navigationSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "导航")
+            SectionHeader(title: L("导航"))
 
             DemoRowsCard {
                 DemoRowLink(
                     route: .navArgs(source: L("能力页"), step: 1),
                     icon: "arrow.forward",
-                    title: "带参跳转",
+                    title: L("带参跳转"),
                     subtitle: L("值类型路由，参数跟着枚举走"),
                     tint: AppColor.accent
                 )
@@ -160,7 +160,7 @@ struct CapabilitiesView: View {
                 DemoRowLink(
                     route: .navResult,
                     icon: "arrow.uturn.backward",
-                    title: "结果回传",
+                    title: L("结果回传"),
                     subtitle: lastResult.map { L("最近结果：\($0)") }
                         ?? L("还没有回传结果"),
                     tint: AppColor.secondary
@@ -170,7 +170,7 @@ struct CapabilitiesView: View {
                 DemoRowLink(
                     route: container.session.isSignedIn ? .member : .login,
                     icon: "lock",
-                    title: "登录",
+                    title: L("登录"),
                     subtitle: container.session.isSignedIn
                         ? L("已登录，可进会员页")
                         : L("未登录"),
@@ -182,7 +182,7 @@ struct CapabilitiesView: View {
 
     private var extensionSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "拓展")
+            SectionHeader(title: L("拓展"))
 
             // 主题、语言、清缓存三张卡和「我的 → 设置」共用一份实现。
             SettingsCards(
@@ -253,7 +253,7 @@ struct DemoRowsCard<Content: View>: View {
 struct DemoRowLink: View {
     let route: CapabilityRoute
     let icon: String
-    let title: LocalizedStringKey
+    let title: String
     let subtitle: String?
     var tint: Color = AppColor.secondary
 
@@ -268,7 +268,7 @@ struct DemoRowLink: View {
 /// 不带跳转的展示条目（例如结果回传、登录状态）。
 struct DemoRowBody: View {
     let icon: String
-    let title: LocalizedStringKey
+    let title: String
     var subtitle: String?
     var tint: Color = AppColor.secondary
 

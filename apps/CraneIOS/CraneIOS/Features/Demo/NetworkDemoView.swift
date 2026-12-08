@@ -32,27 +32,27 @@ struct NetworkDemoView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("网络与状态")
+        .navigationTitle(L("网络与状态"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private var instructionsCard: some View {
         CraneCard {
             VStack(alignment: .leading, spacing: 14) {
-                Text("统一信封 code / message / data，页面只关心四态怎么画。")
+                Text(L("统一信封 code / message / data，页面只关心四态怎么画。"))
                     .font(AppFont.callout())
                     .foregroundStyle(AppColor.textSecondary)
 
-                Toggle("模拟失败", isOn: $simulateFailure)
+                Toggle(L("模拟失败"), isOn: $simulateFailure)
                     .font(AppFont.callout(size: 15))
                     .tint(AppColor.accent)
 
-                Toggle("模拟空数据", isOn: $simulateEmpty)
+                Toggle(L("模拟空数据"), isOn: $simulateEmpty)
                     .font(AppFont.callout(size: 15))
                     .tint(AppColor.accent)
 
                 PrimaryButton(
-                    title: "发起请求",
+                    title: L("发起请求"),
                     systemImage: "arrow.clockwise",
                     isLoading: isLoading
                 ) {
@@ -69,19 +69,19 @@ struct NetworkDemoView: View {
             CraneCard {
                 EmptyStateView(
                     systemImage: "antenna.radiowaves.left.and.right",
-                    title: "尚未发起请求",
-                    message: "点上面的按钮，走一遍加载到结果的完整链路。"
+                    title: L("尚未发起请求"),
+                    message: L("点上面的按钮，走一遍加载到结果的完整链路。")
                 )
             }
         case .loading:
             CraneCard {
-                LoadingView(message: "请求中")
+                LoadingView(message: L("请求中"))
             }
         case let .success(body):
             CraneCard {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text("请求成功")
+                        Text(L("请求成功"))
                             .font(AppFont.headline())
                             .foregroundStyle(AppColor.textPrimary)
                         Spacer()
@@ -97,15 +97,15 @@ struct NetworkDemoView: View {
             CraneCard {
                 EmptyStateView(
                     systemImage: "tray",
-                    title: "没有内容",
-                    message: "接口返回成功但 data 为空时走这个状态。"
+                    title: L("没有内容"),
+                    message: L("接口返回成功但 data 为空时走这个状态。")
                 )
             }
         case let .failure(message):
             CraneCard {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Text("请求失败")
+                        Text(L("请求失败"))
                             .font(AppFont.headline())
                             .foregroundStyle(AppColor.textPrimary)
                         Spacer()
@@ -114,7 +114,7 @@ struct NetworkDemoView: View {
                     Text(message)
                         .font(AppFont.callout())
                         .foregroundStyle(AppColor.textSecondary)
-                    QuietButton(title: "重试") { load() }
+                    QuietButton(title: L("重试")) { load() }
                 }
             }
         }

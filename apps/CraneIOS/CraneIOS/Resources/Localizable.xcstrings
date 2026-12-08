@@ -31,6 +31,28 @@
         }
       }
     },
+    "CraneStarter 用户": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CraneStarter User"
+          }
+        }
+      }
+    },
+    "English": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        }
+      }
+    },
     "FileCache 按 key 存临时文件，图片、导出文件、接口响应都能放。": {
       "localizations": {
         "en": {
@@ -367,6 +389,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dynamic colors, type roles, shared components"
+          }
+        }
+      }
+    },
+    "原生多端应用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native multiplatform app"
           }
         }
       }
@@ -947,6 +980,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing here"
+          }
+        }
+      }
+    },
+    "更多产品信息正在完善中。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More product details coming soon."
           }
         }
       }

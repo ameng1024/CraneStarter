@@ -24,10 +24,10 @@ struct PagingDemoView: View {
                 if simulateFailure {
                     CraneCard {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("下一批请求会返回失败，用来看重试分支。")
+                            Text(L("下一批请求会返回失败，用来看重试分支。"))
                                 .font(AppFont.caption())
                                 .foregroundStyle(AppColor.textTertiary)
-                            QuietButton(title: "恢复默认") { simulateFailure = false }
+                            QuietButton(title: L("恢复默认")) { simulateFailure = false }
                         }
                     }
                 }
@@ -35,7 +35,7 @@ struct PagingDemoView: View {
                 ForEach(items, id: \.self) { item in
                     CraneCard {
                         HStack {
-                            Text("第 \(item) 条")
+                            Text(L("第 \(item) 条"))
                                 .font(AppFont.body(size: 15))
                                 .foregroundStyle(AppColor.textPrimary)
                             Spacer()
@@ -59,7 +59,7 @@ struct PagingDemoView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("分页列表")
+        .navigationTitle(L("分页列表"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if items.isEmpty { await loadMore() }
@@ -76,10 +76,10 @@ struct PagingDemoView: View {
         } else if showsError {
             CraneCard {
                 VStack(spacing: 10) {
-                    Text("加载失败，请检查网络后重试。")
+                    Text(L("加载失败，请检查网络后重试。"))
                         .font(AppFont.callout())
                         .foregroundStyle(AppColor.textSecondary)
-                    QuietButton(title: "重试") {
+                    QuietButton(title: L("重试")) {
                         showsError = false
                         simulateFailure = false
                         Task { await loadMore() }
@@ -87,7 +87,7 @@ struct PagingDemoView: View {
                 }
             }
         } else if reachedEnd {
-            Text("没有更多了")
+            Text(L("没有更多了"))
                 .font(AppFont.caption())
                 .foregroundStyle(AppColor.textTertiary)
                 .frame(maxWidth: .infinity)

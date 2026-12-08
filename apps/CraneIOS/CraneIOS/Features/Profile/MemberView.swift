@@ -25,14 +25,14 @@ struct MemberView: View {
                                     AppColor.success.opacity(0.12),
                                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 )
-                            Text("会员专区")
+                            Text(L("会员专区"))
                                 .font(AppFont.headline(size: 18))
                                 .foregroundStyle(AppColor.textPrimary)
                             Spacer(minLength: 8)
-                            StatusPill(title: "已登录", tint: AppColor.success)
+                            StatusPill(title: L("已登录"), tint: AppColor.success)
                         }
 
-                        Text("这一页只有带 Token 的用户能进。拦截发生在跳转前，不是进页后再弹回。")
+                        Text(L("这一页只有带 Token 的用户能进。拦截发生在跳转前，不是进页后再弹回。"))
                             .font(AppFont.body(size: 15))
                             .foregroundStyle(AppColor.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -41,7 +41,7 @@ struct MemberView: View {
 
                 CraneCard {
                     VStack(alignment: .leading, spacing: 13) {
-                        Text("当前会话")
+                        Text(L("当前会话"))
                             .font(AppFont.headline())
                             .foregroundStyle(AppColor.textPrimary)
 
@@ -52,14 +52,14 @@ struct MemberView: View {
                         )
                         Divider().overlay(AppColor.separator)
                         InfoRow(
-                            title: "存储位置",
+                            title: L("存储位置"),
                             value: "Keychain",
                             isMonospaced: true
                         )
                     }
                 }
 
-                QuietButton(title: "退出登录", isDestructive: true) {
+                QuietButton(title: L("退出登录"), isDestructive: true) {
                     container.session.signOut()
                     dismiss()
                 }
@@ -70,7 +70,7 @@ struct MemberView: View {
         }
         .scrollIndicators(.hidden)
         .background(BrandBackground())
-        .navigationTitle("会员示例")
+        .navigationTitle(L("会员示例"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
