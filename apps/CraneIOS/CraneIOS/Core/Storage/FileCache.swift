@@ -1,6 +1,6 @@
 //
 //  FileCache.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import Foundation
@@ -19,7 +19,7 @@ actor FileCache {
         } else {
             let base = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
                 ?? URL.temporaryDirectory
-            self.directory = base.appending(path: "CraneKitCache", directoryHint: .isDirectory)
+            self.directory = base.appending(path: "CraneStarterCache", directoryHint: .isDirectory)
         }
         try? fileManager.createDirectory(at: self.directory, withIntermediateDirectories: true)
     }

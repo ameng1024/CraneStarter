@@ -1,6 +1,6 @@
 //
 //  AppTypography.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI

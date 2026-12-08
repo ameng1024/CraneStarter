@@ -1,6 +1,6 @@
 //
 //  BrandBackground.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI

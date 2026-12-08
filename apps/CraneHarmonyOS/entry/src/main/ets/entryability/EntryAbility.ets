@@ -13,7 +13,7 @@ export default class EntryAbility extends UIAbility {
   private async bootstrap(): Promise<void> {
     const store = await PreferencesStore.create();
     await AppContainer.bootstrap(store);
-    AppLog.info('CraneKit started');
+    AppLog.info('CraneStarter started');
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {

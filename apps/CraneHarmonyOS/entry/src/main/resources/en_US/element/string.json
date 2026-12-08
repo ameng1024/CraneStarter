@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "app_name",
-      "value": "CraneKit"
+      "value": "CraneStarter"
     },
     {
       "name": "tab_home",
@@ -266,15 +266,15 @@
     },
     {
       "name": "about_copyright",
-      "value": "© 2026 NovLearn"
+      "value": "© 2026 CraneStarter"
     },
     {
       "name": "module_desc",
-      "value": "CraneKit template entry module"
+      "value": "CraneStarter template entry module"
     },
     {
       "name": "ability_desc",
-      "value": "CraneKit main ability"
+      "value": "CraneStarter main ability"
     }
   ]
 }

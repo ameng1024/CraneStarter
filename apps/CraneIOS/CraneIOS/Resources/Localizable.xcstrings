@@ -561,12 +561,12 @@
         }
       }
     },
-    "CraneKit 只提供基础设施，业务代码在 Features 下按同样结构扩展。": {
+    "CraneStarter 只提供基础设施，业务代码在 Features 下按同样结构扩展。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "CraneKit provides the foundation only. Add features under Features using the same structure."
+            "value": "CraneStarter provides the foundation only. Add features under Features using the same structure."
           }
         }
       }

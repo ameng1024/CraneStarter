@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CraneKit</string>
+    <string name="app_name">CraneStarter</string>
     <string name="tab_home">首页</string>
     <string name="tab_settings">设置</string>
     <string name="home_subtitle">原生多端应用模板</string>
@@ -55,7 +55,7 @@
     <string name="env_debug">开发环境</string>
     <string name="env_staging">预发环境</string>
     <string name="env_release">正式环境</string>
-    <string name="about_footer">CraneKit 只提供基础设施，业务代码在 feature 下按同样结构扩展。</string>
+    <string name="about_footer">CraneStarter 只提供基础设施，业务代码在 feature 下按同样结构扩展。</string>
     <string name="version_value">版本 %1$s</string>
     <string name="error_network">网络连接失败</string>
     <string name="error_invalid_url">接口地址无效</string>

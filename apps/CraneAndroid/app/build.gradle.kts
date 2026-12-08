@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.novlearn.crane"
+    namespace = "com.aurvis.crane"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.novlearn.crane"
+        applicationId = "com.aurvis.crane"
         minSdk = 31
         targetSdk = 37
         versionCode = 1

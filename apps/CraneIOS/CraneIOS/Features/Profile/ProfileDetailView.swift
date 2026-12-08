@@ -1,6 +1,6 @@
 //
 //  ProfileDetailView.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI
@@ -20,7 +20,7 @@ struct ProfileDetailView: View {
                     BrandMarkAvatar(size: 88, cornerRadius: 24, showsShadow: true)
                         .padding(.top, 20)
 
-                    Text(isSignedIn ? "CraneKit 用户" : "未登录")
+                    Text(isSignedIn ? "CraneStarter 用户" : "未登录")
                         .font(AppFont.title(size: 24))
                         .foregroundStyle(AppColor.textPrimary)
 

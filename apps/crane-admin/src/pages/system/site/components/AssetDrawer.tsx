@@ -200,14 +200,14 @@ const AssetDrawer: FC<AssetDrawerProps> = ({
             ]}
             extra={
               linkType === 'url'
-                ? '外部网页地址，例如 https://cranekit.dev/activity'
-                : '支持页面路径或 deep link，例如 /pages/article/index?id=123 或 cranekit://article/123'
+                ? '外部网页地址，例如 https://cranestarter.dev/activity'
+                : '支持页面路径或 deep link，例如 /pages/article/index?id=123 或 cranestarter://article/123'
             }
           >
             <Input
               placeholder={
                 linkType === 'url'
-                  ? 'https://cranekit.dev/activity'
+                  ? 'https://cranestarter.dev/activity'
                   : '/pages/article/index?id=123'
               }
               maxLength={500}

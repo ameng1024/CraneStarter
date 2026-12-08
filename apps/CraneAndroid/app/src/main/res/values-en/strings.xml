@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CraneKit</string>
+    <string name="app_name">CraneStarter</string>
     <string name="tab_home">Home</string>
     <string name="tab_settings">Settings</string>
     <string name="home_subtitle">Native multi-platform app template</string>
@@ -55,7 +55,7 @@
     <string name="env_debug">Development</string>
     <string name="env_staging">Staging</string>
     <string name="env_release">Production</string>
-    <string name="about_footer">CraneKit provides the foundation only. Add features under feature using the same structure.</string>
+    <string name="about_footer">CraneStarter provides the foundation only. Add features under feature using the same structure.</string>
     <string name="version_value">Version %1$s</string>
     <string name="error_network">Network connection failed</string>
     <string name="error_invalid_url">Invalid endpoint</string>

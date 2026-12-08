@@ -1,6 +1,6 @@
 //
 //  ProfileView.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI
@@ -43,7 +43,7 @@ struct ProfileView: View {
 
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 8) {
-                                Text(isSignedIn ? "CraneKit 用户" : "未登录")
+                                Text(isSignedIn ? "CraneStarter 用户" : "未登录")
                                     .font(AppFont.headline(size: 19))
                                     .foregroundStyle(AppColor.textPrimary)
 
@@ -142,8 +142,8 @@ struct ProfileView: View {
 
     private var versionFooter: some View {
         VStack(spacing: 5) {
-            Text("CraneKit \(container.config.versionDescription)")
-            Text("© 2026 CraneKit")
+            Text("CraneStarter \(container.config.versionDescription)")
+            Text("© 2026 CraneStarter")
         }
         .font(AppFont.caption())
         .foregroundStyle(AppColor.textTertiary)

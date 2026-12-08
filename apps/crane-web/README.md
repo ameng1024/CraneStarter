@@ -1,6 +1,6 @@
-# CraneKit 官网
+# CraneStarter 官网
 
-CraneKit 的官网前端，Next.js 16 App Router + Tailwind CSS 4。
+CraneStarter 的官网前端，Next.js 16 App Router + Tailwind CSS 4。
 
 ## 开发
 

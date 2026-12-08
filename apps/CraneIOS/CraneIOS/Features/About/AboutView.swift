@@ -1,6 +1,6 @@
 //
 //  AboutView.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI
@@ -37,7 +37,7 @@ struct AboutView: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
 
-                Text("© 2026 CraneKit")
+                Text("© 2026 CraneStarter")
                     .font(AppFont.caption())
                     .foregroundStyle(AppColor.textTertiary)
 

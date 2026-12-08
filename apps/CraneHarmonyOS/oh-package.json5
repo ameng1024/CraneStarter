@@ -2,9 +2,9 @@
   "modelVersion": "5.0.5",
   "name": "crane-harmony",
   "version": "1.0.0",
-  "description": "CraneKit HarmonyOS template",
+  "description": "CraneStarter HarmonyOS template",
   "main": "",
-  "author": "novlearn",
+  "author": "aurvis",
   "license": "MIT",
   "dependencies": {},
   "devDependencies": {

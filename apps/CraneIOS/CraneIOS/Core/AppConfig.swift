@@ -1,6 +1,6 @@
 //
 //  AppConfig.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import Foundation
@@ -48,7 +48,7 @@ nonisolated struct AppConfig: Sendable {
 
         displayName = (info["CFBundleDisplayName"] as? String)
             ?? (info["CFBundleName"] as? String)
-            ?? "CraneKit"
+            ?? "CraneStarter"
         version = (info["CFBundleShortVersionString"] as? String) ?? "0.0.0"
         buildNumber = (info["CFBundleVersion"] as? String) ?? "0"
         bundleIdentifier = bundle.bundleIdentifier ?? "unknown"

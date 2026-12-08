@@ -11,7 +11,7 @@
  */
 export default {
   /**
-   * 本地开发直连 CraneKit 后端（services/gin-template）
+   * 本地开发直连 CraneStarter 后端（services/gin-template）
    * localhost:8000/api/** -> 127.0.0.1:8080/api/**
    */
   dev: {

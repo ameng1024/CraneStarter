@@ -1,6 +1,6 @@
 //
 //  SettingsView.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI

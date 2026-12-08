@@ -1,6 +1,6 @@
 //
 //  KeychainStore.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import Foundation
@@ -15,7 +15,7 @@ nonisolated struct KeychainStore: Sendable {
     let service: String
 
     static let standard = KeychainStore(
-        service: Bundle.main.bundleIdentifier ?? "CraneKit"
+        service: Bundle.main.bundleIdentifier ?? "CraneStarter"
     )
 
     func read(_ key: Key) -> String? {

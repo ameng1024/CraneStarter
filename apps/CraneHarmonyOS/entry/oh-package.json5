@@ -1,9 +1,9 @@
 {
   "name": "entry",
   "version": "1.0.0",
-  "description": "CraneKit entry module",
+  "description": "CraneStarter entry module",
   "main": "",
-  "author": "novlearn",
+  "author": "aurvis",
   "license": "MIT",
   "dependencies": {
     "common": "file:../commons/common"

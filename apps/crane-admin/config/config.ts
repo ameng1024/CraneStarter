@@ -115,7 +115,7 @@ export default defineConfig({
    * @name layout 插件
    * @doc https://umijs.org/docs/max/layout-menu
    */
-  title: 'CraneKit',
+  title: 'CraneStarter',
   favicons: [join(PUBLIC_PATH, 'favicon.png')],
   layout: {
     locale: true,

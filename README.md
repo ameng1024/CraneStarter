@@ -1,4 +1,4 @@
-# CraneKit
+# CraneStarter
 
 原生多端 App 工程模板。iOS、Android、HarmonyOS 三端共用一套目录约定、设计语言和接口契约，后端附带 Go + Gin 服务模板。
 
@@ -38,7 +38,7 @@ scripts/bootstrap.sh   克隆后一键改名
 
 ```bash
 # 1. 复制仓库（不要保留原仓库的 .git）
-cp -R CraneKit MyApp && cd MyApp && rm -rf .git
+cp -R CraneStarter MyApp && cd MyApp && rm -rf .git
 
 # 2. 改名：应用名、包名/Bundle ID
 ./scripts/bootstrap.sh MyApp com.example.myapp
@@ -102,7 +102,7 @@ export PATH="$NODE_HOME/bin:$PATH"
 - 官网：<https://crane.aurvis.com.cn>
 - Admin：<https://crane.aurvis.com.cn/admin/>
 - 访问统计：<https://analytics.aurvis.com.cn>
-- GitHub：<https://github.com/ameng1024/CraneKit>
+- GitHub：<https://github.com/ameng1024/CraneStarter>
 
 生产部署配置只保留在本地，不随仓库分发。
 

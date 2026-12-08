@@ -1,6 +1,6 @@
 //
 //  SessionStore.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import Foundation

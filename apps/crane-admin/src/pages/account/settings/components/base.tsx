@@ -132,7 +132,7 @@ const BaseView: React.FC = () => {
                   width="sm"
                   name="team"
                   label="团队"
-                  placeholder="如：CraneKit"
+                  placeholder="如：CraneStarter"
                 />
               </ProForm.Group>
               <ProFormSelect

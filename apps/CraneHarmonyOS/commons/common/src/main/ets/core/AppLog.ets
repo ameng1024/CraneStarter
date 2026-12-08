@@ -5,7 +5,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
  */
 export class AppLog {
   private static readonly domain: number = 0x0001;
-  private static readonly tag: string = 'CraneKit';
+  private static readonly tag: string = 'CraneStarter';
 
   static debug(message: string): void {
     hilog.debug(AppLog.domain, AppLog.tag, '%{public}s', message);

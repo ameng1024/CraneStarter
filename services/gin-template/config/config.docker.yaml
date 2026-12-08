@@ -38,7 +38,7 @@ sentry:
 
 tracing:
   enabled: false
-  service_name: cranekit-api
+  service_name: cranestarter-api
   jaeger_endpoint: ""
 
 cos:
@@ -47,4 +47,4 @@ cos:
   bucket: crane-1541479711
   region: ap-guangzhou
   base_url: ""
-  prefix: cranekit
+  prefix: cranestarter

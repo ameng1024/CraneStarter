@@ -1,6 +1,6 @@
 {
-  "name": "CraneKit",
-  "short_name": "CraneKit",
+  "name": "CraneStarter",
+  "short_name": "CraneStarter",
   "display": "standalone",
   "start_url": "./?utm_source=homescreen",
   "theme_color": "#1677ff",

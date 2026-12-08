@@ -169,12 +169,12 @@ const Login: React.FC = () => {
           }}
           logo={
             <img
-              alt="CraneKit"
+              alt="CraneStarter"
               src="/crane-logo.png"
               style={{ height: 44, borderRadius: 10 }}
             />
           }
-          title="CraneKit"
+          title="CraneStarter"
           subTitle="原生多端工程模板 · 后台管理"
           onFinish={async (values) => {
             await handleSubmit(values as API.LoginParams);

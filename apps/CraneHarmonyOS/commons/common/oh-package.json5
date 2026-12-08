@@ -1,9 +1,9 @@
 {
   "name": "common",
   "version": "1.0.0",
-  "description": "CraneKit shared core",
+  "description": "CraneStarter shared core",
   "main": "Index.ets",
-  "author": "novlearn",
+  "author": "aurvis",
   "license": "MIT",
   "dependencies": {}
 }

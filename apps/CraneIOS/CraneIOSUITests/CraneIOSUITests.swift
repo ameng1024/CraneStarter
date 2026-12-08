@@ -27,7 +27,7 @@ final class CraneIOSUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["CraneKit"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["CraneStarter"].waitForExistence(timeout: 15))
         attachScreenshot(of: app, name: "01-home")
 
         let tabBar = app.tabBars.firstMatch

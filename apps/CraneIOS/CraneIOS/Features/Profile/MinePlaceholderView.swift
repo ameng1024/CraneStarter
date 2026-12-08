@@ -1,6 +1,6 @@
 //
 //  MinePlaceholderView.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI

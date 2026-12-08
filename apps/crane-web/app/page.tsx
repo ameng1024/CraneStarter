@@ -207,11 +207,11 @@ export default function Home() {
     <div id="top" className="site">
       <header className="site-header">
         <div className="shell nav">
-          <a className="brand" href="#top" aria-label="CraneKit 首页">
+          <a className="brand" href="#top" aria-label="CraneStarter 首页">
             <span className="brand-mark">
               <Image src="/crane-logo.jpg" alt="" width={44} height={44} priority />
             </span>
-            <span className="brand-name">CraneKit</span>
+            <span className="brand-name">CraneStarter</span>
           </a>
 
           <nav className="nav-links" aria-label="主导航">
@@ -220,7 +220,7 @@ export default function Home() {
             <a href="#platforms">平台</a>
             <a href="#start">快速开始</a>
             <a
-              href="https://github.com/ameng1024/CraneKit"
+              href="https://github.com/ameng1024/CraneStarter"
               target="_blank"
               rel="noreferrer"
             >
@@ -231,7 +231,7 @@ export default function Home() {
           <div className="nav-actions">
             <a
               className="btn btn-quiet nav-docs"
-              href="https://github.com/ameng1024/CraneKit#readme"
+              href="https://github.com/ameng1024/CraneStarter#readme"
               target="_blank"
               rel="noreferrer"
             >
@@ -252,7 +252,7 @@ export default function Home() {
               <a href="#architecture">架构</a>
               <a href="#platforms">平台</a>
               <a href="#start">快速开始</a>
-              <a href="https://github.com/ameng1024/CraneKit" target="_blank" rel="noreferrer">
+              <a href="https://github.com/ameng1024/CraneStarter" target="_blank" rel="noreferrer">
                 GitHub
               </a>
               <a href="/admin/">进入 Admin</a>
@@ -277,7 +277,7 @@ export default function Home() {
                 <span className="ink-red">回到一套工程。</span>
               </h1>
               <p className="hero-lead">
-                CraneKit 把 iOS、Android、HarmonyOS 三端原生工程，收敛成同一套目录约定、设计语言和接口契约。
+                CraneStarter 把 iOS、Android、HarmonyOS 三端原生工程，收敛成同一套目录约定、设计语言和接口契约。
                 克隆、改名，然后直接写业务。
               </p>
 
@@ -304,14 +304,14 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="hero-art" aria-label="CraneKit 品牌与平台示意">
-              <div className="hero-art-label">CRANEKIT / 2026</div>
+            <div className="hero-art" aria-label="CraneStarter 品牌与平台示意">
+              <div className="hero-art-label">CRANESTARTER / 2026</div>
               <div className="hero-logo-stage">
                 <div className="hero-logo-halo" />
                 <Image
                   className="hero-logo"
                   src="/crane-logo.jpg"
-                  alt="CraneKit 仙鹤品牌标志"
+                  alt="CraneStarter 仙鹤品牌标志"
                   width={520}
                   height={520}
                   priority
@@ -354,7 +354,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="stat-band" aria-label="CraneKit 概览">
+        <section className="stat-band" aria-label="CraneStarter 概览">
           <div className="shell stat-grid">
             <div>
               <span className="stat-num">3</span>
@@ -517,7 +517,7 @@ export default function Home() {
                 <h3>克隆并改名</h3>
                 <p>复制仓库，去掉旧 Git 历史，跑一次改名脚本。</p>
                 <pre>
-                  <code>{`cp -R CraneKit MyApp
+                  <code>{`cp -R CraneStarter MyApp
 cd MyApp && rm -rf .git
 ./scripts/bootstrap.sh MyApp com.example.myapp`}</code>
                 </pre>
@@ -603,7 +603,7 @@ GET /api/v1/health`}</code>
               </div>
               <Image
                 src="/admin-dashboard.png"
-                alt="CraneKit Admin 后台仪表盘截图"
+                alt="CraneStarter Admin 后台仪表盘截图"
                 width={1440}
                 height={1000}
                 loading="eager"
@@ -639,7 +639,7 @@ GET /api/v1/health`}</code>
               <Image src="/crane-logo.jpg" alt="" width={36} height={36} />
             </span>
             <div>
-              <strong>CraneKit</strong>
+              <strong>CraneStarter</strong>
               <p>原生多端 App 工程模板</p>
             </div>
           </div>
@@ -650,14 +650,14 @@ GET /api/v1/health`}</code>
             <a href="#platforms">平台</a>
             <a href="#start">快速开始</a>
             <a href="/admin/">Admin</a>
-            <a href="https://github.com/ameng1024/CraneKit" target="_blank" rel="noreferrer">
+            <a href="https://github.com/ameng1024/CraneStarter" target="_blank" rel="noreferrer">
               GitHub
             </a>
           </div>
         </div>
 
         <div className="shell footer-bottom">
-          <span>© 2026 CraneKit. All rights reserved.</span>
+          <span>© 2026 CraneStarter. All rights reserved.</span>
           <span>iOS · Android · HarmonyOS · Go</span>
         </div>
       </footer>

@@ -1,6 +1,6 @@
 //
 //  BrandMarkAvatar.swift
-//  CraneKit
+//  CraneStarter
 //
 
 import SwiftUI

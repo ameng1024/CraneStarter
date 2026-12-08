@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 从 CraneKit 模板生成一个新工程：改名、改 Bundle ID，并保持三端一致。
+# 从 CraneStarter 模板生成一个新工程：改名、改 Bundle ID，并保持三端一致。
 # 用法：scripts/bootstrap.sh <AppName> <bundle.id> [--yes]
 # 示例：scripts/bootstrap.sh Acme com.acme.app --yes
 
@@ -82,7 +82,7 @@ for src, dst in renames:
         os.rename(src_path, os.path.join(root, dst))
 
 # Android 包目录跟随 Bundle ID，保持源码路径与 package 一致。
-old_pkg = "com/novlearn/crane"
+old_pkg = "com/aurvis/crane"
 new_pkg = bundle.replace(".", "/")
 android_root = os.path.join(root, f"apps/{app}Android/app/src")
 for base, dirs, _files in os.walk(android_root):
@@ -123,16 +123,16 @@ if os.path.isdir(scheme_dir):
             )
 
 replacements = [
-    ("com.novlearn.crane.CraneIOSUITests", f"{bundle}.uitests"),
-    ("com.novlearn.crane.CraneIOSTests", f"{bundle}.tests"),
-    ("com.novlearn.crane.CraneIOS", bundle),
-    ("com.novlearn.crane", bundle),
+    ("com.aurvis.crane.CraneIOSUITests", f"{bundle}.uitests"),
+    ("com.aurvis.crane.CraneIOSTests", f"{bundle}.tests"),
+    ("com.aurvis.crane.CraneIOS", bundle),
+    ("com.aurvis.crane", bundle),
     ("CraneIOSUITests", f"{app}IOSUITests"),
     ("CraneIOSTests", f"{app}IOSTests"),
     ("CraneIOS", f"{app}IOS"),
     ("CraneAndroid", f"{app}Android"),
     ("CraneHarmonyOS", f"{app}HarmonyOS"),
-    ("CraneKit", app),
+    ("CraneStarter", app),
     ("crane_preferences", f"{lower}_preferences"),
     ("crane-harmony", f"{lower}-harmony"),
 ]

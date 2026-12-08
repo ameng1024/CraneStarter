@@ -36,7 +36,7 @@ const Footer: React.FC = () => {
 
   return (
     <div className={styles.footer}>
-      <div className={styles.copyright}>CraneKit &copy; {year}</div>
+      <div className={styles.copyright}>CraneStarter &copy; {year}</div>
       <div className={styles.meta}>
         <span>原生多端工程模板</span>
         <Divider orientation="vertical" className={styles.divider} />
