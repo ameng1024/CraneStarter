@@ -1,202 +1,12 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "首页": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home"
-          }
-        }
-      }
-    },
-    "设置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings"
-          }
-        }
-      }
-    },
-    "原生多端应用模板": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Native multi-platform app template"
-          }
-        }
-      }
-    },
-    "当前工程": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current project"
-          }
-        }
-      }
-    },
-    "版本": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        }
-      }
-    },
     "API 地址": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "API base URL"
-          }
-        }
-      }
-    },
-    "已内置能力": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Built-in capabilities"
-          }
-        }
-      }
-    },
-    "开始改造": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start building"
-          }
-        }
-      }
-    },
-    "这个工程只保留基础设施，业务从空页面开始。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This project ships only the foundation. Business screens start empty."
-          }
-        }
-      }
-    },
-    "网络层": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Networking"
-          }
-        }
-      }
-    },
-    "统一信封、错误映射、Token 注入": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unified envelope, error mapping, token injection"
-          }
-        }
-      }
-    },
-    "本地存储": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local storage"
-          }
-        }
-      }
-    },
-    "Keychain、偏好设置、磁盘缓存": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keychain, preferences, disk cache"
-          }
-        }
-      }
-    },
-    "设计系统": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Design system"
-          }
-        }
-      }
-    },
-    "动态色、字体角色、通用组件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dynamic colors, type roles, shared components"
-          }
-        }
-      }
-    },
-    "多语言与主题": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Localization & theme"
-          }
-        }
-      }
-    },
-    "中英文资源，深浅色跟随或手动切换": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chinese/English resources, system or manual appearance"
-          }
-        }
-      }
-    },
-    "可观测性": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Observability"
-          }
-        }
-      }
-    },
-    "OSLog 分类日志，按 subsystem 过滤": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Categorized OSLog, filter by subsystem"
-          }
-        }
-      }
-    },
-    "改配置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update config"
           }
         }
       }
@@ -211,32 +21,72 @@
         }
       }
     },
-    "写功能": {
+    "CraneStarter 只提供基础设施，业务代码在 Features 下按同样结构扩展。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a feature"
+            "value": "CraneStarter provides the foundation only. Add features under Features using the same structure."
           }
         }
       }
     },
-    "复制 Features 下的目录结构": {
+    "FileCache 按 key 存临时文件，图片、导出文件、接口响应都能放。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copy the Features folder structure"
+            "value": "FileCache stores temp files by key: images, exports and API responses."
           }
         }
       }
     },
-    "跑脚本": {
+    "Keychain 登录态与本地偏好": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Run the script"
+            "value": "Keychain session and local preferences"
+          }
+        }
+      }
+    },
+    "Keychain、偏好设置、磁盘缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain, preferences, disk cache"
+          }
+        }
+      }
+    },
+    "OSLog 分类日志，按 subsystem 过滤": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Categorized OSLog, filter by subsystem"
+          }
+        }
+      }
+    },
+    "Token": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
+    "一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usually within 1–2 business days. Feedback with contact details gets a faster reply, or use the email below."
           }
         }
       }
@@ -251,6 +101,66 @@
         }
       }
     },
+    "下一批请求会返回失败，用来看重试分支。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next batch fails on purpose so you can see the retry branch."
+          }
+        }
+      }
+    },
+    "业务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Business"
+          }
+        }
+      }
+    },
+    "业务接口和页面定下来后，直接接进这条导航，不用再动导航结构。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once the APIs and pages are settled, plug them into this tab without touching the navigation structure."
+          }
+        }
+      }
+    },
+    "业务页面待接入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Business pages pending"
+          }
+        }
+      }
+    },
+    "个人账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal account"
+          }
+        }
+      }
+    },
+    "中英文资源，深浅色跟随或手动切换": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinese/English resources, system or manual appearance"
+          }
+        }
+      }
+    },
     "主题": {
       "localizations": {
         "en": {
@@ -261,62 +171,62 @@
         }
       }
     },
-    "外观": {
+    "产品的主流程放在这里": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appearance"
+            "value": "The product's main flow lives here"
           }
         }
       }
     },
-    "界面语言": {
+    "会员专区": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Language"
+            "value": "Member area"
           }
         }
       }
     },
-    "语言": {
+    "会员示例": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Language"
+            "value": "Member demo"
           }
         }
       }
     },
-    "通用": {
+    "使用问题反馈": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "General"
+            "value": "App feedback"
           }
         }
       }
     },
-    "清除缓存": {
+    "值类型路由，参数跟着枚举走": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear cache"
+            "value": "Typed routes carry their own arguments"
           }
         }
       }
     },
-    "接口响应与临时文件": {
+    "共 %lld 条记录": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "API responses and temporary files"
+            "value": "%lld notes in total"
           }
         }
       }
@@ -331,42 +241,102 @@
         }
       }
     },
-    "环境": {
+    "关于我们": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Environment"
+            "value": "About us"
           }
         }
       }
     },
-    "开发者": {
+    "其他": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer"
+            "value": "More"
           }
         }
       }
     },
-    "缓存已清除": {
+    "再跳一层": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cache cleared"
+            "value": "Push another level"
           }
         }
       }
     },
-    "好": {
+    "写入、读取与清理": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "OK"
+            "value": "Write, read and clear"
+          }
+        }
+      }
+    },
+    "写入文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write file"
+          }
+        }
+      }
+    },
+    "写功能": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a feature"
+          }
+        }
+      }
+    },
+    "分页列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paginated list"
+          }
+        }
+      }
+    },
+    "删除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "加一": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1"
+          }
+        }
+      }
+    },
+    "加载、空、错误、成功四态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading, empty, error and success"
           }
         }
       }
@@ -381,6 +351,596 @@
         }
       }
     },
+    "加载失败，请检查网络后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load failed. Check your network and try again."
+          }
+        }
+      }
+    },
+    "动态色、字体角色、通用组件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic colors, type roles, shared components"
+          }
+        }
+      }
+    },
+    "原生多端应用模板": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native multi-platform app template"
+          }
+        }
+      }
+    },
+    "去登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "反馈会自动附带应用版本与设备平台，方便定位问题。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback automatically includes the app version and platform."
+          }
+        }
+      }
+    },
+    "发起请求": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send request"
+          }
+        }
+      }
+    },
+    "可观测性": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Observability"
+          }
+        }
+      }
+    },
+    "同一个路由，参数换成 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same route, argument %lld"
+          }
+        }
+      }
+    },
+    "响应缺少 data": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Response is missing data"
+          }
+        }
+      }
+    },
+    "在「我的 → 设置」里可以切换主题和语言，选择会保存在本机，下次打开自动生效。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Profile → Settings to switch theme and language. The choice is saved on this device and applies on the next launch."
+          }
+        }
+      }
+    },
+    "增删查与自动刷新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create, delete and refresh"
+          }
+        }
+      }
+    },
+    "复制 Features 下的目录结构": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the Features folder structure"
+          }
+        }
+      }
+    },
+    "外观": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        }
+      }
+    },
+    "多语言与主题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localization & theme"
+          }
+        }
+      }
+    },
+    "好": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "存储位置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stored in"
+          }
+        }
+      }
+    },
+    "密码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "导航": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation"
+          }
+        }
+      }
+    },
+    "尚未发起请求": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No request yet"
+          }
+        }
+      }
+    },
+    "层级多了也不用改导航结构，返回一路 pop 回来即可。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep stacks need no navigation changes, just pop back."
+          }
+        }
+      }
+    },
+    "已内置能力": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in capabilities"
+          }
+        }
+      }
+    },
+    "已写入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written"
+          }
+        }
+      }
+    },
+    "已收到你的反馈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got your feedback"
+          }
+        }
+      }
+    },
+    "已登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in"
+          }
+        }
+      }
+    },
+    "已登录，可进会员页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in, member page unlocked"
+          }
+        }
+      }
+    },
+    "带参跳转": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigation with arguments"
+          }
+        }
+      }
+    },
+    "帮助中心": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help center"
+          }
+        }
+      }
+    },
+    "常见问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FAQ"
+          }
+        }
+      }
+    },
+    "开发环境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Development"
+          }
+        }
+      }
+    },
+    "开发者": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer"
+          }
+        }
+      }
+    },
+    "开始改造": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start building"
+          }
+        }
+      }
+    },
+    "当前会话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current session"
+          }
+        }
+      }
+    },
+    "当前值：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current: %@"
+          }
+        }
+      }
+    },
+    "当前工程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current project"
+          }
+        }
+      }
+    },
+    "当前状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "当前账号已登录，可直接退出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are signed in and can sign out here."
+          }
+        }
+      }
+    },
+    "怎么切换深色模式和界面语言？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do I switch dark mode and language?"
+          }
+        }
+      }
+    },
+    "恢复默认": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "意见反馈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback"
+          }
+        }
+      }
+    },
+    "我们会尽快处理，需要回复时会通过你留下的联系方式联系你。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We will look into it soon and reply through the contact you left."
+          }
+        }
+      }
+    },
+    "我的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        }
+      }
+    },
+    "手机号或邮箱": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone or email"
+          }
+        }
+      }
+    },
+    "拓展": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension"
+          }
+        }
+      }
+    },
+    "按钮、表单、卡片、状态页这些通用件接进来后，会按分类铺在这一页。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buttons, forms, cards and state views will be listed here by category once they are wired in."
+          }
+        }
+      }
+    },
+    "换手机后数据还在吗？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Does my data survive a new phone?"
+          }
+        }
+      }
+    },
+    "接口响应与临时文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API responses and temporary files"
+          }
+        }
+      }
+    },
+    "接口地址无效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid endpoint"
+          }
+        }
+      }
+    },
+    "接口返回成功但 data 为空时走这个状态。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown when the call succeeds but data is empty."
+          }
+        }
+      }
+    },
+    "描述越具体，我们越容易定位问题。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The more specific, the easier it is to reproduce."
+          }
+        }
+      }
+    },
+    "提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Submit"
+          }
+        }
+      }
+    },
+    "提交中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Submitting"
+          }
+        }
+      }
+    },
+    "提交失败，请检查网络后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Submission failed. Check your network and try again."
+          }
+        }
+      }
+    },
+    "改配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update config"
+          }
+        }
+      }
+    },
+    "数据写入本机数据库，重启应用后仍在。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes are stored in the local database and survive restarts."
+          }
+        }
+      }
+    },
+    "数据库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Database"
+          }
+        }
+      }
+    },
+    "数据解析失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to decode response"
+          }
+        }
+      }
+    },
+    "文件缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File cache"
+          }
+        }
+      }
+    },
+    "新增": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "无效的服务器响应": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid server response"
+          }
+        }
+      }
+    },
     "暂无内容": {
       "localizations": {
         "en": {
@@ -391,22 +951,172 @@
         }
       }
     },
-    "重试": {
+    "最近结果：%@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retry"
+            "value": "Last result: %@"
           }
         }
       }
     },
-    "跟随系统": {
+    "未登录": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follow system"
+            "value": "Not signed in"
+          }
+        }
+      }
+    },
+    "未配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not configured"
+          }
+        }
+      }
+    },
+    "本地存储": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local storage"
+          }
+        }
+      }
+    },
+    "本地数据库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local database"
+          }
+        }
+      }
+    },
+    "本地缓存和偏好设置存在当前设备上，换设备不会带过去；登录后由服务端同步的数据不受影响。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local cache and preferences stay on this device and do not move with it. Data synced by the server after signing in is unaffected."
+          }
+        }
+      }
+    },
+    "本地计数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local counter"
+          }
+        }
+      }
+    },
+    "来源": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source"
+          }
+        }
+      }
+    },
+    "核心": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core"
+          }
+        }
+      }
+    },
+    "核心、导航、拓展三章合一": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core, navigation and extension in one page"
+          }
+        }
+      }
+    },
+    "模拟失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate failure"
+          }
+        }
+      }
+    },
+    "模拟空数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate empty data"
+          }
+        }
+      }
+    },
+    "正式环境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Production"
+          }
+        }
+      }
+    },
+    "步数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step"
+          }
+        }
+      }
+    },
+    "步数 +1 再跳一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step +1, push again"
+          }
+        }
+      }
+    },
+    "没有内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to show"
+          }
+        }
+      }
+    },
+    "没有更多了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No more items"
           }
         }
       }
@@ -431,62 +1141,132 @@
         }
       }
     },
-    "简体中文": {
+    "清除缓存": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chinese (Simplified)"
+            "value": "Clear cache"
           }
         }
       }
     },
-    "未配置": {
+    "清零": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not configured"
+            "value": "Reset"
           }
         }
       }
     },
-    "接口地址无效": {
+    "滚动加载、失败重试、到底提示": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid endpoint"
+            "value": "Infinite scroll, retry and end notice"
           }
         }
       }
     },
-    "网络连接失败": {
+    "点上面的按钮，走一遍加载到结果的完整链路。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Network connection failed"
+            "value": "Tap the button above to run the full loading-to-result flow."
           }
         }
       }
     },
-    "请求失败": {
+    "版本": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Request failed"
+            "value": "Version"
           }
         }
       }
     },
-    "数据解析失败": {
+    "环境": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to decode response"
+            "value": "Environment"
+          }
+        }
+      }
+    },
+    "界面语言": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        }
+      }
+    },
+    "登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "登录 / 注册": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in / Sign up"
+          }
+        }
+      }
+    },
+    "登录即表示同意《用户协议》与《隐私政策》": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By signing in you agree to the Terms of Service and Privacy Policy."
+          }
+        }
+      }
+    },
+    "登录后可同步个人数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to sync your data"
+          }
+        }
+      }
+    },
+    "登录态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        }
+      }
+    },
+    "登录或注册": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in or sign up"
           }
         }
       }
@@ -501,6 +1281,276 @@
         }
       }
     },
+    "磁盘缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk cache"
+          }
+        }
+      }
+    },
+    "第 %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item %lld"
+          }
+        }
+      }
+    },
+    "简体中文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinese (Simplified)"
+          }
+        }
+      }
+    },
+    "组件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Components"
+          }
+        }
+      }
+    },
+    "组件库整理中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Component library in progress"
+          }
+        }
+      }
+    },
+    "结果回传": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passing results back"
+          }
+        }
+      }
+    },
+    "统一信封 code / message / data，页面只关心四态怎么画。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One envelope: code / message / data. Pages only decide how the four states look."
+          }
+        }
+      }
+    },
+    "统一信封、错误映射、Token 注入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unified envelope, error mapping, token injection"
+          }
+        }
+      }
+    },
+    "继续反馈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send another"
+          }
+        }
+      }
+    },
+    "缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache"
+          }
+        }
+      }
+    },
+    "缓存内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cached content"
+          }
+        }
+      }
+    },
+    "缓存已清除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cache cleared"
+          }
+        }
+      }
+    },
+    "网络与状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network & states"
+          }
+        }
+      }
+    },
+    "网络层": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Networking"
+          }
+        }
+      }
+    },
+    "网络连接失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network connection failed"
+          }
+        }
+      }
+    },
+    "联系我们": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact us"
+          }
+        }
+      }
+    },
+    "联系方式（选填）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact (optional)"
+          }
+        }
+      }
+    },
+    "能力": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capabilities"
+          }
+        }
+      }
+    },
+    "能力页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capabilities"
+          }
+        }
+      }
+    },
+    "至少 6 位": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least 6 characters"
+          }
+        }
+      }
+    },
+    "记一条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a note"
+          }
+        }
+      }
+    },
+    "设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "设计系统": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design system"
+          }
+        }
+      }
+    },
+    "语言": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language"
+          }
+        }
+      }
+    },
+    "说说遇到的情况、复现步骤和期望结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What happened, how to reproduce it and what you expected"
+          }
+        }
+      }
+    },
+    "请求中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requesting"
+          }
+        }
+      }
+    },
+    "请求失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request failed"
+          }
+        }
+      }
+    },
     "请求已取消": {
       "localizations": {
         "en": {
@@ -511,32 +1561,232 @@
         }
       }
     },
-    "无效的服务器响应": {
+    "请求成功": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Invalid server response"
+            "value": "Request succeeded"
           }
         }
       }
     },
-    "响应缺少 data": {
+    "读取文件": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Response is missing data"
+            "value": "Read file"
           }
         }
       }
     },
-    "开发环境": {
+    "账号": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Development"
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "跑脚本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the script"
+          }
+        }
+      }
+    },
+    "跟随系统": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow system"
+          }
+        }
+      }
+    },
+    "运行环境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment"
+          }
+        }
+      }
+    },
+    "还没有写入内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing written yet"
+          }
+        }
+      }
+    },
+    "还没有回传结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No result yet"
+          }
+        }
+      }
+    },
+    "还没有记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No notes yet"
+          }
+        }
+      }
+    },
+    "这一页只有带 Token 的用户能进。拦截发生在跳转前，不是进页后再弹回。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only signed-in users get here. The guard runs before navigation, not after the page opens."
+          }
+        }
+      }
+    },
+    "这个工程只保留基础设施，业务从空页面开始。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This project ships only the foundation. Business screens start empty."
+          }
+        }
+      }
+    },
+    "连接超时，请检查网络后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed out. Check your network and try again."
+          }
+        }
+      }
+    },
+    "退出登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "选一个值带回上一页": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a value to pass back"
+          }
+        }
+      }
+    },
+    "选项 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option %@"
+          }
+        }
+      }
+    },
+    "通用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
+    "通用组件按分类陈列在这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared components, grouped by category"
+          }
+        }
+      }
+    },
+    "邮件联系": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email us"
+          }
+        }
+      }
+    },
+    "邮箱或手机号，方便我们回复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email or phone so we can reply"
+          }
+        }
+      }
+    },
+    "重启应用后计数和登录态都会保留，卸载才会清除。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The counter and session survive relaunch; only uninstalling clears them."
+          }
+        }
+      }
+    },
+    "重试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "问题反馈多久会有回复？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How soon do I get a reply?"
+          }
+        }
+      }
+    },
+    "问题描述": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
           }
         }
       }
@@ -551,22 +1801,12 @@
         }
       }
     },
-    "正式环境": {
+    "首页": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Production"
-          }
-        }
-      }
-    },
-    "CraneStarter 只提供基础设施，业务代码在 Features 下按同样结构扩展。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CraneStarter provides the foundation only. Add features under Features using the same structure."
+            "value": "Home"
           }
         }
       }

@@ -15,9 +15,9 @@ nonisolated struct AppConfig: Sendable {
 
         var title: String {
             switch self {
-            case .debug: "开发环境"
-            case .staging: "预发环境"
-            case .release: "正式环境"
+            case .debug: L("开发环境")
+            case .staging: L("预发环境")
+            case .release: L("正式环境")
             }
         }
     }
@@ -28,6 +28,8 @@ nonisolated struct AppConfig: Sendable {
     let version: String
     let buildNumber: String
     let bundleIdentifier: String
+    /// 客服邮箱。帮助中心与反馈页共用，上线前改 Info.plist 的 SupportEmail。
+    let supportEmail: String
 
     static let current = AppConfig(bundle: .main)
 
@@ -52,10 +54,13 @@ nonisolated struct AppConfig: Sendable {
         version = (info["CFBundleShortVersionString"] as? String) ?? "0.0.0"
         buildNumber = (info["CFBundleVersion"] as? String) ?? "0"
         bundleIdentifier = bundle.bundleIdentifier ?? "unknown"
+        supportEmail = (info["SupportEmail"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 }
+            ?? "support@example.com"
     }
 
     var apiHostDescription: String {
-        apiBaseURL?.absoluteString ?? String(localized: "未配置")
+        apiBaseURL?.absoluteString ?? L("未配置")
     }
 
     var versionDescription: String {

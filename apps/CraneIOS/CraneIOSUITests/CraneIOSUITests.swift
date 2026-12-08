@@ -2,75 +2,278 @@
 //  CraneIOSUITests.swift
 //  CraneIOSUITests
 //
-//  Created by ameng on 2026/12/7.
-//
 
 import XCTest
 
 final class CraneIOSUITests: XCTestCase {
 
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
+    /// 四段式导航：能力（核心 / 导航 / 拓展）、组件、业务。
     @MainActor
-    func testNavigationAndAppearance() throws {
+    func testCapabilitiesTabs() throws {
         let app = XCUIApplication()
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["CraneStarter"].waitForExistence(timeout: 15))
-        attachScreenshot(of: app, name: "01-home")
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 20))
+        XCTAssertTrue(tabBar.buttons["能力"].exists)
+        XCTAssertTrue(tabBar.buttons["组件"].exists)
+        XCTAssertTrue(tabBar.buttons["业务"].exists)
+        XCTAssertTrue(tabBar.buttons["我的"].exists)
+        attachScreenshot(of: app, name: "01-capabilities")
+
+        app.staticTexts["网络与状态"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["网络与状态"].waitForExistence(timeout: 8))
+        app.buttons["发起请求"].tap()
+        XCTAssertTrue(app.staticTexts["请求成功"].waitForExistence(timeout: 8))
+        attachScreenshot(of: app, name: "02-network")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.staticTexts["分页列表"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["第 1 条"].waitForExistence(timeout: 8))
+        attachScreenshot(of: app, name: "03-paging")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.staticTexts["本地存储"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["本地计数"].waitForExistence(timeout: 8))
+        attachScreenshot(of: app, name: "04-storage")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.staticTexts["带参跳转"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["步数"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "05-navargs")
+        app.staticTexts["步数 +1 再跳一次"].tap()
+        postScreenshot(of: app, name: "06-navargs-second")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.swipeUp()
+        postScreenshot(of: app, name: "07-capabilities-bottom")
+
+        tabBar.buttons["组件"].tap()
+        XCTAssertTrue(app.staticTexts["组件库整理中"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "08-components")
+
+        tabBar.buttons["业务"].tap()
+        XCTAssertTrue(app.staticTexts["业务页面待接入"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "09-business")
+    }
+
+    /// 我的：登录、帮助、反馈、设置、关于、退出。
+    @MainActor
+    func testProfileFlow() throws {
+        let app = XCUIApplication()
+        app.launch()
 
         let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 20))
         tabBar.buttons["我的"].tap()
-        XCTAssertTrue(app.navigationBars["我的"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, name: "02-profile")
 
-        app.buttons["个人信息"].tap()
-        XCTAssertTrue(app.navigationBars["个人信息"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, name: "03-profile-detail")
-        app.navigationBars["个人信息"].buttons.firstMatch.tap()
+        if app.staticTexts["个人账号"].waitForExistence(timeout: 3) {
+            app.staticTexts["退出登录"].firstMatch.tap()
+        }
 
-        app.buttons["设置"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, name: "04-settings")
+        XCTAssertTrue(app.staticTexts["登录 / 注册"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "10-profile-guest")
+
+        app.buttons["登录或注册"].tap()
+        XCTAssertTrue(app.navigationBars["登录"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "11-login")
+
+        let account = app.textFields["login.account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 5))
+        account.tap()
+        account.typeText("demo@example.com")
+
+        let password = app.secureTextFields["login.password"]
+        password.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+        if !(password.value(forKey: "hasKeyboardFocus") as? Bool ?? false) {
+            password.tap()
+        }
+        password.typeText("123456")
+        app.buttons["登录"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["CraneStarter 用户"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "12-login-signed-in")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.staticTexts["个人账号"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "13-profile-signed")
+
+        open("帮助中心", in: app, navTitle: "帮助中心")
+        app.staticTexts["怎么切换深色模式和界面语言？"].firstMatch.tap()
+        sleep(1)
+        postScreenshot(of: app, name: "14-help")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["个人账号"].waitForExistence(timeout: 8))
+
+        open("意见反馈", in: app, navTitle: "意见反馈")
+        let editor = app.textViews["feedback.content"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        editor.typeText("demo feedback")
+        postScreenshot(of: app, name: "15-feedback")
+        app.buttons["提交"].firstMatch.tap()
+        XCTAssertTrue(
+            app.staticTexts["提交失败，请检查网络后重试。"].waitForExistence(timeout: 20),
+            "示例 API 地址不可达时应走失败分支"
+        )
+        postScreenshot(of: app, name: "16-feedback-failed")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["个人账号"].waitForExistence(timeout: 8))
+
+        open("设置", in: app, navTitle: "设置")
+        postScreenshot(of: app, name: "17-settings")
 
         let dark = app.buttons["深色"].firstMatch
         if dark.waitForExistence(timeout: 3) {
             dark.tap()
+            sleep(1)
+            postScreenshot(of: app, name: "18-settings-dark")
         }
-        attachScreenshot(of: app, name: "05-dark")
+        let system = app.buttons["跟随系统"].firstMatch
+        if system.waitForExistence(timeout: 3) {
+            system.tap()
+        }
 
-        let about = app.buttons["关于"].firstMatch
-        if about.waitForExistence(timeout: 3) {
-            about.tap()
+        open("关于我们", in: app, navTitle: "关于")
+        XCTAssertTrue(app.staticTexts["版本"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "19-about")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+
+        app.staticTexts["退出登录"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["登录 / 注册"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "20-signed-out")
+    }
+
+
+    /// 我的 → 四个服务页（未登录也能进）。
+    @MainActor
+    func testProfileServicePages() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 20))
+        tabBar.buttons["我的"].tap()
+        if app.staticTexts["个人账号"].waitForExistence(timeout: 3) {
+            app.staticTexts["退出登录"].firstMatch.tap()
         }
-        XCTAssertTrue(app.staticTexts["版本"].waitForExistence(timeout: 5))
-        attachScreenshot(of: app, name: "06-about")
+        XCTAssertTrue(app.staticTexts["登录 / 注册"].waitForExistence(timeout: 8))
+
+        open("设置", in: app, navTitle: "设置")
+        postScreenshot(of: app, name: "30-settings")
+        back(in: app)
+        XCTAssertTrue(app.staticTexts["登录 / 注册"].waitForExistence(timeout: 8))
+
+        open("关于我们", in: app, navTitle: "关于")
+        postScreenshot(of: app, name: "31-about")
+        back(in: app)
+        XCTAssertTrue(app.staticTexts["登录 / 注册"].waitForExistence(timeout: 8))
+
+        open("意见反馈", in: app, navTitle: "意见反馈")
+        postScreenshot(of: app, name: "32-feedback")
+        let editor = app.textViews["feedback.content"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        editor.typeText("demo feedback")
+        app.buttons["提交"].firstMatch.tap()
+        XCTAssertTrue(
+            app.staticTexts["提交失败，请检查网络后重试。"].waitForExistence(timeout: 25),
+            "示例 API 地址不可达时应走失败分支并保留内容"
+        )
+        postScreenshot(of: app, name: "33-feedback-failed")
+        back(in: app)
+        XCTAssertTrue(app.staticTexts["登录 / 注册"].waitForExistence(timeout: 8))
+
+        open("帮助中心", in: app, navTitle: "帮助中心")
+        app.staticTexts["换手机后数据还在吗？"].firstMatch.tap()
+        sleep(1)
+        postScreenshot(of: app, name: "34-help-second")
+    }
+
+
+    /// 数据库示例、会员页拦截、关于页四行信息。
+    @MainActor
+    func testDatabaseMemberAndAbout() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let tabBar = app.tabBars.firstMatch
+        XCTAssertTrue(tabBar.waitForExistence(timeout: 20))
+
+        // 本地数据库：新增一条，列表里能看到。
+        app.staticTexts["本地数据库"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["数据库"].waitForExistence(timeout: 8))
+        let draft = app.textFields["notes.draft"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        draft.tap()
+        draft.typeText("ui test note")
+        app.buttons["新增"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["ui test note"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "40-notes")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // 未登录点「登录」行进登录页，登录后再点进会员页。
+        open("登录", in: app, navTitle: "登录")
+        let account = app.textFields["login.account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 5))
+        account.tap()
+        account.typeText("demo@example.com")
+        let password = app.secureTextFields["login.password"]
+        password.tap()
+        password.typeText("123456")
+        app.buttons["登录"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["CraneStarter 用户"].waitForExistence(timeout: 10))
+        app.navigationBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.staticTexts["已登录，可进会员页"].waitForExistence(timeout: 8))
+        app.staticTexts["登录"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["会员专区"].waitForExistence(timeout: 8))
+        postScreenshot(of: app, name: "41-member")
+        app.staticTexts["退出登录"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["未登录"].waitForExistence(timeout: 8))
+
+        // 关于页四行信息。
+        tabBar.buttons["我的"].tap()
+        open("关于我们", in: app, navTitle: "关于")
+        XCTAssertTrue(app.staticTexts["版本"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Bundle ID"].exists)
+        XCTAssertTrue(app.staticTexts["API 地址"].exists)
+        XCTAssertTrue(app.staticTexts["环境"].exists)
+        postScreenshot(of: app, name: "42-about")
+    }
+
+    private func open(_ name: String, in app: XCUIApplication, navTitle: String) {
+        let button = app.buttons[name].firstMatch
+        if button.waitForExistence(timeout: 3) {
+            button.tap()
+        } else {
+            app.staticTexts[name].firstMatch.tap()
+        }
+        XCTAssertTrue(app.navigationBars[navTitle].waitForExistence(timeout: 10), "\(name) 未打开")
+    }
+
+    private func back(in app: XCUIApplication) {
+        app.navigationBars.buttons.firstMatch.tap()
     }
 
     private func attachScreenshot(of app: XCUIApplication, name: String) {
+        attachScreenshot(of: app, name: name, settling: 0)
+    }
+
+    private func postScreenshot(of app: XCUIApplication, name: String) {
+        attachScreenshot(of: app, name: name, settling: 1.2)
+    }
+
+    private func attachScreenshot(of app: XCUIApplication, name: String, settling: TimeInterval) {
+        if settling > 0 { sleep(UInt32(settling)) }
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-    }
-
-    @MainActor
-    func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
-        measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
-        }
     }
 }

@@ -1,67 +1,186 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CraneStarter</string>
-    <string name="tab_home">Home</string>
-    <string name="tab_settings">Settings</string>
-    <string name="home_subtitle">Native multi-platform app template</string>
-    <string name="home_cache">Cache</string>
-    <string name="home_current_project">Current project</string>
+
+    <!-- Playground -->
+    <string name="playground_title">Capabilities</string>
+    <string name="playground_subtitle">Core, navigation and extension in one page</string>
+    <string name="section_core">Core</string>
+    <string name="section_navigation">Navigation</string>
+    <string name="section_extension">Extension</string>
+
+    <!-- Project info -->
     <string name="home_version">Version</string>
     <string name="home_bundle_id">Bundle ID</string>
     <string name="home_api_base_url">API base URL</string>
-    <string name="home_capabilities">Built-in capabilities</string>
-    <string name="home_start_building">Start building</string>
-    <string name="home_intro">This project ships only the foundation. Business screens start empty.</string>
-    <string name="home_cap_config">Configuration</string>
-    <string name="home_cap_config_detail">Environment, version and API base in one place</string>
-    <string name="home_cap_network">Networking</string>
-    <string name="home_cap_network_detail">Unified envelope, error mapping, token injection</string>
-    <string name="home_cap_storage">Local storage</string>
-    <string name="home_cap_storage_detail">DataStore, token, disk cache</string>
-    <string name="home_cap_design">Design system</string>
-    <string name="home_cap_design_detail">Dynamic colors, type roles, shared components</string>
-    <string name="home_cap_theme">Localization &amp; theme</string>
-    <string name="home_cap_theme_detail">Chinese/English resources, system or manual appearance</string>
-    <string name="home_cap_observability">Observability</string>
-    <string name="home_cap_observability_detail">Single log entry, filter by tag</string>
-    <string name="home_step_config">Update config</string>
-    <string name="home_step_config_detail">Edit AppConfig and BuildConfig</string>
-    <string name="home_step_feature">Add a feature</string>
-    <string name="home_step_feature_detail">Copy the feature folder structure</string>
-    <string name="home_step_script">Run the script</string>
-    <string name="home_step_script_detail">Sync names across platforms via scripts/bootstrap.sh</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_theme">Theme</string>
-    <string name="settings_language">Language</string>
-    <string name="settings_interface_language">Language</string>
-    <string name="settings_general">General</string>
-    <string name="settings_clear_cache">Clear cache</string>
-    <string name="settings_clear_cache_detail">API responses and temporary files</string>
-    <string name="settings_about">About</string>
-    <string name="settings_environment">Environment</string>
-    <string name="settings_developer">Developer</string>
-    <string name="cache_cleared">Cache cleared</string>
-    <string name="ok">OK</string>
-    <string name="loading">Loading</string>
-    <string name="empty_title">Nothing here</string>
-    <string name="retry">Retry</string>
+    <string name="home_cache">Cache</string>
+    <string name="not_configured">Not configured</string>
+
+    <!-- Core demos -->
+    <string name="demo_network_title">Network &amp; states</string>
+    <string name="demo_network_subtitle">Loading, empty, error and success</string>
+    <string name="demo_network_success">Succeed</string>
+    <string name="demo_network_fail">Simulate failure</string>
+    <string name="demo_paging_title">Paged list</string>
+    <string name="demo_paging_subtitle">Scroll to load, retry and end state</string>
+    <string name="demo_paging_end">No more items</string>
+    <string name="demo_database_title">Room database</string>
+    <string name="demo_database_subtitle">Entity, Dao and Flow-driven list</string>
+    <string name="demo_database_hint">New record</string>
+    <string name="demo_database_add">Save</string>
+    <string name="demo_database_clear">Clear</string>
+    <string name="demo_database_empty">No records yet</string>
+    <string name="demo_storage_title">Local storage</string>
+    <string name="demo_storage_subtitle">DataStore counter and disk cache</string>
+    <string name="demo_storage_counter">DataStore counter</string>
+    <string name="demo_storage_increment">Add one</string>
+    <string name="demo_storage_reset">Reset</string>
+    <string name="demo_storage_file">Disk cache</string>
+    <string name="demo_storage_write">Write file</string>
+    <string name="demo_storage_read">Read file</string>
+    <string name="demo_storage_file_empty">Nothing written yet</string>
+
+    <!-- Navigation demos -->
+    <string name="demo_nav_args_title">Navigation with args</string>
+    <string name="demo_nav_args_subtitle">Type-safe routes, args live in the class</string>
+    <string name="demo_nav_args_source">Source</string>
+    <string name="demo_nav_args_step">Step</string>
+    <string name="demo_nav_args_next">Push step + 1</string>
+    <string name="demo_nav_result_title">Result callback</string>
+    <string name="demo_nav_result_value">Last result: %1$s</string>
+    <string name="demo_nav_result_empty">No result yet</string>
+    <string name="demo_nav_result_hint">Pick a value to return</string>
+    <string name="demo_nav_result_option">Option %1$s</string>
+    <string name="demo_login_title">Sign in</string>
+    <string name="demo_login_account">Account</string>
+    <string name="demo_login_password">Password</string>
+    <string name="demo_login_action">Sign in</string>
+    <string name="demo_login_logout">Sign out</string>
+    <string name="demo_login_signed_in">Signed in</string>
+    <string name="status_logged_in">Signed in</string>
+    <string name="status_guest">Guest</string>
+    <string name="demo_member_title">Member area</string>
+    <string name="demo_member_body">This page requires sign-in. Guests are intercepted and sent to the sign-in page.</string>
+
+    <!-- Extension -->
+    <string name="extension_theme">Theme</string>
+    <string name="extension_language">Language</string>
+    <string name="extension_clear_cache">Clear cache</string>
+    <string name="demo_clear_cache_subtitle">API responses and temp files</string>
     <string name="appearance_system">System</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
     <string name="language_system">Follow system</string>
-    <string name="language_chinese">Chinese (Simplified)</string>
+    <string name="language_chinese">简体中文</string>
     <string name="language_english">English</string>
-    <string name="not_configured">Not configured</string>
-    <string name="env_debug">Development</string>
+
+    <!-- Demo data -->
+    <string name="demo_item_envelope_title">Unified envelope</string>
+    <string name="demo_item_envelope_detail">code / message / data, errors mapped on the client</string>
+    <string name="demo_item_token_title">Token injection</string>
+    <string name="demo_item_token_detail">The network layer reads the token by closure, pages never touch storage</string>
+    <string name="demo_item_paging_title">Paged list</string>
+    <string name="demo_item_paging_detail">Page, loading and end state handled by Paginator</string>
+    <string name="demo_item_database_title">Room database</string>
+    <string name="demo_item_database_detail">Entity, Dao and database layers, Flow drives the UI</string>
+    <string name="demo_item_storage_title">Local storage</string>
+    <string name="demo_item_storage_detail">DataStore for key-values, FileCache for temp files</string>
+    <string name="demo_item_state_title">State container</string>
+    <string name="demo_item_state_detail">Loading, empty, error and success written once</string>
+    <string name="demo_item_route_title">Type-safe routes</string>
+    <string name="demo_item_route_detail">Routes are @Serializable classes, args checked at compile time</string>
+    <string name="demo_item_guard_title">Login guard</string>
+    <string name="demo_item_guard_detail">Guests go to sign-in first, then return</string>
+    <string name="demo_item_result_title">Result callback</string>
+    <string name="demo_item_result_detail">Pass the picked value back to the previous page</string>
+    <string name="demo_item_locale_title">Localization</string>
+    <string name="demo_item_locale_detail">Chinese and English resources kept in sync, follow system or switch manually</string>
+
+
+    <!-- Bottom navigation -->
+    <string name="tab_capabilities">Capabilities</string>
+    <string name="tab_profile">Profile</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_name_signed_in">CraneStarter user</string>
+    <string name="profile_name_guest">Sign in / Sign up</string>
+    <string name="profile_hint_signed_in">Personal account</string>
+    <string name="profile_hint_guest">Sign in to sync your personal data</string>
+    <string name="profile_service_settings">Settings</string>
+    <string name="profile_service_help">Help center</string>
+    <string name="profile_service_feedback">Feedback</string>
+    <string name="profile_service_about">About us</string>
+    <string name="profile_sign_out">Sign out</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_about">More</string>
+    <string name="settings_section_developer">Developer</string>
+    <string name="settings_environment">Environment</string>
+
+    <!-- About -->
+    <string name="about_title">About us</string>
+    <string name="about_slogan">CraneStarter starter template: core, navigation and extension in one place.</string>
+
+    <!-- Help and feedback -->
+    <string name="help_title">Help center</string>
+    <string name="feedback_title">Feedback</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="cache_cleared">Cache cleared</string>
+    <string name="retry">Retry</string>
+    <string name="empty_title">No content</string>
+    <string name="env_debug">Debug</string>
     <string name="env_staging">Staging</string>
-    <string name="env_release">Production</string>
-    <string name="about_footer">CraneStarter provides the foundation only. Add features under feature using the same structure.</string>
-    <string name="version_value">Version %1$s</string>
-    <string name="error_network">Network connection failed</string>
-    <string name="error_invalid_url">Invalid endpoint</string>
-    <string name="error_decoding">Failed to decode response</string>
-    <string name="error_unauthorized">Session expired</string>
-    <string name="error_cancelled">Request cancelled</string>
-    <string name="error_business">Request failed</string>
-    <string name="error_missing_data">Response is missing data</string>
+    <string name="env_release">Release</string>
+
+    <!-- Components / business -->
+    <string name="tab_components">Components</string>
+    <string name="tab_business">Business</string>
+    <string name="components_title">Components</string>
+    <string name="components_subtitle">Shared components live here, grouped by type</string>
+    <string name="components_empty_title">Component library in progress</string>
+    <string name="components_empty_message">Buttons, forms, cards and state pages will be listed here once they land.</string>
+    <string name="business_title">Business</string>
+    <string name="business_subtitle">The product main flow lives here</string>
+    <string name="business_empty_title">Business pages pending</string>
+    <string name="business_empty_message">Once the APIs and screens are ready, plug them into this tab. The navigation stays the same.</string>
+
+    <!-- Sign in -->
+    <string name="login_signed_in_hint">This account is signed in, you can sign out</string>
+    <string name="login_agreement">By signing in you agree to the Terms of Service and Privacy Policy</string>
+
+    <!-- Help center -->
+    <string name="help_section_faq">FAQ</string>
+    <string name="help_section_contact">Contact us</string>
+    <string name="help_contact_title">Email us</string>
+    <string name="help_mail_subject">Usage question</string>
+    <string name="help_faq_1_q">How do I switch dark mode and language?</string>
+    <string name="help_faq_1_a">Open Profile → Settings to switch theme and language. The choice is saved on this device and applied next launch.</string>
+    <string name="help_faq_2_q">Will my data move to a new phone?</string>
+    <string name="help_faq_2_a">Cached files and preferences stay on the current device. Data synced by the server after signing in is not affected.</string>
+    <string name="help_faq_3_q">How soon will feedback be answered?</string>
+    <string name="help_faq_3_a">Usually within 1–2 business days. Requests with contact details are answered first, or you can email us directly.</string>
+
+    <!-- Feedback -->
+    <string name="feedback_intro">The more detail you give, the faster we can locate the problem.</string>
+    <string name="feedback_content_label">What happened</string>
+    <string name="feedback_content_hint">Describe the issue, the steps to reproduce and what you expected</string>
+    <string name="feedback_contact_label">Contact (optional)</string>
+    <string name="feedback_contact_hint">Email or phone, so we can reply</string>
+    <string name="feedback_submit">Submit</string>
+    <string name="feedback_submitting">Submitting</string>
+    <string name="feedback_success_title">Feedback received</string>
+    <string name="feedback_success_message">We will look into it soon and reply through the contact you left.</string>
+    <string name="feedback_again">Send another</string>
+    <string name="feedback_failed">Submit failed. Check your network and try again.</string>
+    <string name="feedback_footer">App version and platform are attached automatically to help us debug.</string>
+
+    <string name="app_version_footer">CraneStarter %1$s</string>
+    <string name="demo_network_empty_toggle">Simulate empty</string>
+    <string name="demo_paging_fail_toggle">Simulate load failure</string>
+    <string name="demo_storage_session">Session</string>
+    <string name="demo_login_password_rule">At least 6 characters</string>
 </resources>

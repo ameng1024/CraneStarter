@@ -16,9 +16,61 @@
 | 外观（跟随系统/浅色/深色） | ✅ | ✅ | ✅ |
 | 中英文资源 | String Catalog | `values` / `values-en` | `base` / `en_US` |
 | 设计令牌与通用组件 | `DesignSystem/` | `core/design/` | `entry/components/` + 资源色板 |
-| 导航骨架（首页/设置/关于） | `TabView` + `NavigationStack` | Navigation Compose | `Tabs` + `Navigation` |
+| 导航骨架 | `TabView` + `NavigationStack`（能力/组件/业务/我的）+ 值类型路由 | 底部四个 Tab（能力/组件/业务/我的）+ 类型安全路由 | 底部四个 Tab（能力/组件/业务/我的）+ `NavPathStack` 路由 |
 | 日志 | OSLog | `AppLog` | hilog |
 | 单元测试 | Swift Testing | JUnit | 手动验收（测试框架待接） |
+
+## Android 导航与页面
+
+底部四个 Tab，前三个各管一段：能力、组件是示例区，业务、我的是能直接上线的业务区。
+
+- 能力 `feature/playground`：对齐 Compose / Flutter / 鸿蒙三个参考项目后收下来的三章（核心、导航、拓展），每条都能点进一个可运行示例。
+- 组件 `feature/components`：通用组件陈列位，暂时留空，接入组件库后按分类铺开。
+- 业务 `feature/business`：产品主流程的落点，暂时留空，业务页面定下来直接接进这条导航。
+- 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录，登录后展示昵称、已登录状态和退出登录；下面是设置、帮助中心、意见反馈、关于我们。
+- 设置 `feature/settings`：主题、语言、清缓存三张卡由 `SettingsCards` 提供，能力页拓展章节复用同一份实现；调试包额外显示环境、API、Bundle ID。
+- 我的 → 帮助中心 `feature/help`：就地展开的常见问题 + 邮件联系（邮箱取 `AppConfig.supportEmail`）。
+- 我的 → 意见反馈 `feature/feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
+- 示例页 `feature/demo`：网络四态、分页、Room、本地存储、带参跳转、结果回传、登录拦截各一页。
+- 能力：`core/state`（四态）、`core/paging`（分页器）、`core/database`（Room）、`core/storage`（DataStore + 文件缓存）、`core/navigation`（`@Serializable` 路由）。
+- 底部导航只在四个一级页面出现，其余页面隐藏，返回手势与返回键仍走同一条返回栈。
+- 中英文切换只替换组合里的 `Context`，不重建 Activity。
+
+上线前要改的配置只有三处：`app/build.gradle.kts` 的 `applicationId` 与 `API_BASE_URL`、`core/AppConfig.kt` 里的 `supportEmail`，加上各端 `app_name` 与品牌图。
+
+## iOS 导航与页面
+
+与安卓端同一套四段式：能力、组件是示例区，业务、我的是能直接上线的业务区。
+
+- 能力 `Features/Capabilities/CapabilitiesView`：核心（工程信息 + 网络四态、分页、本地存储、文件缓存）、导航（带参跳转、结果回传、登录）、拓展（`SettingsCards` 三张卡）。
+- 组件 `Features/Components`：通用组件陈列位，暂时留空。
+- 业务 `Features/Business`：产品主流程落点，暂时留空。
+- 我的 `Features/Profile`：未登录卡片直接进登录页，登录后展示昵称、已登录状态与退出登录；下面是设置、帮助中心、意见反馈、关于我们。
+- 设置 `Features/Settings`：主题、语言、清缓存由 `SettingsCards` 提供，能力页拓展章节复用同一份实现；DEBUG 额外显示环境、API、Bundle ID。
+- 帮助中心 `Features/Help`：就地展开的常见问题 + 邮件联系（邮箱取 `AppConfig.supportEmail`）。
+- 意见反馈 `Features/Feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
+- 示例页 `Features/Demo`：网络四态、分页、本地存储（Keychain + 偏好）、文件缓存、带参跳转、结果回传各一页。
+- 路由用 `enum CapabilityRoute: Hashable` 走 `navigationDestination`，参数直接挂在枚举上。
+- 底部导航只在四个一级页面出现，二级页 `.toolbar(.hidden, for: .tabBar)` 隐藏。
+
+上线前要改的配置：`Config/Info.plist` 的 `SupportEmail`、构建配置里的 `API_BASE_URL` 与 `APP_ENVIRONMENT`，以及 `CFBundleDisplayName` 和品牌图。
+
+## 鸿蒙导航与页面
+
+三端同一套四段式，鸿蒙用 ArkUI V2 + `Navigation` + `NavPathStack` 落地：
+
+- 能力 `pages/CapabilitiesPage`：核心（工程信息 + 网络四态、分页、本地存储）、导航（带参跳转、结果回传、登录）、拓展（`SettingsCards` 三张卡）。
+- 组件 / 业务 `pages/ComponentsPage`、`pages/BusinessPage`：陈列位，暂时留空。
+- 我的 `pages/ProfilePage`：未登录点卡片进登录页，登录后展示昵称、已登录状态与退出登录；下面是设置、帮助中心、意见反馈、关于我们。
+- 设置 `pages/SettingsPage`：主题、语言、清缓存与能力页拓展章节共用 `components/SettingsCards`；调试包额外显示环境、API、Bundle ID。
+- 帮助 `pages/HelpPage`：就地展开的常见问题 + 邮件联系（`mailto:` 拉起系统邮件，邮箱取 `AppConfig.supportEmail`）。
+- 意见反馈 `pages/FeedbackPage`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
+- 示例页 `pages/demo/`：网络四态（含模拟空数据开关）、分页（滚到底自动续页）、本地存储（Preferences 计数 + FileCache 读写）、带参跳转、结果回传。
+- 路由名与参数包集中在 `pages/Index.ets`：二级页用 `pushPathByName` 压栈，`NavDestination` 自带返回；结果回传走 `pushPathByName` 的 `onPop` 回调 + `pop(result)`。
+- 登录态 `SessionStore` 改成 `@ObservedV2` + `@Trace`，登录/退出后能力页与我的页自动刷新。
+- 底部 Tab 只在四个一级页面出现，二级页由 `NavDestination` 整页覆盖。
+
+上线前要改的配置：`commons/common/src/main/ets/core/AppConfig.ets` 的 `bundleName`、`apiBaseUrl`、`supportEmail`，以及 `AppScope` 与 `entry` 里的应用名、图标。
 
 ## 目录
 

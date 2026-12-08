@@ -39,7 +39,7 @@ actor APIClient {
             throw APIError.business(code: envelope.code, message: envelope.message)
         }
         guard let payload = envelope.data else {
-            throw APIError.decoding(String(localized: "响应缺少 data"))
+            throw APIError.decoding(L("响应缺少 data"))
         }
         return payload
     }
@@ -82,7 +82,7 @@ actor APIClient {
         do {
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
-                throw APIError.transport(String(localized: "无效的服务器响应"))
+                throw APIError.transport(L("无效的服务器响应"))
             }
             let elapsed = Date().timeIntervalSince(startedAt)
             AppLog.network.debug(

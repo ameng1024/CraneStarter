@@ -14,8 +14,10 @@ export class AppContainer {
   readonly settings: SettingsStore;
   readonly session: SessionStore;
   readonly api: HttpClient;
+  readonly preferences: PreferencesStore;
 
   private constructor(store: PreferencesStore) {
+    this.preferences = store;
     this.settings = new SettingsStore(store);
     this.session = new SessionStore(store);
     this.api = new HttpClient(AppConfig.apiBaseUrl, async (): Promise<string | undefined> => this.session.token);

@@ -1,67 +1,186 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CraneStarter</string>
-    <string name="tab_home">首页</string>
-    <string name="tab_settings">设置</string>
-    <string name="home_subtitle">原生多端应用模板</string>
-    <string name="home_cache">缓存</string>
-    <string name="home_current_project">当前工程</string>
+
+    <!-- 能力页 -->
+    <string name="playground_title">能力</string>
+    <string name="playground_subtitle">核心、导航、拓展三章合一</string>
+    <string name="section_core">核心</string>
+    <string name="section_navigation">导航</string>
+    <string name="section_extension">拓展</string>
+
+    <!-- 工程信息 -->
     <string name="home_version">版本</string>
     <string name="home_bundle_id">Bundle ID</string>
     <string name="home_api_base_url">API 地址</string>
-    <string name="home_capabilities">已内置能力</string>
-    <string name="home_start_building">开始改造</string>
-    <string name="home_intro">这个工程只保留基础设施，业务从空页面开始。</string>
-    <string name="home_cap_config">配置中心</string>
-    <string name="home_cap_config_detail">环境、版本与 API 地址集中管理</string>
-    <string name="home_cap_network">网络层</string>
-    <string name="home_cap_network_detail">统一信封、错误映射、Token 注入</string>
-    <string name="home_cap_storage">本地存储</string>
-    <string name="home_cap_storage_detail">DataStore、Token、磁盘缓存</string>
-    <string name="home_cap_design">设计系统</string>
-    <string name="home_cap_design_detail">动态色、字体角色、通用组件</string>
-    <string name="home_cap_theme">多语言与主题</string>
-    <string name="home_cap_theme_detail">中英文资源，深浅色跟随或手动切换</string>
-    <string name="home_cap_observability">可观测性</string>
-    <string name="home_cap_observability_detail">统一日志入口，按标签过滤</string>
-    <string name="home_step_config">改配置</string>
-    <string name="home_step_config_detail">改 AppConfig 与 BuildConfig</string>
-    <string name="home_step_feature">写功能</string>
-    <string name="home_step_feature_detail">复制 feature 目录结构</string>
-    <string name="home_step_script">跑脚本</string>
-    <string name="home_step_script_detail">三端命名一次同步，见 scripts/bootstrap.sh</string>
-    <string name="settings_appearance">外观</string>
-    <string name="settings_theme">主题</string>
-    <string name="settings_language">语言</string>
-    <string name="settings_interface_language">界面语言</string>
-    <string name="settings_general">通用</string>
-    <string name="settings_clear_cache">清除缓存</string>
-    <string name="settings_clear_cache_detail">接口响应与临时文件</string>
-    <string name="settings_about">关于</string>
-    <string name="settings_environment">环境</string>
-    <string name="settings_developer">开发者</string>
-    <string name="cache_cleared">缓存已清除</string>
-    <string name="ok">好</string>
-    <string name="loading">加载中</string>
-    <string name="empty_title">暂无内容</string>
-    <string name="retry">重试</string>
+    <string name="home_cache">缓存</string>
+    <string name="not_configured">未配置</string>
+
+    <!-- 核心示例 -->
+    <string name="demo_network_title">网络与状态</string>
+    <string name="demo_network_subtitle">加载、空、错误、成功四态</string>
+    <string name="demo_network_success">请求成功</string>
+    <string name="demo_network_fail">模拟失败</string>
+    <string name="demo_paging_title">分页列表</string>
+    <string name="demo_paging_subtitle">滚动加载、失败重试、到底提示</string>
+    <string name="demo_paging_end">没有更多了</string>
+    <string name="demo_database_title">Room 数据库</string>
+    <string name="demo_database_subtitle">实体、Dao、Flow 驱动的列表</string>
+    <string name="demo_database_hint">写一条记录</string>
+    <string name="demo_database_add">写入</string>
+    <string name="demo_database_clear">清空</string>
+    <string name="demo_database_empty">还没有记录</string>
+    <string name="demo_storage_title">本地存储</string>
+    <string name="demo_storage_subtitle">DataStore 计数与磁盘缓存</string>
+    <string name="demo_storage_counter">DataStore 计数</string>
+    <string name="demo_storage_increment">加一</string>
+    <string name="demo_storage_reset">清零</string>
+    <string name="demo_storage_file">磁盘缓存</string>
+    <string name="demo_storage_write">写入文件</string>
+    <string name="demo_storage_read">读取文件</string>
+    <string name="demo_storage_file_empty">还没有写入内容</string>
+
+    <!-- 导航示例 -->
+    <string name="demo_nav_args_title">带参跳转</string>
+    <string name="demo_nav_args_subtitle">类型安全路由，参数跟着类走</string>
+    <string name="demo_nav_args_source">来源</string>
+    <string name="demo_nav_args_step">步数</string>
+    <string name="demo_nav_args_next">步数 +1 再跳一次</string>
+    <string name="demo_nav_result_title">结果回传</string>
+    <string name="demo_nav_result_value">最近结果：%1$s</string>
+    <string name="demo_nav_result_empty">还没有回传结果</string>
+    <string name="demo_nav_result_hint">选一个值带回上一页</string>
+    <string name="demo_nav_result_option">选项 %1$s</string>
+    <string name="demo_login_title">登录</string>
+    <string name="demo_login_account">账号</string>
+    <string name="demo_login_password">密码</string>
+    <string name="demo_login_action">登录</string>
+    <string name="demo_login_logout">退出登录</string>
+    <string name="demo_login_signed_in">已登录</string>
+    <string name="status_logged_in">已登录</string>
+    <string name="status_guest">未登录</string>
+    <string name="demo_member_title">会员页</string>
+    <string name="demo_member_body">这页只有登录后才能进入，未登录会被路由拦截改道登录页。</string>
+
+    <!-- 拓展 -->
+    <string name="extension_theme">主题</string>
+    <string name="extension_language">语言</string>
+    <string name="extension_clear_cache">清除缓存</string>
+    <string name="demo_clear_cache_subtitle">接口响应与临时文件</string>
     <string name="appearance_system">系统</string>
     <string name="appearance_light">浅色</string>
     <string name="appearance_dark">深色</string>
     <string name="language_system">跟随系统</string>
     <string name="language_chinese">简体中文</string>
     <string name="language_english">English</string>
-    <string name="not_configured">未配置</string>
+
+    <!-- 示例数据 -->
+    <string name="demo_item_envelope_title">统一信封</string>
+    <string name="demo_item_envelope_detail">code / message / data 三段式，错误在客户端统一映射</string>
+    <string name="demo_item_token_title">Token 注入</string>
+    <string name="demo_item_token_detail">网络层通过闭包取当前 Token，页面不接触存储</string>
+    <string name="demo_item_paging_title">分页列表</string>
+    <string name="demo_item_paging_detail">页码、加载中、到底判断交给 Paginator</string>
+    <string name="demo_item_database_title">Room 数据库</string>
+    <string name="demo_item_database_detail">实体、Dao、数据库三层，Flow 直接驱动 UI</string>
+    <string name="demo_item_storage_title">本地存储</string>
+    <string name="demo_item_storage_detail">DataStore 存键值，FileCache 存临时文件</string>
+    <string name="demo_item_state_title">状态容器</string>
+    <string name="demo_item_state_detail">加载、空、错误、成功四态一次写完</string>
+    <string name="demo_item_route_title">类型安全路由</string>
+    <string name="demo_item_route_detail">路由是 @Serializable 类，参数编译期校验</string>
+    <string name="demo_item_guard_title">登录拦截</string>
+    <string name="demo_item_guard_detail">未登录先进登录页，登录后回到原页面</string>
+    <string name="demo_item_result_title">结果回传</string>
+    <string name="demo_item_result_detail">返回上一页时把选择结果带回去</string>
+    <string name="demo_item_locale_title">多语言</string>
+    <string name="demo_item_locale_detail">中英文资源同步维护，跟随系统或手动切换</string>
+
+
+    <!-- 底部导航 -->
+    <string name="tab_capabilities">能力</string>
+    <string name="tab_profile">我的</string>
+
+    <!-- 我的 -->
+    <string name="profile_title">我的</string>
+    <string name="profile_name_signed_in">CraneStarter 用户</string>
+    <string name="profile_name_guest">登录 / 注册</string>
+    <string name="profile_hint_signed_in">个人账号</string>
+    <string name="profile_hint_guest">登录后可同步个人数据</string>
+    <string name="profile_service_settings">设置</string>
+    <string name="profile_service_help">帮助中心</string>
+    <string name="profile_service_feedback">意见反馈</string>
+    <string name="profile_service_about">关于我们</string>
+    <string name="profile_sign_out">退出登录</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_section_about">其他</string>
+    <string name="settings_section_developer">开发者</string>
+    <string name="settings_environment">运行环境</string>
+
+    <!-- 关于 -->
+    <string name="about_title">关于我们</string>
+    <string name="about_slogan">CraneStarter 起步模板，核心、导航、拓展三章合一。</string>
+
+    <!-- 帮助与反馈 -->
+    <string name="help_title">帮助中心</string>
+    <string name="feedback_title">意见反馈</string>
+
+    <!-- 通用 -->
+    <string name="action_back">返回</string>
+    <string name="cache_cleared">缓存已清除</string>
+    <string name="retry">重试</string>
+    <string name="empty_title">暂无内容</string>
     <string name="env_debug">开发环境</string>
     <string name="env_staging">预发环境</string>
     <string name="env_release">正式环境</string>
-    <string name="about_footer">CraneStarter 只提供基础设施，业务代码在 feature 下按同样结构扩展。</string>
-    <string name="version_value">版本 %1$s</string>
-    <string name="error_network">网络连接失败</string>
-    <string name="error_invalid_url">接口地址无效</string>
-    <string name="error_decoding">数据解析失败</string>
-    <string name="error_unauthorized">登录状态已失效</string>
-    <string name="error_cancelled">请求已取消</string>
-    <string name="error_business">请求失败</string>
-    <string name="error_missing_data">响应缺少 data</string>
+
+    <!-- 组件 / 业务 -->
+    <string name="tab_components">组件</string>
+    <string name="tab_business">业务</string>
+    <string name="components_title">组件</string>
+    <string name="components_subtitle">通用组件按分类陈列在这里</string>
+    <string name="components_empty_title">组件库整理中</string>
+    <string name="components_empty_message">按钮、表单、卡片、状态页这些通用件接进来后，会按分类铺在这一页。</string>
+    <string name="business_title">业务</string>
+    <string name="business_subtitle">产品的主流程放在这里</string>
+    <string name="business_empty_title">业务页面待接入</string>
+    <string name="business_empty_message">业务接口和页面定下来后，直接接进这条导航，不用再动导航结构。</string>
+
+    <!-- 登录 -->
+    <string name="login_signed_in_hint">当前账号已登录，可直接退出</string>
+    <string name="login_agreement">登录即表示同意《用户协议》与《隐私政策》</string>
+
+    <!-- 帮助中心 -->
+    <string name="help_section_faq">常见问题</string>
+    <string name="help_section_contact">联系我们</string>
+    <string name="help_contact_title">邮件联系</string>
+    <string name="help_mail_subject">使用问题反馈</string>
+    <string name="help_faq_1_q">怎么切换深色模式和界面语言？</string>
+    <string name="help_faq_1_a">在「我的 → 设置」里可以切换主题和语言，选择会保存在本机，下次打开自动生效。</string>
+    <string name="help_faq_2_q">换手机后数据还在吗？</string>
+    <string name="help_faq_2_a">本地缓存和偏好设置存在当前设备上，换设备不会带过去；登录后由服务端同步的数据不受影响。</string>
+    <string name="help_faq_3_q">问题反馈多久会有回复？</string>
+    <string name="help_faq_3_a">一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。</string>
+
+    <!-- 意见反馈 -->
+    <string name="feedback_intro">描述越具体，我们越容易定位问题。</string>
+    <string name="feedback_content_label">问题描述</string>
+    <string name="feedback_content_hint">说说遇到的情况、复现步骤和期望结果</string>
+    <string name="feedback_contact_label">联系方式（选填）</string>
+    <string name="feedback_contact_hint">邮箱或手机号，方便我们回复</string>
+    <string name="feedback_submit">提交</string>
+    <string name="feedback_submitting">提交中</string>
+    <string name="feedback_success_title">已收到你的反馈</string>
+    <string name="feedback_success_message">我们会尽快处理，需要回复时会通过你留下的联系方式联系你。</string>
+    <string name="feedback_again">继续反馈</string>
+    <string name="feedback_failed">提交失败，请检查网络后重试。</string>
+    <string name="feedback_footer">反馈会自动附带应用版本与设备平台，方便定位问题。</string>
+
+    <string name="app_version_footer">CraneStarter %1$s</string>
+    <string name="demo_network_empty_toggle">模拟空数据</string>
+    <string name="demo_paging_fail_toggle">模拟加载失败</string>
+    <string name="demo_storage_session">登录态</string>
+    <string name="demo_login_password_rule">至少 6 位</string>
 </resources>

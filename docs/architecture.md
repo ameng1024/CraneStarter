@@ -7,7 +7,7 @@
 ```
 App / 入口
 ├── AppContainer        依赖容器：Config、Settings、Session、API、Cache
-├── Features            业务页面（首页、设置、关于是示例）
+├── Features            业务页面（三端一致：能力、组件、业务、我的 + 设置/帮助/反馈/关于/示例页）
 ├── DesignSystem        设计令牌与通用组件
 └── Core
     ├── Config          环境、版本、Bundle ID、API 地址
@@ -35,7 +35,7 @@ App / 入口
 2. 初始化配置与持久化。
 3. 读取 Token、外观、语言。
 4. 构造 `AppContainer`，注入网络层的 Token provider。
-5. 渲染根视图（首页 / 设置两个 Tab）。
+5. 渲染根视图（三端一致：能力 / 组件 / 业务 / 我的四个 Tab）。
 
 Token 只由 `SessionStore` 读写，网络层通过闭包取当前 Token，不直接接触存储。
 

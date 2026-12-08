@@ -50,7 +50,7 @@
     },
     {
       "name": "label_cache",
-      "value": "Cache"
+      "value": "Cache size"
     },
     {
       "name": "env_debug",
@@ -210,7 +210,7 @@
     },
     {
       "name": "about_title",
-      "value": "About"
+      "value": "About us"
     },
     {
       "name": "about_tagline",
@@ -275,6 +275,598 @@
     {
       "name": "ability_desc",
       "value": "CraneStarter main ability"
+    },
+    {
+      "name": "tab_capabilities",
+      "value": "Capabilities"
+    },
+    {
+      "name": "tab_components",
+      "value": "Components"
+    },
+    {
+      "name": "tab_business",
+      "value": "Business"
+    },
+    {
+      "name": "tab_profile",
+      "value": "Me"
+    },
+    {
+      "name": "playground_title",
+      "value": "Capabilities"
+    },
+    {
+      "name": "playground_subtitle",
+      "value": "Core, navigation, extension"
+    },
+    {
+      "name": "section_core",
+      "value": "Core"
+    },
+    {
+      "name": "section_navigation",
+      "value": "Navigation"
+    },
+    {
+      "name": "section_extension",
+      "value": "Extensions"
+    },
+    {
+      "name": "not_configured",
+      "value": "Not configured"
+    },
+    {
+      "name": "demo_network_title",
+      "value": "Network and state"
+    },
+    {
+      "name": "demo_network_subtitle",
+      "value": "Load, empty, error, success"
+    },
+    {
+      "name": "demo_network_success",
+      "value": "Request"
+    },
+    {
+      "name": "demo_network_fail",
+      "value": "Simulate failure"
+    },
+    {
+      "name": "demo_paging_title",
+      "value": "Paging list"
+    },
+    {
+      "name": "demo_paging_subtitle",
+      "value": "Load more, retry, end of list"
+    },
+    {
+      "name": "demo_paging_end",
+      "value": "No more items"
+    },
+    {
+      "name": "demo_storage_title",
+      "value": "Local storage"
+    },
+    {
+      "name": "demo_storage_subtitle",
+      "value": "Preferences and temporary files"
+    },
+    {
+      "name": "demo_storage_counter",
+      "value": "Local counter"
+    },
+    {
+      "name": "demo_storage_increment",
+      "value": "Add one"
+    },
+    {
+      "name": "demo_storage_reset",
+      "value": "Reset"
+    },
+    {
+      "name": "demo_storage_file",
+      "value": "Disk cache"
+    },
+    {
+      "name": "demo_storage_write",
+      "value": "Write file"
+    },
+    {
+      "name": "demo_storage_read",
+      "value": "Read file"
+    },
+    {
+      "name": "demo_storage_file_empty",
+      "value": "Nothing written yet"
+    },
+    {
+      "name": "demo_storage_login",
+      "value": "Session"
+    },
+    {
+      "name": "demo_storage_session",
+      "value": "Token on this device"
+    },
+    {
+      "name": "demo_nav_args_title",
+      "value": "Route arguments"
+    },
+    {
+      "name": "demo_nav_args_subtitle",
+      "value": "Arguments travel with the route"
+    },
+    {
+      "name": "demo_nav_args_source",
+      "value": "Source"
+    },
+    {
+      "name": "demo_nav_args_step",
+      "value": "Step"
+    },
+    {
+      "name": "demo_nav_args_next",
+      "value": "Step +1 and push again"
+    },
+    {
+      "name": "demo_nav_result_title",
+      "value": "Passing results back"
+    },
+    {
+      "name": "demo_nav_result_value",
+      "value": "Last result: %s"
+    },
+    {
+      "name": "demo_nav_result_empty",
+      "value": "No result yet"
+    },
+    {
+      "name": "demo_nav_result_hint",
+      "value": "Pick a value to send back"
+    },
+    {
+      "name": "demo_nav_result_option",
+      "value": "Option %s"
+    },
+    {
+      "name": "demo_login_title",
+      "value": "Sign in"
+    },
+    {
+      "name": "demo_login_account",
+      "value": "Account"
+    },
+    {
+      "name": "demo_login_password",
+      "value": "Password"
+    },
+    {
+      "name": "demo_login_action",
+      "value": "Sign in"
+    },
+    {
+      "name": "demo_login_logout",
+      "value": "Sign out"
+    },
+    {
+      "name": "demo_login_signed_in",
+      "value": "Signed in"
+    },
+    {
+      "name": "status_logged_in",
+      "value": "Signed in"
+    },
+    {
+      "name": "status_guest",
+      "value": "Signed out"
+    },
+    {
+      "name": "demo_member_title",
+      "value": "Members page"
+    },
+    {
+      "name": "demo_member_body",
+      "value": "This page is only reachable after signing in; otherwise the router redirects to the sign-in page."
+    },
+    {
+      "name": "extension_theme",
+      "value": "Theme"
+    },
+    {
+      "name": "settings_theme_hint",
+      "value": "Follow the system or fix light / dark"
+    },
+    {
+      "name": "extension_language",
+      "value": "Language"
+    },
+    {
+      "name": "extension_clear_cache",
+      "value": "Clear cache"
+    },
+    {
+      "name": "demo_clear_cache_subtitle",
+      "value": "API responses and temporary files"
+    },
+    {
+      "name": "appearance_system",
+      "value": "System"
+    },
+    {
+      "name": "appearance_light",
+      "value": "Light"
+    },
+    {
+      "name": "appearance_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "language_system",
+      "value": "Follow system"
+    },
+    {
+      "name": "language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "language_english",
+      "value": "English"
+    },
+    {
+      "name": "demo_item_envelope_title",
+      "value": "Shared envelope"
+    },
+    {
+      "name": "demo_item_envelope_detail",
+      "value": "code / message / data, mapped to one error type on the client"
+    },
+    {
+      "name": "demo_item_token_title",
+      "value": "Token injection"
+    },
+    {
+      "name": "demo_item_token_detail",
+      "value": "The network layer reads the token through a closure"
+    },
+    {
+      "name": "demo_item_paging_title",
+      "value": "Paging list"
+    },
+    {
+      "name": "demo_item_paging_detail",
+      "value": "Page number, loading and end detection live in one state"
+    },
+    {
+      "name": "demo_item_storage_title",
+      "value": "Local storage"
+    },
+    {
+      "name": "demo_item_storage_detail",
+      "value": "Preferences for key-values, FileCache for temporary files"
+    },
+    {
+      "name": "demo_item_state_title",
+      "value": "State container"
+    },
+    {
+      "name": "demo_item_state_detail",
+      "value": "Loading, empty, error and success in one place"
+    },
+    {
+      "name": "demo_item_route_title",
+      "value": "Typed routes"
+    },
+    {
+      "name": "demo_item_route_detail",
+      "value": "Route names and arguments are declared in one place"
+    },
+    {
+      "name": "demo_item_guard_title",
+      "value": "Auth guard"
+    },
+    {
+      "name": "demo_item_guard_detail",
+      "value": "Sign-in first, then back to the original page"
+    },
+    {
+      "name": "demo_item_result_title",
+      "value": "Result passing"
+    },
+    {
+      "name": "demo_item_result_detail",
+      "value": "Send the picked value back with the pop"
+    },
+    {
+      "name": "demo_item_locale_title",
+      "value": "Localization"
+    },
+    {
+      "name": "demo_item_locale_detail",
+      "value": "Chinese and English resources, follow system or switch manually"
+    },
+    {
+      "name": "profile_title",
+      "value": "Me"
+    },
+    {
+      "name": "profile_subtitle",
+      "value": "Account, services and version"
+    },
+    {
+      "name": "profile_name_guest",
+      "value": "Sign in / Register"
+    },
+    {
+      "name": "profile_name_signed_in",
+      "value": "CraneStarter user"
+    },
+    {
+      "name": "profile_hint_guest",
+      "value": "Sign in to sync your data"
+    },
+    {
+      "name": "profile_hint_signed_in",
+      "value": "Personal account"
+    },
+    {
+      "name": "profile_service_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "profile_service_help",
+      "value": "Help center"
+    },
+    {
+      "name": "profile_service_feedback",
+      "value": "Feedback"
+    },
+    {
+      "name": "profile_service_about",
+      "value": "About us"
+    },
+    {
+      "name": "profile_sign_out",
+      "value": "Sign out"
+    },
+    {
+      "name": "app_version_footer",
+      "value": "CraneStarter %s"
+    },
+    {
+      "name": "settings_section_about",
+      "value": "About"
+    },
+    {
+      "name": "settings_section_other",
+      "value": "More"
+    },
+    {
+      "name": "settings_section_developer",
+      "value": "Developer"
+    },
+    {
+      "name": "settings_environment",
+      "value": "Environment"
+    },
+    {
+      "name": "about_slogan",
+      "value": "The CraneStarter starting template: core, navigation and extensions in one page."
+    },
+    {
+      "name": "help_title",
+      "value": "Help center"
+    },
+    {
+      "name": "help_section_faq",
+      "value": "FAQ"
+    },
+    {
+      "name": "help_section_contact",
+      "value": "Contact us"
+    },
+    {
+      "name": "help_contact_title",
+      "value": "Email us"
+    },
+    {
+      "name": "help_mail_subject",
+      "value": "Usage feedback"
+    },
+    {
+      "name": "help_mail_unavailable",
+      "value": "No mail app available"
+    },
+    {
+      "name": "help_faq_1_q",
+      "value": "How do I switch dark mode and language?"
+    },
+    {
+      "name": "help_faq_1_a",
+      "value": "Go to Me → Settings. Your choice is stored on this device and applies next time you open the app."
+    },
+    {
+      "name": "help_faq_2_q",
+      "value": "Will my data survive a new phone?"
+    },
+    {
+      "name": "help_faq_2_a",
+      "value": "Local cache and preferences stay on this device; data synced by the server after signing in is unaffected."
+    },
+    {
+      "name": "help_faq_3_q",
+      "value": "How soon do I get a reply?"
+    },
+    {
+      "name": "help_faq_3_a",
+      "value": "Usually within 1–2 business days. Feedback with contact details gets priority, or email us directly."
+    },
+    {
+      "name": "feedback_title",
+      "value": "Feedback"
+    },
+    {
+      "name": "feedback_intro",
+      "value": "The more specific, the easier it is for us to locate the issue."
+    },
+    {
+      "name": "feedback_content_label",
+      "value": "Description"
+    },
+    {
+      "name": "feedback_content_hint",
+      "value": "What went wrong, and how to reproduce it"
+    },
+    {
+      "name": "feedback_contact_label",
+      "value": "Contact (optional)"
+    },
+    {
+      "name": "feedback_contact_hint",
+      "value": "Email or phone number"
+    },
+    {
+      "name": "feedback_submit",
+      "value": "Submit"
+    },
+    {
+      "name": "feedback_submitting",
+      "value": "Submitting"
+    },
+    {
+      "name": "feedback_success_title",
+      "value": "Feedback received"
+    },
+    {
+      "name": "feedback_success_message",
+      "value": "We will handle it soon and reply through the contact you left if needed."
+    },
+    {
+      "name": "feedback_again",
+      "value": "Send more feedback"
+    },
+    {
+      "name": "feedback_failed",
+      "value": "Submission failed. Check your network and try again."
+    },
+    {
+      "name": "feedback_footer",
+      "value": "App version and platform are attached automatically to help us locate issues."
+    },
+    {
+      "name": "action_back",
+      "value": "Back"
+    },
+    {
+      "name": "retry",
+      "value": "Retry"
+    },
+    {
+      "name": "empty_title",
+      "value": "No content"
+    },
+    {
+      "name": "state_loading",
+      "value": "Loading"
+    },
+    {
+      "name": "state_error",
+      "value": "Failed to load"
+    },
+    {
+      "name": "components_title",
+      "value": "Components"
+    },
+    {
+      "name": "components_subtitle",
+      "value": "Shared components, grouped by category"
+    },
+    {
+      "name": "components_empty_title",
+      "value": "Component library in progress"
+    },
+    {
+      "name": "components_empty_message",
+      "value": "Components land here by category once wired in."
+    },
+    {
+      "name": "business_title",
+      "value": "Business"
+    },
+    {
+      "name": "business_subtitle",
+      "value": "Your product flows live here"
+    },
+    {
+      "name": "business_empty_title",
+      "value": "Business pages coming"
+    },
+    {
+      "name": "business_empty_message",
+      "value": "Plug pages in when the APIs settle. Navigation stays as is."
+    },
+    {
+      "name": "login_signed_in_hint",
+      "value": "This account is signed in; you can sign out here"
+    },
+    {
+      "name": "login_agreement",
+      "value": "By signing in you agree to the User Agreement and Privacy Policy"
+    },
+    {
+      "name": "demo_network_empty_toggle",
+      "value": "Simulate empty"
+    },
+    {
+      "name": "label_size",
+      "value": "Size"
+    },
+    {
+      "name": "login_account_hint",
+      "value": "Phone or email"
+    },
+    {
+      "name": "login_password_hint",
+      "value": "6 characters or more"
+    },
+    {
+      "name": "demo_database_title",
+      "value": "Local database"
+    },
+    {
+      "name": "demo_database_subtitle",
+      "value": "Create, delete and refresh"
+    },
+    {
+      "name": "demo_database_hint",
+      "value": "Notes are stored in the local database and survive restarts."
+    },
+    {
+      "name": "demo_database_placeholder",
+      "value": "Add a note"
+    },
+    {
+      "name": "demo_database_add",
+      "value": "Add"
+    },
+    {
+      "name": "demo_database_empty",
+      "value": "No notes yet"
+    },
+    {
+      "name": "demo_database_clear",
+      "value": "Clear all"
+    },
+    {
+      "name": "demo_database_count",
+      "value": "%d notes in total"
+    },
+    {
+      "name": "demo_paging_fail_toggle",
+      "value": "Simulate load failure"
+    },
+    {
+      "name": "action_delete",
+      "value": "Delete"
     }
   ]
 }

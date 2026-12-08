@@ -50,7 +50,7 @@
     },
     {
       "name": "label_cache",
-      "value": "缓存"
+      "value": "占用大小"
     },
     {
       "name": "env_debug",
@@ -210,7 +210,7 @@
     },
     {
       "name": "about_title",
-      "value": "关于"
+      "value": "关于我们"
     },
     {
       "name": "about_tagline",
@@ -275,6 +275,598 @@
     {
       "name": "ability_desc",
       "value": "CraneStarter 主界面"
+    },
+    {
+      "name": "tab_capabilities",
+      "value": "能力"
+    },
+    {
+      "name": "tab_components",
+      "value": "组件"
+    },
+    {
+      "name": "tab_business",
+      "value": "业务"
+    },
+    {
+      "name": "tab_profile",
+      "value": "我的"
+    },
+    {
+      "name": "playground_title",
+      "value": "能力"
+    },
+    {
+      "name": "playground_subtitle",
+      "value": "核心、导航、拓展三章合一"
+    },
+    {
+      "name": "section_core",
+      "value": "核心"
+    },
+    {
+      "name": "section_navigation",
+      "value": "导航"
+    },
+    {
+      "name": "section_extension",
+      "value": "拓展"
+    },
+    {
+      "name": "not_configured",
+      "value": "未配置"
+    },
+    {
+      "name": "demo_network_title",
+      "value": "网络与状态"
+    },
+    {
+      "name": "demo_network_subtitle",
+      "value": "加载、空、错误、成功四态"
+    },
+    {
+      "name": "demo_network_success",
+      "value": "请求成功"
+    },
+    {
+      "name": "demo_network_fail",
+      "value": "模拟失败"
+    },
+    {
+      "name": "demo_paging_title",
+      "value": "分页列表"
+    },
+    {
+      "name": "demo_paging_subtitle",
+      "value": "滚动加载、失败重试、到底提示"
+    },
+    {
+      "name": "demo_paging_end",
+      "value": "没有更多了"
+    },
+    {
+      "name": "demo_storage_title",
+      "value": "本地存储"
+    },
+    {
+      "name": "demo_storage_subtitle",
+      "value": "偏好设置与临时文件"
+    },
+    {
+      "name": "demo_storage_counter",
+      "value": "本地计数"
+    },
+    {
+      "name": "demo_storage_increment",
+      "value": "加一"
+    },
+    {
+      "name": "demo_storage_reset",
+      "value": "清零"
+    },
+    {
+      "name": "demo_storage_file",
+      "value": "磁盘缓存"
+    },
+    {
+      "name": "demo_storage_write",
+      "value": "写入文件"
+    },
+    {
+      "name": "demo_storage_read",
+      "value": "读取文件"
+    },
+    {
+      "name": "demo_storage_file_empty",
+      "value": "还没有写入内容"
+    },
+    {
+      "name": "demo_storage_login",
+      "value": "登录态"
+    },
+    {
+      "name": "demo_storage_session",
+      "value": "当前设备上的 Token"
+    },
+    {
+      "name": "demo_nav_args_title",
+      "value": "带参跳转"
+    },
+    {
+      "name": "demo_nav_args_subtitle",
+      "value": "参数跟着路由走"
+    },
+    {
+      "name": "demo_nav_args_source",
+      "value": "来源"
+    },
+    {
+      "name": "demo_nav_args_step",
+      "value": "步数"
+    },
+    {
+      "name": "demo_nav_args_next",
+      "value": "步数 +1 再跳一次"
+    },
+    {
+      "name": "demo_nav_result_title",
+      "value": "结果回传"
+    },
+    {
+      "name": "demo_nav_result_value",
+      "value": "最近结果：%s"
+    },
+    {
+      "name": "demo_nav_result_empty",
+      "value": "还没有回传结果"
+    },
+    {
+      "name": "demo_nav_result_hint",
+      "value": "选一个值带回上一页"
+    },
+    {
+      "name": "demo_nav_result_option",
+      "value": "选项 %s"
+    },
+    {
+      "name": "demo_login_title",
+      "value": "登录"
+    },
+    {
+      "name": "demo_login_account",
+      "value": "账号"
+    },
+    {
+      "name": "demo_login_password",
+      "value": "密码"
+    },
+    {
+      "name": "demo_login_action",
+      "value": "登录"
+    },
+    {
+      "name": "demo_login_logout",
+      "value": "退出登录"
+    },
+    {
+      "name": "demo_login_signed_in",
+      "value": "已登录"
+    },
+    {
+      "name": "status_logged_in",
+      "value": "已登录"
+    },
+    {
+      "name": "status_guest",
+      "value": "未登录"
+    },
+    {
+      "name": "demo_member_title",
+      "value": "会员页"
+    },
+    {
+      "name": "demo_member_body",
+      "value": "这页只有登录后才能进入，未登录会被路由拦截改道登录页。"
+    },
+    {
+      "name": "extension_theme",
+      "value": "主题"
+    },
+    {
+      "name": "settings_theme_hint",
+      "value": "跟随系统或固定亮暗"
+    },
+    {
+      "name": "extension_language",
+      "value": "语言"
+    },
+    {
+      "name": "extension_clear_cache",
+      "value": "清除缓存"
+    },
+    {
+      "name": "demo_clear_cache_subtitle",
+      "value": "接口响应与临时文件"
+    },
+    {
+      "name": "appearance_system",
+      "value": "系统"
+    },
+    {
+      "name": "appearance_light",
+      "value": "浅色"
+    },
+    {
+      "name": "appearance_dark",
+      "value": "深色"
+    },
+    {
+      "name": "language_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "language_chinese",
+      "value": "简体中文"
+    },
+    {
+      "name": "language_english",
+      "value": "English"
+    },
+    {
+      "name": "demo_item_envelope_title",
+      "value": "统一信封"
+    },
+    {
+      "name": "demo_item_envelope_detail",
+      "value": "code / message / data 三段式，错误在客户端统一映射"
+    },
+    {
+      "name": "demo_item_token_title",
+      "value": "Token 注入"
+    },
+    {
+      "name": "demo_item_token_detail",
+      "value": "网络层通过闭包取当前 Token，页面不接触存储"
+    },
+    {
+      "name": "demo_item_paging_title",
+      "value": "分页列表"
+    },
+    {
+      "name": "demo_item_paging_detail",
+      "value": "页码、加载中、到底判断收在分页状态里"
+    },
+    {
+      "name": "demo_item_storage_title",
+      "value": "本地存储"
+    },
+    {
+      "name": "demo_item_storage_detail",
+      "value": "Preferences 存键值，FileCache 存临时文件"
+    },
+    {
+      "name": "demo_item_state_title",
+      "value": "状态容器"
+    },
+    {
+      "name": "demo_item_state_detail",
+      "value": "加载、空、错误、成功四态一次写完"
+    },
+    {
+      "name": "demo_item_route_title",
+      "value": "类型安全路由"
+    },
+    {
+      "name": "demo_item_route_detail",
+      "value": "路由名与参数集中在 Index 里声明"
+    },
+    {
+      "name": "demo_item_guard_title",
+      "value": "登录拦截"
+    },
+    {
+      "name": "demo_item_guard_detail",
+      "value": "未登录先进登录页，登录后回到原页面"
+    },
+    {
+      "name": "demo_item_result_title",
+      "value": "结果回传"
+    },
+    {
+      "name": "demo_item_result_detail",
+      "value": "返回上一页时把选择结果带回去"
+    },
+    {
+      "name": "demo_item_locale_title",
+      "value": "多语言"
+    },
+    {
+      "name": "demo_item_locale_detail",
+      "value": "中英文资源同步维护，跟随系统或手动切换"
+    },
+    {
+      "name": "profile_title",
+      "value": "我的"
+    },
+    {
+      "name": "profile_subtitle",
+      "value": "账号、服务与版本"
+    },
+    {
+      "name": "profile_name_guest",
+      "value": "登录 / 注册"
+    },
+    {
+      "name": "profile_name_signed_in",
+      "value": "CraneStarter 用户"
+    },
+    {
+      "name": "profile_hint_guest",
+      "value": "登录后可同步个人数据"
+    },
+    {
+      "name": "profile_hint_signed_in",
+      "value": "个人账号"
+    },
+    {
+      "name": "profile_service_settings",
+      "value": "设置"
+    },
+    {
+      "name": "profile_service_help",
+      "value": "帮助中心"
+    },
+    {
+      "name": "profile_service_feedback",
+      "value": "意见反馈"
+    },
+    {
+      "name": "profile_service_about",
+      "value": "关于我们"
+    },
+    {
+      "name": "profile_sign_out",
+      "value": "退出登录"
+    },
+    {
+      "name": "app_version_footer",
+      "value": "CraneStarter %s"
+    },
+    {
+      "name": "settings_section_about",
+      "value": "关于"
+    },
+    {
+      "name": "settings_section_other",
+      "value": "其他"
+    },
+    {
+      "name": "settings_section_developer",
+      "value": "开发者"
+    },
+    {
+      "name": "settings_environment",
+      "value": "运行环境"
+    },
+    {
+      "name": "about_slogan",
+      "value": "CraneStarter 起步模板，核心、导航、拓展三章合一。"
+    },
+    {
+      "name": "help_title",
+      "value": "帮助中心"
+    },
+    {
+      "name": "help_section_faq",
+      "value": "常见问题"
+    },
+    {
+      "name": "help_section_contact",
+      "value": "联系我们"
+    },
+    {
+      "name": "help_contact_title",
+      "value": "邮件联系"
+    },
+    {
+      "name": "help_mail_subject",
+      "value": "使用问题反馈"
+    },
+    {
+      "name": "help_mail_unavailable",
+      "value": "没有找到可用的邮件应用"
+    },
+    {
+      "name": "help_faq_1_q",
+      "value": "怎么切换深色模式和界面语言？"
+    },
+    {
+      "name": "help_faq_1_a",
+      "value": "在「我的 → 设置」里可以切换主题和语言，选择会保存在本机，下次打开自动生效。"
+    },
+    {
+      "name": "help_faq_2_q",
+      "value": "换手机后数据还在吗？"
+    },
+    {
+      "name": "help_faq_2_a",
+      "value": "本地缓存和偏好设置存在当前设备上，换设备不会带过去；登录后由服务端同步的数据不受影响。"
+    },
+    {
+      "name": "help_faq_3_q",
+      "value": "问题反馈多久会有回复？"
+    },
+    {
+      "name": "help_faq_3_a",
+      "value": "一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用上面的邮箱联系。"
+    },
+    {
+      "name": "feedback_title",
+      "value": "意见反馈"
+    },
+    {
+      "name": "feedback_intro",
+      "value": "描述越具体，我们越容易定位问题。"
+    },
+    {
+      "name": "feedback_content_label",
+      "value": "问题描述"
+    },
+    {
+      "name": "feedback_content_hint",
+      "value": "说说遇到的问题和复现步骤"
+    },
+    {
+      "name": "feedback_contact_label",
+      "value": "联系方式（选填）"
+    },
+    {
+      "name": "feedback_contact_hint",
+      "value": "邮箱或手机号，方便我们回复"
+    },
+    {
+      "name": "feedback_submit",
+      "value": "提交"
+    },
+    {
+      "name": "feedback_submitting",
+      "value": "提交中"
+    },
+    {
+      "name": "feedback_success_title",
+      "value": "已收到你的反馈"
+    },
+    {
+      "name": "feedback_success_message",
+      "value": "我们会尽快处理，需要回复时会通过你留下的联系方式联系你。"
+    },
+    {
+      "name": "feedback_again",
+      "value": "继续反馈"
+    },
+    {
+      "name": "feedback_failed",
+      "value": "提交失败，请检查网络后重试。"
+    },
+    {
+      "name": "feedback_footer",
+      "value": "反馈会自动附带应用版本与设备平台，方便定位问题。"
+    },
+    {
+      "name": "action_back",
+      "value": "返回"
+    },
+    {
+      "name": "retry",
+      "value": "重试"
+    },
+    {
+      "name": "empty_title",
+      "value": "暂无内容"
+    },
+    {
+      "name": "state_loading",
+      "value": "加载中"
+    },
+    {
+      "name": "state_error",
+      "value": "加载失败"
+    },
+    {
+      "name": "components_title",
+      "value": "组件"
+    },
+    {
+      "name": "components_subtitle",
+      "value": "通用组件按分类陈列在这里"
+    },
+    {
+      "name": "components_empty_title",
+      "value": "组件库整理中"
+    },
+    {
+      "name": "components_empty_message",
+      "value": "通用件接入后按分类铺在这里。"
+    },
+    {
+      "name": "business_title",
+      "value": "业务"
+    },
+    {
+      "name": "business_subtitle",
+      "value": "产品的主流程放在这里"
+    },
+    {
+      "name": "business_empty_title",
+      "value": "业务页面待接入"
+    },
+    {
+      "name": "business_empty_message",
+      "value": "接口和页面定稿后接进来，导航不用再动。"
+    },
+    {
+      "name": "login_signed_in_hint",
+      "value": "当前账号已登录，可直接退出"
+    },
+    {
+      "name": "login_agreement",
+      "value": "登录即表示同意《用户协议》与《隐私政策》"
+    },
+    {
+      "name": "demo_network_empty_toggle",
+      "value": "模拟空数据"
+    },
+    {
+      "name": "label_size",
+      "value": "占用大小"
+    },
+    {
+      "name": "login_account_hint",
+      "value": "手机号或邮箱"
+    },
+    {
+      "name": "login_password_hint",
+      "value": "至少 6 位"
+    },
+    {
+      "name": "demo_database_title",
+      "value": "本地数据库"
+    },
+    {
+      "name": "demo_database_subtitle",
+      "value": "增删查与自动刷新"
+    },
+    {
+      "name": "demo_database_hint",
+      "value": "数据写入本机数据库，重启应用后仍在。"
+    },
+    {
+      "name": "demo_database_placeholder",
+      "value": "记一条"
+    },
+    {
+      "name": "demo_database_add",
+      "value": "新增"
+    },
+    {
+      "name": "demo_database_empty",
+      "value": "还没有记录"
+    },
+    {
+      "name": "demo_database_clear",
+      "value": "清空"
+    },
+    {
+      "name": "demo_database_count",
+      "value": "共 %d 条记录"
+    },
+    {
+      "name": "demo_paging_fail_toggle",
+      "value": "模拟加载失败"
+    },
+    {
+      "name": "action_delete",
+      "value": "删除"
     }
   ]
 }

@@ -1,11 +1,38 @@
-import { HomePage } from './HomePage';
+import { CapabilitiesPage } from './CapabilitiesPage';
+import { ComponentsPage } from './ComponentsPage';
+import { BusinessPage } from './BusinessPage';
+import { ProfilePage } from './ProfilePage';
 import { SettingsPage } from './SettingsPage';
 import { AboutPage } from './AboutPage';
+import { HelpPage } from './HelpPage';
+import { FeedbackPage } from './FeedbackPage';
+import { LoginPage, MemberPage } from './LoginPage';
+import { NetworkDemoPage } from './demo/NetworkDemoPage';
+import { DatabaseDemoPage } from './demo/DatabaseDemoPage';
+import { PagingDemoPage } from './demo/PagingDemoPage';
+import { StorageDemoPage } from './demo/StorageDemoPage';
+import { NavArgsDemoPage } from './demo/NavArgsDemoPage';
+import { NavResultDemoPage } from './demo/NavResultDemoPage';
 
+/** 带参跳转的参数包：ArkTS 的类型化对象，不用拼字符串。 */
+export class NavArgsParam {
+  step: number;
+
+  constructor(step: number) {
+    this.step = step;
+  }
+}
+
+/**
+ * 一条导航管全部页面：底部四个 Tab（能力、组件、业务、我的）是一级页面，
+ * 示例页、设置、帮助、反馈、关于、登录都压在同一条返回栈上。
+ * 路由名集中在这里声明，新增页面只改这一处和下面的 destination。
+ */
 @Entry
 @ComponentV2
 struct Index {
   @Local currentIndex: number = 0;
+  @Local lastResult: string = '';
   private pathStack: NavPathStack = new NavPathStack();
 
   @Builder
@@ -16,16 +43,86 @@ struct Index {
         .fontColor([this.currentIndex === index ? $r('app.color.accent') : $r('app.color.text_tertiary')])
       Text(title)
         .fontSize(10)
+        .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.currentIndex === index ? $r('app.color.accent') : $r('app.color.text_tertiary'))
     }
     .width('100%')
-    .height(54)
+    .height(52)
     .justifyContent(FlexAlign.Center)
   }
 
   @Builder
-  destination(name: string) {
-    if (name === 'about') {
+  destination(name: string, param: object) {
+    if (name === 'network') {
+      NavDestination() {
+        NetworkDemoPage()
+      }
+      .title($r('app.string.demo_network_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'paging') {
+      NavDestination() {
+        PagingDemoPage()
+      }
+      .title($r('app.string.demo_paging_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'database') {
+      NavDestination() {
+        DatabaseDemoPage()
+      }
+      .title($r('app.string.demo_database_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'storage') {
+      NavDestination() {
+        StorageDemoPage()
+      }
+      .title($r('app.string.demo_storage_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'navArgs') {
+      NavDestination() {
+        NavArgsDemoPage({
+          step: (param as NavArgsParam).step,
+          pathStack: this.pathStack
+        })
+      }
+      .title($r('app.string.demo_nav_args_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'navResult') {
+      NavDestination() {
+        NavResultDemoPage({ pathStack: this.pathStack })
+      }
+      .title($r('app.string.demo_nav_result_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'login') {
+      NavDestination() {
+        LoginPage({ pathStack: this.pathStack })
+      }
+      .title($r('app.string.demo_login_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'member') {
+      NavDestination() {
+        MemberPage({ pathStack: this.pathStack })
+      }
+      .title($r('app.string.demo_member_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'settings') {
+      NavDestination() {
+        SettingsPage({ pathStack: this.pathStack })
+      }
+      .title($r('app.string.settings_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'help') {
+      NavDestination() {
+        HelpPage()
+      }
+      .title($r('app.string.help_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'feedback') {
+      NavDestination() {
+        FeedbackPage()
+      }
+      .title($r('app.string.feedback_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'about') {
       NavDestination() {
         AboutPage()
       }
@@ -38,18 +135,36 @@ struct Index {
     Navigation(this.pathStack) {
       Tabs({ barPosition: BarPosition.End }) {
         TabContent() {
-          HomePage()
+          CapabilitiesPage({
+            pathStack: this.pathStack,
+            lastResult: this.lastResult,
+            onResult: (value: string) => {
+              this.lastResult = value;
+            }
+          })
         }
-        .tabBar(this.tabItem($r('app.string.tab_home'), $r('sys.symbol.house'), 0))
+        .tabBar(this.tabItem($r('app.string.tab_capabilities'), $r('sys.symbol.list_bullet'), 0))
 
         TabContent() {
-          SettingsPage({ pathStack: this.pathStack })
+          ComponentsPage()
         }
-        .tabBar(this.tabItem($r('app.string.tab_settings'), $r('sys.symbol.gearshape'), 1))
+        .tabBar(this.tabItem($r('app.string.tab_components'), $r('sys.symbol.square_grid_2x2'), 1))
+
+        TabContent() {
+          BusinessPage()
+        }
+        .tabBar(this.tabItem($r('app.string.tab_business'), $r('sys.symbol.briefcase'), 2))
+
+        TabContent() {
+          ProfilePage({ pathStack: this.pathStack })
+        }
+        .tabBar(this.tabItem($r('app.string.tab_profile'), $r('sys.symbol.person'), 3))
       }
       .barMode(BarMode.Fixed)
-      .barHeight(58)
+      .barHeight(56)
+      .scrollable(false)
       .barBackgroundColor($r('app.color.surface'))
+      .divider({ strokeWidth: 0.5, color: $r('app.color.divider'), startMargin: 0, endMargin: 0 })
       .onChange((index: number) => {
         this.currentIndex = index;
       })

@@ -18,8 +18,8 @@
 1. 模型：`core/model/Task.kt`，`@Serializable`。
 2. 接口：在对应 feature 的 repository 中调用 `container.api.get("/tasks", Task.serializer())`。
 3. 状态：`feature/tasks/TasksViewModel.kt`，`StateFlow<TasksUiState>`。
-4. 页面：`feature/tasks/TasksScreen.kt`，使用 `CraneCard`、`SectionHeader`、`EmptyState`。
-5. 路由：在 `app/CraneApp.kt` 的 `Routes` 增加常量，并在 `NavHost` 注册 `composable`。
+4. 页面：`feature/tasks/TasksScreen.kt`，用 `CraneCard`、`SectionHeader` 组装；加载/空/错误/成功交给 `StateContainer` + `UiState`。
+5. 路由：在 `core/navigation/Routes.kt` 增加一个 `@Serializable` 路由类（参数写在类里），再在 `app/CraneApp.kt` 的 `NavHost` 注册 `composable<新路由> { }`。
 6. 文案：`res/values/strings.xml` 与 `res/values-en/strings.xml` 同步增加。
 
 ## 3. HarmonyOS

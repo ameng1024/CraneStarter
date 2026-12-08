@@ -1,11 +1,15 @@
 package com.aurvis.crane.app
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -14,45 +18,92 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.aurvis.crane.R
 import com.aurvis.crane.core.design.CraneBackground
+import com.aurvis.crane.core.navigation.AboutRoute
+import com.aurvis.crane.core.navigation.BusinessRoute
+import com.aurvis.crane.core.navigation.ComponentsRoute
+import com.aurvis.crane.core.navigation.DatabaseDemoRoute
+import com.aurvis.crane.core.navigation.FeedbackRoute
+import com.aurvis.crane.core.navigation.HelpRoute
+import com.aurvis.crane.core.navigation.LoginDemoRoute
+import com.aurvis.crane.core.navigation.MemberDemoRoute
+import com.aurvis.crane.core.navigation.NavArgsDemoRoute
+import com.aurvis.crane.core.navigation.NavResultDemoRoute
+import com.aurvis.crane.core.navigation.NetworkDemoRoute
+import com.aurvis.crane.core.navigation.PagingDemoRoute
+import com.aurvis.crane.core.navigation.PlaygroundRoute
+import com.aurvis.crane.core.navigation.ProfileRoute
+import com.aurvis.crane.core.navigation.SettingsRoute
+import com.aurvis.crane.core.navigation.StorageDemoRoute
 import com.aurvis.crane.feature.about.AboutScreen
-import com.aurvis.crane.feature.home.HomeScreen
+import com.aurvis.crane.feature.business.BusinessScreen
+import com.aurvis.crane.feature.components.ComponentsScreen
+import com.aurvis.crane.feature.demo.DatabaseDemoScreen
+import com.aurvis.crane.feature.demo.LoginDemoScreen
+import com.aurvis.crane.feature.demo.MemberDemoScreen
+import com.aurvis.crane.feature.demo.NavArgsDemoScreen
+import com.aurvis.crane.feature.demo.NavResultDemoScreen
+import com.aurvis.crane.feature.demo.NetworkDemoScreen
+import com.aurvis.crane.feature.demo.PagingDemoScreen
+import com.aurvis.crane.feature.demo.StorageDemoScreen
+import com.aurvis.crane.feature.feedback.FeedbackScreen
+import com.aurvis.crane.feature.help.HelpScreen
+import com.aurvis.crane.feature.playground.DemoDestination
+import com.aurvis.crane.feature.playground.PlaygroundScreen
+import com.aurvis.crane.feature.profile.ProfileScreen
 import com.aurvis.crane.feature.settings.SettingsScreen
+import kotlinx.coroutines.launch
 
-object Routes {
-    const val HOME = "home"
-    const val SETTINGS = "settings"
-    const val ABOUT = "about"
-}
-
-private data class TopLevelDestination(
-    val route: String,
-    val labelRes: Int,
-    val icon: ImageVector,
-)
-
-private val topLevelDestinations = listOf(
-    TopLevelDestination(Routes.HOME, R.string.tab_home, Icons.Filled.Home),
-    TopLevelDestination(Routes.SETTINGS, R.string.tab_settings, Icons.Filled.Settings),
-)
-
+/**
+ * 一条导航管全部页面：底部四个 Tab（能力、组件、业务、我的）是一级页面，
+ * 示例页、设置页、帮助、反馈、登录都压在同一条返回栈上。
+ * 路由用 @Serializable 类声明，参数走类型安全 API，不再拼字符串。
+ */
 @Composable
 fun CraneApp(container: AppContainer) {
     val navController = rememberNavController()
+    val token by container.session.token.collectAsStateWithLifecycle(initialValue = null)
+    val loggedIn = !token.isNullOrBlank()
+    val scope = rememberCoroutineScope()
+
+    // 结果回传的落点：示例页把值写在这里，能力页直接读，不依赖返回栈时序。
+    var lastResult by rememberSaveable { mutableStateOf<String?>(null) }
+
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: Routes.HOME
+    val currentDestination = backStackEntry?.destination
+    val onCapabilities = currentDestination?.hasRoute<PlaygroundRoute>() == true
+    val onComponents = currentDestination?.hasRoute<ComponentsRoute>() == true
+    val onBusiness = currentDestination?.hasRoute<BusinessRoute>() == true
+    val onProfile = currentDestination?.hasRoute<ProfileRoute>() == true
+    val showBottomBar = onCapabilities || onComponents || onBusiness || onProfile
+
+    // 一级页面互切：保留各自的返回栈与滚动位置，不叠重复页面。
+    fun switchTab(route: Any) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     CraneBackground {
         Surface(
@@ -63,67 +114,211 @@ fun CraneApp(container: AppContainer) {
             Scaffold(
                 containerColor = Color.Transparent,
                 bottomBar = {
-                    if (currentRoute != Routes.ABOUT) {
-                        CraneBottomBar(
-                            currentRoute = currentRoute,
-                            onSelect = { destination -> navController.switchTab(destination) },
+                    if (showBottomBar) {
+                        val itemColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                         )
+                        Column {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                            )
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 0.dp,
+                            ) {
+                            NavigationBarItem(
+                                selected = onCapabilities,
+                                onClick = { switchTab(PlaygroundRoute) },
+                                icon = { Icon(Icons.Filled.List, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_capabilities)) },
+                                colors = itemColors,
+                            )
+                            NavigationBarItem(
+                                selected = onComponents,
+                                onClick = { switchTab(ComponentsRoute) },
+                                icon = { Icon(Icons.Filled.Build, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_components)) },
+                                colors = itemColors,
+                            )
+                            NavigationBarItem(
+                                selected = onBusiness,
+                                onClick = { switchTab(BusinessRoute) },
+                                icon = { Icon(Icons.Filled.ShoppingCart, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_business)) },
+                                colors = itemColors,
+                            )
+                            NavigationBarItem(
+                                selected = onProfile,
+                                onClick = { switchTab(ProfileRoute) },
+                                icon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                                label = { Text(stringResource(R.string.tab_profile)) },
+                                colors = itemColors,
+                            )
+                            }
+                        }
                     }
                 },
             ) { innerPadding ->
                 NavHost(
                     navController = navController,
-                    startDestination = Routes.HOME,
+                    startDestination = PlaygroundRoute,
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 ) {
-                    composable(Routes.HOME) {
-                        HomeScreen(container = container)
-                    }
-                    composable(Routes.SETTINGS) {
-                        SettingsScreen(
+                    composable<PlaygroundRoute> {
+                        PlaygroundScreen(
                             container = container,
-                            onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                            lastResult = lastResult,
+                            onOpen = { destination ->
+                                when (destination) {
+                                    DemoDestination.Network -> navController.navigate(NetworkDemoRoute)
+                                    DemoDestination.Paging -> navController.navigate(PagingDemoRoute)
+                                    DemoDestination.Database -> navController.navigate(DatabaseDemoRoute)
+                                    DemoDestination.Storage -> navController.navigate(StorageDemoRoute)
+                                    DemoDestination.NavArgs -> navController.navigate(
+                                        NavArgsDemoRoute(source = "playground", step = 1),
+                                    )
+                                    DemoDestination.NavResult -> navController.navigate(NavResultDemoRoute)
+                                    // 登录拦截：未登录先进登录页，登录后回到能力页再点一次即放行。
+                                    DemoDestination.LoginGate -> navController.navigate(
+                                        if (loggedIn) MemberDemoRoute else LoginDemoRoute,
+                                    )
+                                }
+                            },
                         )
                     }
-                    composable(Routes.ABOUT) {
+
+                    composable<ComponentsRoute> {
+                        ComponentsScreen()
+                    }
+
+                    composable<BusinessRoute> {
+                        BusinessScreen()
+                    }
+
+                    composable<ProfileRoute> {
+                        ProfileScreen(
+                            loggedIn = loggedIn,
+                            versionDescription = container.config.versionDescription,
+                            onSignIn = { navController.navigate(LoginDemoRoute) },
+                            onSignOut = { scope.launch { container.session.save(null) } },
+                            onOpenSettings = { navController.navigate(SettingsRoute) },
+                            onOpenHelp = { navController.navigate(HelpRoute) },
+                            onOpenFeedback = { navController.navigate(FeedbackRoute) },
+                            onOpenAbout = { navController.navigate(AboutRoute) },
+                        )
+                    }
+
+                    composable<SettingsRoute> {
+                        SettingsScreen(
+                            container = container,
+                            onOpenAbout = { navController.navigate(AboutRoute) },
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<AboutRoute> {
                         AboutScreen(
+                            config = container.config,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<HelpRoute> {
+                        HelpScreen(
+                            config = container.config,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<FeedbackRoute> {
+                        FeedbackScreen(
                             container = container,
                             onBack = { navController.popBackStack() },
                         )
                     }
+
+                    composable<NetworkDemoRoute> {
+                        NetworkDemoScreen(
+                            repository = container.demo,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<PagingDemoRoute> {
+                        PagingDemoScreen(
+                            repository = container.demo,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<DatabaseDemoRoute> {
+                        DatabaseDemoScreen(
+                            dao = container.notes,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<StorageDemoRoute> {
+                        StorageDemoScreen(
+                            store = container.local,
+                            cache = container.cache,
+                            session = container.session,
+                            onOpenLogin = { navController.navigate(LoginDemoRoute) },
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<NavArgsDemoRoute> { entry ->
+                        val route = entry.toRoute<NavArgsDemoRoute>()
+                        NavArgsDemoScreen(
+                            source = route.source,
+                            step = route.step,
+                            onBack = { navController.popBackStack() },
+                            onNext = { nextStep ->
+                                navController.navigate(
+                                    NavArgsDemoRoute(source = route.source, step = nextStep),
+                                )
+                            },
+                        )
+                    }
+
+                    composable<NavResultDemoRoute> {
+                        NavResultDemoScreen(
+                            onBack = { navController.popBackStack() },
+                            onPick = { value ->
+                                lastResult = value
+                                navController.popBackStack()
+                            },
+                        )
+                    }
+
+                    composable<LoginDemoRoute> {
+                        LoginDemoScreen(
+                            session = container.session,
+                            loggedIn = loggedIn,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<MemberDemoRoute> {
+                        if (loggedIn) {
+                            MemberDemoScreen(
+                                session = container.session,
+                                onBack = { navController.popBackStack() },
+                            )
+                        } else {
+                            // 真正的路由拦截点：未登录直接改道登录页，不进业务页面。
+                            LaunchedEffect(Unit) {
+                                navController.navigate(LoginDemoRoute) {
+                                    popUpTo<MemberDemoRoute> { inclusive = true }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun CraneBottomBar(currentRoute: String, onSelect: (TopLevelDestination) -> Unit) {
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-    ) {
-        topLevelDestinations.forEach { destination ->
-            NavigationBarItem(
-                selected = currentRoute == destination.route,
-                onClick = { onSelect(destination) },
-                icon = { Icon(destination.icon, contentDescription = null) },
-                label = { Text(stringResource(destination.labelRes)) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
-        }
-    }
-}
-
-private fun NavHostController.switchTab(destination: TopLevelDestination) {
-    navigate(destination.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
     }
 }

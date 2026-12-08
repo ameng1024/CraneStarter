@@ -5,7 +5,7 @@ import { CraneCard, InfoRow } from '../components/Common';
 export struct AboutPage {
   build() {
     Scroll() {
-      Column({ space: 14 }) {
+      Column({ space: 28 }) {
         Column({ space: 10 }) {
           Image($r('app.media.brand_mark'))
             .width(76)

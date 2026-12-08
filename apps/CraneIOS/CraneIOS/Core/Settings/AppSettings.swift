@@ -14,9 +14,9 @@ nonisolated enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: String(localized: "跟随系统")
-        case .light: String(localized: "浅色")
-        case .dark: String(localized: "深色")
+        case .system: L("跟随系统")
+        case .light: L("浅色")
+        case .dark: L("深色")
         }
     }
 
@@ -38,9 +38,9 @@ nonisolated enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: String(localized: "跟随系统")
-        case .simplifiedChinese: String(localized: "简体中文")
-        case .english: String(localized: "English")
+        case .system: L("跟随系统")
+        case .simplifiedChinese: L("简体中文")
+        case .english: L("English")
         }
     }
 

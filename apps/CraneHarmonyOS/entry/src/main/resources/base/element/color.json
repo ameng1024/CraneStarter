@@ -22,7 +22,7 @@
     },
     {
       "name": "text_tertiary",
-      "value": "#9A9488"
+      "value": "#75705F"
     },
     {
       "name": "accent",
@@ -50,7 +50,7 @@
     },
     {
       "name": "divider",
-      "value": "#E2DACB"
+      "value": "#DDD2C0"
     },
     {
       "name": "start_window_background",

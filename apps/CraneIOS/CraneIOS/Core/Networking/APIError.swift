@@ -18,19 +18,19 @@ nonisolated enum APIError: Error, LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .invalidURL:
-            String(localized: "接口地址无效")
+            L("接口地址无效")
         case .transport(let message):
-            message.isEmpty ? String(localized: "网络连接失败") : message
+            message.isEmpty ? L("网络连接失败") : message
         case .http(let status, let message):
             message ?? "HTTP \(status)"
         case .business(_, let message):
-            message.isEmpty ? String(localized: "请求失败") : message
+            message.isEmpty ? L("请求失败") : message
         case .decoding:
-            String(localized: "数据解析失败")
+            L("数据解析失败")
         case .unauthorized:
-            String(localized: "登录状态已失效")
+            L("登录状态已失效")
         case .cancelled:
-            String(localized: "请求已取消")
+            L("请求已取消")
         }
     }
 

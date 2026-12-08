@@ -49,13 +49,52 @@ class ApiClient(
         deserializer: KSerializer<T>,
     ): T = request("POST", path, body, emptyMap(), deserializer)
 
+    /** 只关心成功与否的 POST：服务端返回 `data` 为空或不关心返回体时用这个。 */
+    suspend fun postAck(path: String, body: String) {
+        val text = fetch("POST", path, body, emptyMap())
+        try {
+            val envelope = json.parseToJsonElement(text).jsonObject
+            val code = envelope["code"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
+            if (code != 0) {
+                throw ApiError.Business(code, envelope["message"]?.jsonPrimitive?.contentOrNull.orEmpty())
+            }
+        } catch (error: ApiError) {
+            throw error
+        } catch (error: SerializationException) {
+            AppLog.w("Decode failed: ${error.message}")
+            throw ApiError.Decoding(error.message ?: "Decode error")
+        }
+    }
+
     private suspend fun <T> request(
         method: String,
         path: String,
         body: String?,
         query: Map<String, String>,
         deserializer: KSerializer<T>,
-    ): T = withContext(Dispatchers.IO) {
+    ): T {
+        val text = fetch(method, path, body, query)
+        return try {
+            val envelope = json.decodeFromString(ApiEnvelope.serializer(deserializer), text)
+            if (envelope.code != 0) {
+                throw ApiError.Business(envelope.code, envelope.message)
+            }
+            envelope.data ?: throw ApiError.Decoding("Response is missing data")
+        } catch (error: ApiError) {
+            throw error
+        } catch (error: SerializationException) {
+            AppLog.w("Decode failed: ${error.message}")
+            throw ApiError.Decoding(error.message ?: "Decode error")
+        }
+    }
+
+    /** 发请求、校验状态码，返回原始响应文本；业务解码交给调用方。 */
+    private suspend fun fetch(
+        method: String,
+        path: String,
+        body: String?,
+        query: Map<String, String>,
+    ): String = withContext(Dispatchers.IO) {
         val url = base.newBuilder()
             .addPathSegments(path.trim('/'))
             .apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }
@@ -87,21 +126,13 @@ class ApiClient(
                 if (!response.isSuccessful) {
                     throw ApiError.Http(response.code, parseMessage(text) ?: "HTTP ${response.code}")
                 }
-
-                val envelope = json.decodeFromString(ApiEnvelope.serializer(deserializer), text)
-                if (envelope.code != 0) {
-                    throw ApiError.Business(envelope.code, envelope.message)
-                }
-                envelope.data ?: throw ApiError.Decoding("Response is missing data")
+                text
             }
         } catch (error: ApiError) {
             throw error
         } catch (error: IOException) {
             AppLog.w("Transport failed: ${error.message}")
             throw ApiError.Transport(error.message ?: "Network error")
-        } catch (error: SerializationException) {
-            AppLog.w("Decode failed: ${error.message}")
-            throw ApiError.Decoding(error.message ?: "Decode error")
         }
     }
 

@@ -19,9 +19,9 @@ nonisolated enum AppColor {
 
     static let textPrimary = dynamic(light: 0x1B1D20, dark: 0xF2EEE4)
     static let textSecondary = dynamic(light: 0x6C675D, dark: 0xA7A29A)
-    static let textTertiary = dynamic(light: 0x9A9488, dark: 0x74706A)
+    static let textTertiary = dynamic(light: 0x75705F, dark: 0x8C877F)
 
-    static let separator = dynamic(light: 0xE2DACB, dark: 0x32353A)
+    static let separator = dynamic(light: 0xDDD2C0, dark: 0x3A3D43)
     static let success = dynamic(light: 0x3F7A5E, dark: 0x7BC3A0)
     static let warning = dynamic(light: 0xB17523, dark: 0xE0B167)
     static let danger = dynamic(light: 0xA93A3A, dark: 0xEE8B8B)

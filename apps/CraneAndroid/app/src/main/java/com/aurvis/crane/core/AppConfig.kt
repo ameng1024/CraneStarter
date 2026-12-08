@@ -25,4 +25,7 @@ object AppConfig {
     val applicationId: String = BuildConfig.APPLICATION_ID
 
     val versionDescription: String = "$versionName ($versionCode)"
+
+    /** 帮助页与反馈页展示的联系邮箱，换成产品自己的邮箱即可。 */
+    val supportEmail: String = "support@example.com"
 }

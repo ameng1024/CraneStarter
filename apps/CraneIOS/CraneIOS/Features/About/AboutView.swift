@@ -27,6 +27,20 @@ struct AboutView: View {
                 CraneCard {
                     VStack(spacing: 12) {
                         InfoRow(title: "版本", value: container.config.versionDescription)
+                        Divider().overlay(AppColor.separator)
+                        InfoRow(
+                            title: "Bundle ID",
+                            value: container.config.bundleIdentifier,
+                            isMonospaced: true
+                        )
+                        Divider().overlay(AppColor.separator)
+                        InfoRow(
+                            title: "API 地址",
+                            value: container.config.apiHostDescription,
+                            isMonospaced: true
+                        )
+                        Divider().overlay(AppColor.separator)
+                        InfoRow(title: "环境", value: container.config.environment.title)
                     }
                 }
                 .padding(.top, 8)

@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// 「我的」：个人信息 + 设置 / 帮助 / 反馈 / 关于。
+/// 「我的」：可直接上线的个人信息页。
+/// 未登录点卡片直接去登录，登录后同位置展示昵称与状态；服务入口只放真实可用的页面。
 struct ProfileView: View {
     @Environment(AppContainer.self) private var container
 
@@ -16,13 +17,17 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    profileCard
+                VStack(alignment: .leading, spacing: AppMetrics.sectionSpacing) {
+                    accountCard
                     servicesCard
+
+                    if isSignedIn {
+                        signOutCard
+                    }
+
                     versionFooter
                 }
                 .padding(.horizontal, AppMetrics.screenPadding)
-                .padding(.top, 8)
                 .padding(.bottom, 110)
             }
             .scrollIndicators(.hidden)
@@ -32,57 +37,67 @@ struct ProfileView: View {
         }
     }
 
-    private var profileCard: some View {
-        NavigationLink {
-            ProfileDetailView()
-        } label: {
-            CraneCard(padding: 0) {
-                VStack(spacing: 0) {
-                    HStack(spacing: 15) {
-                        BrandMarkAvatar(size: 64, cornerRadius: 18, showsShadow: true)
+    @ViewBuilder
+    private var accountCard: some View {
+        if isSignedIn {
+            cardBody
+        } else {
+            NavigationLink {
+                LoginView()
+                    .toolbar(.hidden, for: .tabBar)
+            } label: {
+                cardBody
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("登录或注册")
+        }
+    }
 
-                        VStack(alignment: .leading, spacing: 5) {
-                            HStack(spacing: 8) {
-                                Text(isSignedIn ? "CraneStarter 用户" : "未登录")
-                                    .font(AppFont.headline(size: 19))
-                                    .foregroundStyle(AppColor.textPrimary)
+    private var cardBody: some View {
+        CraneCard(padding: 0) {
+            HStack(spacing: 15) {
+                BrandMarkAvatar(size: 64, cornerRadius: 18, showsShadow: true)
 
-                                StatusPill(
-                                    title: LocalizedStringKey(isSignedIn ? "已登录" : "访客"),
-                                    tint: isSignedIn ? AppColor.success : AppColor.warning
-                                )
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        Group {
+                            if isSignedIn {
+                                Text("CraneStarter 用户")
+                            } else {
+                                Text("登录 / 注册")
                             }
-
-                            Text(isSignedIn ? "查看账号资料" : "点击查看个人信息")
-                                .font(AppFont.callout())
-                                .foregroundStyle(AppColor.textSecondary)
                         }
+                        .font(AppFont.headline(size: 19))
+                        .foregroundStyle(AppColor.textPrimary)
+                        .lineLimit(1)
 
-                        Spacer(minLength: 8)
-
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(AppColor.textTertiary)
+                        if isSignedIn {
+                            StatusPill(title: "已登录", tint: AppColor.success)
+                        }
                     }
-                    .padding(AppMetrics.cardPadding)
 
-                    Divider()
-                        .overlay(AppColor.separator)
-
-                    HStack(spacing: 0) {
-                        profileMetric(title: "账号", value: isSignedIn ? "已登录" : "—")
-                        Divider()
-                            .frame(height: 30)
-                            .overlay(AppColor.separator)
-                        profileMetric(title: "手机号", value: "未绑定")
+                    Group {
+                        if isSignedIn {
+                            Text("个人账号")
+                        } else {
+                            Text("登录后可同步个人数据")
+                        }
                     }
-                    .padding(.horizontal, AppMetrics.cardPadding)
-                    .padding(.vertical, 14)
+                    .font(AppFont.callout())
+                    .foregroundStyle(AppColor.textSecondary)
+                }
+
+                Spacer(minLength: 8)
+
+                if !isSignedIn {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(AppColor.textTertiary)
                 }
             }
+            .padding(AppMetrics.cardPadding)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("个人信息")
     }
 
     private var servicesCard: some View {
@@ -90,6 +105,7 @@ struct ProfileView: View {
             VStack(spacing: 0) {
                 NavigationLink {
                     SettingsView()
+                        .toolbar(.hidden, for: .tabBar)
                 } label: {
                     MineEntryRow(icon: "gearshape.fill", title: "设置", tint: AppColor.accent)
                 }
@@ -98,11 +114,8 @@ struct ProfileView: View {
                 entryDivider
 
                 NavigationLink {
-                    MinePlaceholderView(
-                        title: "帮助中心",
-                        message: "帮助内容正在整理中，后续会在这里提供常见问题与使用说明。",
-                        systemImage: "questionmark.circle"
-                    )
+                    HelpView()
+                        .toolbar(.hidden, for: .tabBar)
                 } label: {
                     MineEntryRow(icon: "questionmark.circle.fill", title: "帮助中心", tint: AppColor.warning)
                 }
@@ -111,11 +124,8 @@ struct ProfileView: View {
                 entryDivider
 
                 NavigationLink {
-                    MinePlaceholderView(
-                        title: "意见反馈",
-                        message: "反馈入口正在接入中，后续可直接提交问题与建议。",
-                        systemImage: "envelope"
-                    )
+                    FeedbackView()
+                        .toolbar(.hidden, for: .tabBar)
                 } label: {
                     MineEntryRow(icon: "envelope.fill", title: "意见反馈", tint: AppColor.success)
                 }
@@ -125,12 +135,48 @@ struct ProfileView: View {
 
                 NavigationLink {
                     AboutView()
+                        .toolbar(.hidden, for: .tabBar)
                 } label: {
                     MineEntryRow(icon: "info.circle.fill", title: "关于我们", tint: AppColor.secondary)
                 }
                 .buttonStyle(.plain)
             }
             .padding(.vertical, 5)
+        }
+    }
+
+    private var signOutCard: some View {
+        CraneCard(padding: 0) {
+            Button {
+                container.session.signOut()
+            } label: {
+                HStack(spacing: 13) {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [AppColor.warning.opacity(0.92), AppColor.warning.opacity(0.55)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 36, height: 36)
+                        .overlay {
+                            Image(systemName: "rectangle.portrait.and.arrow.right")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
+
+                    Text("退出登录")
+                        .font(AppFont.body(size: 16))
+                        .foregroundStyle(AppColor.textPrimary)
+
+                    Spacer(minLength: 8)
+                }
+                .padding(.horizontal, AppMetrics.cardPadding)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -141,32 +187,15 @@ struct ProfileView: View {
     }
 
     private var versionFooter: some View {
-        VStack(spacing: 5) {
-            Text("CraneStarter \(container.config.versionDescription)")
-            Text("© 2026 CraneStarter")
-        }
-        .font(AppFont.caption())
-        .foregroundStyle(AppColor.textTertiary)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
-    }
-
-    private func profileMetric(title: LocalizedStringKey, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(AppFont.caption())
-                .foregroundStyle(AppColor.textTertiary)
-            Text(value)
-                .font(AppFont.callout(size: 15))
-                .foregroundStyle(AppColor.textPrimary)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
+        Text("CraneStarter \(container.config.versionDescription)")
+            .font(AppFont.caption())
+            .foregroundStyle(AppColor.textTertiary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
     }
 }
 
-private struct MineEntryRow: View {
+struct MineEntryRow: View {
     let icon: String
     let title: LocalizedStringKey
     let tint: Color
