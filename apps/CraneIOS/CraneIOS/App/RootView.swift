@@ -32,6 +32,7 @@ struct RootView: View {
             }
         }
         .tint(AppColor.accent)
+        .injectingWindowWidth()
     }
 }
 

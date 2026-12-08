@@ -16,6 +16,7 @@ enum CapabilityRoute: Hashable {
     case navResult
     case login
     case member
+    case screenAdapt
 }
 
 /// 能力页：一个页面、一套导航，分核心、导航、拓展三章。
@@ -184,6 +185,17 @@ struct CapabilitiesView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: L("拓展"))
 
+            // 拓展章第一行是屏幕适配示例，下面是和「我的 → 设置」共用的三张卡。
+            DemoRowsCard {
+                DemoRowLink(
+                    route: .screenAdapt,
+                    icon: "rectangle.split.3x1",
+                    title: L("屏幕适配"),
+                    subtitle: L("按窗口宽度切换四档断点"),
+                    tint: AppColor.secondary
+                )
+            }
+
             // 主题、语言、清缓存三张卡和「我的 → 设置」共用一份实现。
             SettingsCards(
                 settings: container.settings,
@@ -220,6 +232,8 @@ struct CapabilitiesView: View {
             LoginView()
         case .member:
             MemberView()
+        case .screenAdapt:
+            ScreenAdaptDemoView()
         }
     }
 

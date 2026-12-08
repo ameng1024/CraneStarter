@@ -115,6 +115,7 @@ fun PlaygroundScreen(
         )
 
         ExtensionSection(
+            onOpen = onOpen,
             settings = settings,
             cacheSize = cacheSize,
             onAppearanceChange = { appearance ->
@@ -272,6 +273,7 @@ private fun NavigationSection(
 
 @Composable
 private fun ExtensionSection(
+    onOpen: (DemoDestination) -> Unit,
     settings: AppSettings,
     cacheSize: Long,
     onAppearanceChange: (AppAppearance) -> Unit,
@@ -280,6 +282,19 @@ private fun ExtensionSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(stringResource(R.string.section_extension))
+
+        // 拓展章第一行是屏幕适配示例，下面是和「我的 → 设置」共用的三张卡。
+        DemoRowsCard(
+            rows = listOf(
+                DemoRowSpec(
+                    icon = Icons.Filled.List,
+                    title = R.string.demo_screen_adapt_title,
+                    subtitleRes = R.string.demo_screen_adapt_subtitle,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    onClick = { onOpen(DemoDestination.ScreenAdapt) },
+                ),
+            ),
+        )
 
         // 主题、语言、清缓存三张卡和「我的 → 设置」共用一份实现。
         SettingsCards(

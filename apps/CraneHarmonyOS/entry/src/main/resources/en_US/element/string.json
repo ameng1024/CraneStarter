@@ -867,6 +867,70 @@
     {
       "name": "action_delete",
       "value": "Delete"
+    },
+    {
+      "name": "demo_screen_adapt_title",
+      "value": "Screen adaptation"
+    },
+    {
+      "name": "demo_screen_adapt_subtitle",
+      "value": "Four breakpoints by window width"
+    },
+    {
+      "name": "demo_screen_adapt_current",
+      "value": "Breakpoint"
+    },
+    {
+      "name": "demo_screen_adapt_window_width",
+      "value": "Window width"
+    },
+    {
+      "name": "demo_screen_adapt_vp",
+      "value": "%d vp"
+    },
+    {
+      "name": "demo_screen_adapt_rule",
+      "value": "Rules"
+    },
+    {
+      "name": "demo_screen_adapt_note",
+      "value": "Breakpoints follow the current window width; split screen, rotation and foldables switch at runtime."
+    },
+    {
+      "name": "demo_screen_adapt_grid_section",
+      "value": "Grid columns"
+    },
+    {
+      "name": "demo_screen_adapt_grid_hint",
+      "value": "8 tiles, %d per row"
+    },
+    {
+      "name": "demo_screen_adapt_list_section",
+      "value": "List columns"
+    },
+    {
+      "name": "demo_screen_adapt_list_hint",
+      "value": "4 rows, %d per row"
+    },
+    {
+      "name": "demo_screen_adapt_text_section",
+      "value": "Text and size"
+    },
+    {
+      "name": "demo_screen_adapt_text_hint",
+      "value": "Font size and tile size both follow the breakpoint"
+    },
+    {
+      "name": "demo_screen_adapt_sample_text",
+      "value": "A headline that grows with the window"
+    },
+    {
+      "name": "demo_screen_adapt_size_hint",
+      "value": "Tile %d vp"
+    },
+    {
+      "name": "demo_screen_adapt_item",
+      "value": "Item %d"
     }
   ]
 }

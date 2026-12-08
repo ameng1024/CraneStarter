@@ -48,6 +48,7 @@ import com.aurvis.crane.core.navigation.LoginDemoRoute
 import com.aurvis.crane.core.navigation.MemberDemoRoute
 import com.aurvis.crane.core.navigation.NavArgsDemoRoute
 import com.aurvis.crane.core.navigation.NavResultDemoRoute
+import com.aurvis.crane.core.navigation.ScreenAdaptDemoRoute
 import com.aurvis.crane.core.navigation.NetworkDemoRoute
 import com.aurvis.crane.core.navigation.PagingDemoRoute
 import com.aurvis.crane.core.navigation.PlaygroundRoute
@@ -60,6 +61,7 @@ import com.aurvis.crane.feature.components.ComponentsScreen
 import com.aurvis.crane.feature.demo.DatabaseDemoScreen
 import com.aurvis.crane.feature.demo.LoginDemoScreen
 import com.aurvis.crane.feature.demo.MemberDemoScreen
+import com.aurvis.crane.feature.demo.ScreenAdaptDemoScreen
 import com.aurvis.crane.feature.demo.NavArgsDemoScreen
 import com.aurvis.crane.feature.demo.NavResultDemoScreen
 import com.aurvis.crane.feature.demo.NetworkDemoScreen
@@ -184,6 +186,7 @@ fun CraneApp(container: AppContainer) {
                                     DemoDestination.LoginGate -> navController.navigate(
                                         if (loggedIn) MemberDemoRoute else LoginDemoRoute,
                                     )
+                                    DemoDestination.ScreenAdapt -> navController.navigate(ScreenAdaptDemoRoute)
                                 }
                             },
                         )
@@ -298,6 +301,12 @@ fun CraneApp(container: AppContainer) {
                         LoginDemoScreen(
                             session = container.session,
                             loggedIn = loggedIn,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<ScreenAdaptDemoRoute> {
+                        ScreenAdaptDemoScreen(
                             onBack = { navController.popBackStack() },
                         )
                     }

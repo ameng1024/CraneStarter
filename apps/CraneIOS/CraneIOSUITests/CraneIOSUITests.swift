@@ -265,6 +265,43 @@ final class CraneIOSUITests: XCTestCase {
         attachScreenshot(of: app, name: name, settling: 0)
     }
 
+
+    /// 屏幕适配：拓展段入口、断点展示，以及横屏后断点与列数跟着变。
+    @MainActor
+    func testScreenAdaptationDemo() throws {
+        let app = XCUIApplication()
+        // 界面语言固定在中文，断言里的中文标题才稳定；不影响 App 内的语言开关。
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "首屏没有出现")
+
+        // 拓展章在能力页最下面，滚到能点为止再点。入口的 label 是标题＋副标题拼起来的，只能用包含匹配。
+        let adaptLabel = NSPredicate(format: "label CONTAINS '适配' OR label CONTAINS[c] 'adaptation'")
+        let row = app.buttons.matching(adaptLabel).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "能力页找不到屏幕适配入口")
+
+        for _ in 0..<8 where !row.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(row.isHittable, "屏幕适配入口滚不到可点位置")
+        row.tap()
+
+        let widthRow = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '窗口' OR label CONTAINS[c] 'width'")).firstMatch
+        XCTAssertTrue(widthRow.waitForExistence(timeout: 10), "没有进入屏幕适配页")
+        postScreenshot(of: app, name: "42-adapt-portrait")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(3)
+        // 横屏窗口变宽，断点应当从 SM 跨到 MD，网格从 2 列变 3 列。
+        let gridLine = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '3 per row' OR label CONTAINS '3 列'")).firstMatch
+        XCTAssertTrue(gridLine.waitForExistence(timeout: 10), "横屏后网格列数没有跟着断点变化")
+        postScreenshot(of: app, name: "43-adapt-landscape")
+
+        XCUIDevice.shared.orientation = .portrait
+        sleep(1)
+    }
+
     private func postScreenshot(of app: XCUIApplication, name: String) {
         attachScreenshot(of: app, name: name, settling: 1.2)
     }

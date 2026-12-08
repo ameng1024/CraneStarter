@@ -867,6 +867,70 @@
     {
       "name": "action_delete",
       "value": "删除"
+    },
+    {
+      "name": "demo_screen_adapt_title",
+      "value": "屏幕适配"
+    },
+    {
+      "name": "demo_screen_adapt_subtitle",
+      "value": "按窗口宽度切换四档断点"
+    },
+    {
+      "name": "demo_screen_adapt_current",
+      "value": "当前断点"
+    },
+    {
+      "name": "demo_screen_adapt_window_width",
+      "value": "窗口宽度"
+    },
+    {
+      "name": "demo_screen_adapt_vp",
+      "value": "%d vp"
+    },
+    {
+      "name": "demo_screen_adapt_rule",
+      "value": "断点规则"
+    },
+    {
+      "name": "demo_screen_adapt_note",
+      "value": "断点只看当前窗口宽度：分屏拖动、横竖屏和折叠屏都会在运行期间换挡。"
+    },
+    {
+      "name": "demo_screen_adapt_grid_section",
+      "value": "网格列数"
+    },
+    {
+      "name": "demo_screen_adapt_grid_hint",
+      "value": "8 个格子按 %d 列排"
+    },
+    {
+      "name": "demo_screen_adapt_list_section",
+      "value": "列表列数"
+    },
+    {
+      "name": "demo_screen_adapt_list_hint",
+      "value": "4 行内容按 %d 列排"
+    },
+    {
+      "name": "demo_screen_adapt_text_section",
+      "value": "文本与尺寸"
+    },
+    {
+      "name": "demo_screen_adapt_text_hint",
+      "value": "字号与方块尺寸都跟着断点走"
+    },
+    {
+      "name": "demo_screen_adapt_sample_text",
+      "value": "一段随窗口放大的标题"
+    },
+    {
+      "name": "demo_screen_adapt_size_hint",
+      "value": "方块 %d vp"
+    },
+    {
+      "name": "demo_screen_adapt_item",
+      "value": "项目 %d"
     }
   ]
 }

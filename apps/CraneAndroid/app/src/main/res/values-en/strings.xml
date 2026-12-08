@@ -183,4 +183,23 @@
     <string name="demo_paging_fail_toggle">Simulate load failure</string>
     <string name="demo_storage_session">Session</string>
     <string name="demo_login_password_rule">At least 6 characters</string>
+
+    <!-- Screen adaptation -->
+    <string name="demo_screen_adapt_title">Screen adaptation</string>
+    <string name="demo_screen_adapt_subtitle">Four breakpoints by window width</string>
+    <string name="demo_screen_adapt_current">Breakpoint</string>
+    <string name="demo_screen_adapt_window_width">Window width</string>
+    <string name="demo_screen_adapt_dp">%1$d dp</string>
+    <string name="demo_screen_adapt_rule">Rules</string>
+    <string name="demo_screen_adapt_rule_value">XS &lt; %1$d · SM &lt; %2$d · MD &lt; %3$d · LG ≥ %3$d</string>
+    <string name="demo_screen_adapt_note">Breakpoints follow the current window width: split-screen, rotation and foldables switch at runtime.</string>
+    <string name="demo_screen_adapt_grid_section">Grid columns</string>
+    <string name="demo_screen_adapt_grid_hint">8 tiles, %1$d per row</string>
+    <string name="demo_screen_adapt_list_section">List columns</string>
+    <string name="demo_screen_adapt_list_hint">4 rows, %1$d per row</string>
+    <string name="demo_screen_adapt_text_section">Text and size</string>
+    <string name="demo_screen_adapt_text_hint">Font size and tile size both follow the breakpoint</string>
+    <string name="demo_screen_adapt_sample_text">A headline that grows with the window</string>
+    <string name="demo_screen_adapt_size_hint">Tile %1$d dp</string>
+    <string name="demo_screen_adapt_item">Item %1$d</string>
 </resources>

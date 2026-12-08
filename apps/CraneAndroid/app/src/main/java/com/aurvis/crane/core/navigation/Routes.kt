@@ -58,3 +58,6 @@ data object LoginDemoRoute
 
 @Serializable
 data object MemberDemoRoute
+
+@Serializable
+data object ScreenAdaptDemoRoute

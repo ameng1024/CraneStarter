@@ -9,4 +9,5 @@ enum class DemoDestination {
     NavArgs,
     NavResult,
     LoginGate,
+    ScreenAdapt,
 }

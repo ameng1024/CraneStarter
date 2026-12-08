@@ -183,4 +183,23 @@
     <string name="demo_paging_fail_toggle">模拟加载失败</string>
     <string name="demo_storage_session">登录态</string>
     <string name="demo_login_password_rule">至少 6 位</string>
+
+    <!-- 屏幕适配 -->
+    <string name="demo_screen_adapt_title">屏幕适配</string>
+    <string name="demo_screen_adapt_subtitle">按窗口宽度切换四档断点</string>
+    <string name="demo_screen_adapt_current">当前断点</string>
+    <string name="demo_screen_adapt_window_width">窗口宽度</string>
+    <string name="demo_screen_adapt_dp">%1$d dp</string>
+    <string name="demo_screen_adapt_rule">断点规则</string>
+    <string name="demo_screen_adapt_rule_value">XS &lt; %1$d · SM &lt; %2$d · MD &lt; %3$d · LG ≥ %3$d</string>
+    <string name="demo_screen_adapt_note">断点只看当前窗口宽度：分屏拖动、横竖屏和折叠屏都会在运行期间换挡。</string>
+    <string name="demo_screen_adapt_grid_section">网格列数</string>
+    <string name="demo_screen_adapt_grid_hint">8 个格子按 %1$d 列排</string>
+    <string name="demo_screen_adapt_list_section">列表列数</string>
+    <string name="demo_screen_adapt_list_hint">4 行内容按 %1$d 列排</string>
+    <string name="demo_screen_adapt_text_section">文本与尺寸</string>
+    <string name="demo_screen_adapt_text_hint">字号与方块尺寸都跟着断点走</string>
+    <string name="demo_screen_adapt_sample_text">一段随窗口放大的标题</string>
+    <string name="demo_screen_adapt_size_hint">方块 %1$d dp</string>
+    <string name="demo_screen_adapt_item">项目 %1$d</string>
 </resources>

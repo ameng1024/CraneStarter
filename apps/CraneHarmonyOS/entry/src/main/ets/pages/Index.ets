@@ -13,6 +13,8 @@ import { PagingDemoPage } from './demo/PagingDemoPage';
 import { StorageDemoPage } from './demo/StorageDemoPage';
 import { NavArgsDemoPage } from './demo/NavArgsDemoPage';
 import { NavResultDemoPage } from './demo/NavResultDemoPage';
+import { ScreenAdaptDemoPage } from './demo/ScreenAdaptDemoPage';
+import { window } from '@kit.ArkUI';
 
 /** 带参跳转的参数包：ArkTS 的类型化对象，不用拼字符串。 */
 export class NavArgsParam {
@@ -33,7 +35,20 @@ export class NavArgsParam {
 struct Index {
   @Local currentIndex: number = 0;
   @Local lastResult: string = '';
+  /** 当前窗口宽度（vp）：屏幕适配的唯一输入，窗口变化时由 windowSizeChange 刷新。 */
+  @Local windowWidthVp: number = 360;
   private pathStack: NavPathStack = new NavPathStack();
+
+  aboutToAppear(): void {
+    window.getLastWindow(getContext(this)).then((win: window.Window) => {
+      this.windowWidthVp = this.getUIContext().px2vp(win.getWindowProperties().windowRect.width);
+      win.on('windowSizeChange', (size: window.Size) => {
+        this.windowWidthVp = this.getUIContext().px2vp(size.width);
+      });
+    }).catch(() => {
+      // 拿不到窗口信息时保持默认宽度，断点按 SM 处理，页面仍然可用。
+    });
+  }
 
   @Builder
   tabItem(title: ResourceStr, icon: Resource, index: number) {
@@ -103,6 +118,12 @@ struct Index {
         MemberPage({ pathStack: this.pathStack })
       }
       .title($r('app.string.demo_member_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'screenAdapt') {
+      NavDestination() {
+        ScreenAdaptDemoPage({ widthVp: this.windowWidthVp })
+      }
+      .title($r('app.string.demo_screen_adapt_title'))
       .backgroundColor($r('app.color.background'))
     } else if (name === 'settings') {
       NavDestination() {

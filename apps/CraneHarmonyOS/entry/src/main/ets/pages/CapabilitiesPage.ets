@@ -192,6 +192,20 @@ export struct CapabilitiesPage {
     Column({ space: 10 }) {
       SectionHeader({ title: $r('app.string.section_extension') })
 
+      // 拓展章第一行是屏幕适配示例，下面是和「我的 → 设置」共用的三张卡。
+      CraneCard() {
+        DemoRow({
+          icon: $r('sys.symbol.square_grid_2x2'),
+          title: $r('app.string.demo_screen_adapt_title'),
+          subtitle: $r('app.string.demo_screen_adapt_subtitle'),
+          tint: $r('app.color.secondary'),
+          tintBackground: $r('app.color.secondary_soft'),
+          onTap: () => {
+            this.openPathByName('screenAdapt');
+          }
+        })
+      }
+
       SettingsCards({
         settings: this.container.settings,
         cacheSize: this.cacheSize,

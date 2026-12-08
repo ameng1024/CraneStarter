@@ -1,6 +1,39 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "%lld pt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld pt"
+          }
+        }
+      }
+    },
+    "4 行内容按 %lld 列排": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 rows, %lld per row"
+          }
+        }
+      }
+    },
+    "8 个格子按 %lld 列排": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 tiles, %lld per row"
+          }
+        }
+      }
+    },
     "API 地址": {
       "localizations": {
         "en": {
@@ -99,6 +132,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Token"
+          }
+        }
+      }
+    },
+    "XS < %lld · SM < %lld · MD < %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XS < %lld · SM < %lld · MD < %lld"
+          }
+        }
+      }
+    },
+    "一段随窗口放大的标题": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A headline that grows with the window"
           }
         }
       }
@@ -333,6 +388,17 @@
         }
       }
     },
+    "列表列数": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List columns"
+          }
+        }
+      }
+    },
     "删除": {
       "localizations": {
         "en": {
@@ -534,6 +600,17 @@
         }
       }
     },
+    "字号与方块尺寸都跟着断点走": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font size and tile size both follow the breakpoint"
+          }
+        }
+      }
+    },
     "存储位置": {
       "localizations": {
         "en": {
@@ -580,6 +657,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deep stacks need no navigation changes, just pop back."
+          }
+        }
+      }
+    },
+    "屏幕适配": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen adaptation"
           }
         }
       }
@@ -724,6 +812,17 @@
         }
       }
     },
+    "当前断点": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breakpoint"
+          }
+        }
+      }
+    },
     "当前状态": {
       "localizations": {
         "en": {
@@ -810,6 +909,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extension"
+          }
+        }
+      }
+    },
+    "按窗口宽度切换四档断点": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four breakpoints by window width"
           }
         }
       }
@@ -954,12 +1064,56 @@
         }
       }
     },
+    "文本与尺寸": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text and size"
+          }
+        }
+      }
+    },
+    "断点只看当前窗口宽度：分屏拖动、横竖屏和折叠屏都会在运行期间换挡。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breakpoints follow the current window width; split screen, rotation and foldables switch at runtime."
+          }
+        }
+      }
+    },
+    "断点规则": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules"
+          }
+        }
+      }
+    },
     "新增": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Add"
+          }
+        }
+      }
+    },
+    "方块 %lld pt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tile %lld pt"
           }
         }
       }
@@ -1335,6 +1489,17 @@
         }
       }
     },
+    "窗口宽度": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window width"
+          }
+        }
+      }
+    },
     "第 %lld 条": {
       "localizations": {
         "en": {
@@ -1441,6 +1606,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cache cleared"
+          }
+        }
+      }
+    },
+    "网格列数": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grid columns"
           }
         }
       }
@@ -1831,6 +2007,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Description"
+          }
+        }
+      }
+    },
+    "项目 %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item %lld"
           }
         }
       }
