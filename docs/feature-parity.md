@@ -106,7 +106,7 @@
 | 5.8 | 版本 footer | ✅ | ✅ | ✅ |
 | 5.9 | 登录字段样式 | ⚠️ OutlinedTextField 浮动标签 | ⚠️ 无边框 + placeholder | ⚠️ 填充底 + label + placeholder |
 | 5.10 | 登录按钮可用条件 | ✅ 账号非空 且 密码 ≥ 6 | ✅ 同 | ✅ 同 |
-| 5.11 | 密码输入安全 | ✅ 掩码 + 密码键盘 + 少于 6 位报错 | ✅ SecureField 圆点 | ✅ 掩码 + 眼睛图标 |
+| 5.11 | 密码输入安全 | ✅ 掩码 + 密码键盘 + 少于 6 位报错 | ✅ SecureField 圆点，无密码规则提示 | ✅ `InputType.Password` 掩码，无可见性切换、无规则提示 |
 | 5.12 | Token 形态 | `demo-token`（固定） | `demo-{UUID}` | `demo-{timestamp}` |
 | 5.13 | 登录态存储 | DataStore | Keychain | Preferences |
 | 5.14 | 协议文案 | ✅ | ✅ | ✅ |
@@ -219,7 +219,7 @@
 
 ### P3 · 工程侧
 
-20. Harmony 无任何自动化测试；iOS 有 UI 测试；Android 只有模板测试。
+20. Harmony 无任何自动化测试；iOS 有单测 + UI 测试；Android 有 14 条单元测试（信封 / 环境 / 分页器 / 示例数据源），缺 UI 测试。
 21. 包名不统一（iOS 多一级 `.CraneIOS`）。
 22. 三端改动已本地提交（`7d3f0ce`，未 push）；Harmony 仍是 `signingConfigs: []` 的 unsigned HAP，装不了真机。
 
@@ -250,4 +250,4 @@
 | HarmonyOS | `assembleHap` 通过 | Mate 90 Pro 模拟器（127.0.0.1:5557） | 逐页截图：能力页出现「本地数据库」、DB 页插入 `hello crane` 后列表与「共 1 条记录」正常、分页失败滚到底出现「加载失败 + 重试」、我的页品牌头像 + 主色设置图标 + `CraneStarter 1.0 (1)` |
 | Android | `assembleDebug` 通过 | AVD（Pixel 6 Pro / Small Phone） | 能力页：业务 Tab 已换购物车图标、底栏顶部有分隔线、版本 `1.0 (1)`；网络页：新增「Simulate empty」开关，打开后点 Succeed 正确显示空态（64 圆底图标 + No content）。AVD 在连续截图时 QEMU 线程 hang 崩了两次，分页失败开关 / 密码掩码 / 存储登录态卡 / 数据库页未在模拟器上逐步点完，仅由编译通过 + 代码核对确认 |
 
-三端自动化测试现状：iOS 有单测 + UI 测试（本轮新增一条端到端用例）；Android 仅模板测试；HarmonyOS 工程无 `test` / `ohosTest` 源集，`hvigorw tasks` 里没有任何测试任务，要补必须新增 hypium 依赖与 ohosTest 脚手架（属于工程结构改动，未动）。
+三端自动化测试现状：iOS 有单测（含本地化取词用例）+ UI 测试；Android 有 14 条单元测试（`CoreBasicsTest` 3 条、`PaginatorTest` 5 条、`DemoRepositoryTest` 6 条，`testDebugUnitTest` 全绿），仍缺 UI 测试；HarmonyOS 工程无 `test` / `ohosTest` 源集，`hvigorw tasks` 里没有任何测试任务，要补必须新增 hypium 依赖与 ohosTest 脚手架（属于工程结构改动，未动）。
