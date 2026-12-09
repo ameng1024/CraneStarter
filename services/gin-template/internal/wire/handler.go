@@ -4,6 +4,7 @@ import (
 	"github.com/google/wire"
 
 	"github.com/d60-Lab/gin-template/internal/api/handler"
+	"github.com/d60-Lab/gin-template/internal/presence"
 	"github.com/d60-Lab/gin-template/internal/service"
 	"github.com/d60-Lab/gin-template/pkg/storage"
 )
@@ -23,6 +24,7 @@ func ProvideHandler(
 	appVersionService service.AppVersionService,
 	feedbackService service.FeedbackService,
 	uploader storage.Uploader,
+	presenceService *presence.Service,
 ) *handler.Handler {
-	return handler.NewHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader)
+	return handler.NewHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, presenceService)
 }

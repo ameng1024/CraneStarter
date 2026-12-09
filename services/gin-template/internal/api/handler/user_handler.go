@@ -11,6 +11,7 @@ import (
 
 	"github.com/d60-Lab/gin-template/internal/api/middleware"
 	"github.com/d60-Lab/gin-template/internal/dto"
+	"github.com/d60-Lab/gin-template/internal/presence"
 	"github.com/d60-Lab/gin-template/internal/service"
 	"github.com/d60-Lab/gin-template/pkg/ratelimit"
 	"github.com/d60-Lab/gin-template/pkg/response"
@@ -30,6 +31,7 @@ type Handler struct {
 	appVersionService service.AppVersionService
 	feedbackService   service.FeedbackService
 	storage           storage.Uploader
+	presence          *presence.Handler
 }
 
 // NewHandler 创建处理器实例
@@ -42,6 +44,7 @@ func NewHandler(
 	appVersionService service.AppVersionService,
 	feedbackService service.FeedbackService,
 	uploader storage.Uploader,
+	presenceService *presence.Service,
 ) *Handler {
 	return &Handler{
 		userService:       userService,
@@ -52,6 +55,7 @@ func NewHandler(
 		appVersionService: appVersionService,
 		feedbackService:   feedbackService,
 		storage:           uploader,
+		presence:          newPresenceHandler(presenceService),
 	}
 }
 

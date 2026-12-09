@@ -3,6 +3,7 @@ export default {
   'menu.welcome': 'Welcome',
   'menu.gen': 'UI Generator',
   'menu.feedback': 'Feedback',
+  'menu.presenceOnline': 'Online Users',
   'menu.more-blocks': 'More Blocks',
   'menu.home': 'Home',
   'menu.admin': 'Admin',

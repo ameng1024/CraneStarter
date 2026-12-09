@@ -102,6 +102,9 @@ func main() {
 		logger.Fatal("Failed to initialize app", zap.Error(err))
 	}
 
+	// 在线状态：后台清理 Redis 索引里已过期会话的残留（每 5 分钟）
+	app.Handler.StartPresenceCleanup(context.Background(), 5*time.Minute)
+
 	// 设置 Gin 模式
 	gin.SetMode(cfg.Server.Mode)
 

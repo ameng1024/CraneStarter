@@ -88,6 +88,14 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 			users.POST("/:id/logout-all", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.LogoutAllRequest{}), h.LogoutUser)
 		}
 
+		// 在线状态：客户端心跳 + 后台在线列表
+		// 用户侧只认自己的设备；后台侧需要系统账号
+		presenceUser := v1.Group("/presence", middleware.Auth(cfg, h.CheckSession))
+		presenceAdmin := v1.Group("/presence/admin", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
+		if p := h.Presence(); p != nil {
+			p.Register(presenceUser, presenceAdmin)
+		}
+
 		// 账户中心（管理端个人中心 / 个人设置）
 		account := v1.Group("/account", middleware.Auth(cfg, h.CheckSession))
 		{

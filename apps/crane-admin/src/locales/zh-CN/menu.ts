@@ -3,6 +3,7 @@ export default {
   'menu.welcome': '欢迎',
   'menu.gen': '生成界面',
   'menu.feedback': '意见反馈',
+  'menu.presenceOnline': '在线用户',
   'menu.more-blocks': '更多区块',
   'menu.home': '首页',
   'menu.admin': '管理页',

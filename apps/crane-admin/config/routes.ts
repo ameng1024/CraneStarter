@@ -63,6 +63,13 @@ export default [
     access: 'canAdmin',
   },
   {
+    path: '/presence/online',
+    name: 'presenceOnline',
+    icon: 'team',
+    component: './presence/OnlineUsers',
+    access: 'canAdmin',
+  },
+  {
     path: '/system',
     name: 'system',
     icon: 'setting',
