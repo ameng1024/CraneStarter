@@ -115,7 +115,6 @@ export default function ResetForm() {
             <span>注册邮箱</span>
             <input
               autoComplete="email"
-              autoFocus
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               type="email"

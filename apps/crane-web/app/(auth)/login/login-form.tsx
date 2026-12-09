@@ -67,7 +67,6 @@ export default function LoginForm() {
           <span>用户名 / 邮箱</span>
           <input
             autoComplete="username"
-            autoFocus
             onChange={(e) => setAccount(e.target.value)}
             placeholder="ameng 或 you@example.com"
             value={account}

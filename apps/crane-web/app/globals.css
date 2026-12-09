@@ -1956,7 +1956,7 @@ summary {
 /* ---------- auth / account ---------- */
 
 .auth-page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background:
@@ -2460,5 +2460,250 @@ summary {
 
   .account-rows dd {
     text-align: left;
+  }
+}
+
+/* ---------- 移动端：登录 / 注册 / 找回密码 ---------- */
+
+@media (max-width: 640px) {
+  .auth-page {
+    background:
+      radial-gradient(680px 360px at 20% -6%, rgba(196, 60, 44, 0.09), transparent 62%),
+      radial-gradient(520px 320px at 96% 2%, rgba(47, 106, 97, 0.1), transparent 60%),
+      var(--paper);
+  }
+
+  .auth-header-inner {
+    height: 60px;
+  }
+
+  .auth-header .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .auth-header .brand-name {
+    font-size: 17px;
+  }
+
+  .auth-header-link {
+    font-size: 12px;
+    padding: 7px 12px;
+  }
+
+  .auth-shell {
+    display: block;
+    padding: 24px 0 28px;
+  }
+
+  /* 移动端只保留表单，标题区让位给输入 */
+  .auth-aside {
+    display: none;
+  }
+
+  .auth-aside .eyebrow {
+    font-size: 10px;
+  }
+
+  .auth-aside h1 {
+    margin: 8px 0 0;
+    font-size: 26px;
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+  }
+
+  .auth-aside h1 br {
+    display: none;
+  }
+
+  .auth-aside-lead,
+  .auth-points {
+    display: none;
+  }
+
+  .auth-panel {
+    justify-content: stretch;
+  }
+
+  .auth-card {
+    width: 100%;
+    padding: 22px 18px 20px;
+    border-radius: 18px;
+    box-shadow: 0 18px 40px -30px rgba(21, 25, 23, 0.45);
+  }
+
+  .auth-card-head {
+    margin-bottom: 18px;
+  }
+
+  .auth-kicker {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+  }
+
+  .auth-card h2 {
+    margin-top: 6px;
+    font-size: 24px;
+  }
+
+  .auth-sub {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+
+  .auth-form {
+    gap: 14px;
+  }
+
+  /* iOS 上输入框字号小于 16px 会自动放大页面，这里统一 16px */
+  .auth-field input,
+  .auth-inline input {
+    height: 50px;
+    font-size: 16px;
+    border-radius: 12px;
+    padding: 0 14px;
+  }
+
+  .auth-inline {
+    gap: 8px;
+  }
+
+  .auth-inline input {
+    text-overflow: ellipsis;
+  }
+
+  .auth-inline-btn {
+    height: 50px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .auth-check {
+    padding: 2px 0;
+    font-size: 13px;
+    gap: 10px;
+  }
+
+  .auth-check input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .auth-submit {
+    height: 52px;
+    border-radius: 13px;
+    font-size: 16px;
+  }
+
+  .auth-row-between {
+    font-size: 13px;
+  }
+
+  .auth-link {
+    padding: 4px 0;
+  }
+
+  .auth-alert {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+
+  .auth-fineprint {
+    margin-top: 16px;
+    font-size: 12.5px;
+  }
+
+  .auth-footer {
+    padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .auth-footer-inner {
+    justify-content: center;
+    text-align: center;
+    font-size: 11.5px;
+    gap: 8px;
+  }
+
+  .auth-footer-links {
+    gap: 12px;
+  }
+
+  .account-main {
+    padding: 28px 0 40px;
+  }
+
+  .account-title {
+    margin: 6px 0 18px;
+    font-size: 26px;
+  }
+
+  .account-card {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+
+  .account-identity {
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .account-identity > div {
+    min-width: 0;
+  }
+
+  .account-identity h2,
+  .account-identity p {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .account-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    font-size: 19px;
+  }
+
+  .account-identity h2 {
+    font-size: 18px;
+  }
+
+  .account-badge {
+    margin-left: auto;
+    font-size: 11.5px;
+    padding: 4px 10px;
+    white-space: nowrap;
+    flex: none;
+  }
+
+  .account-rows > div {
+    padding: 12px 0;
+    font-size: 13px;
+  }
+
+  .account-actions {
+    margin-top: 18px;
+    gap: 8px;
+  }
+
+  .account-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    height: 44px;
+  }
+}
+
+/* 横屏小高度：把标题再收一收，保证输入区首屏可见 */
+@media (max-width: 960px) and (max-height: 520px) {
+  .auth-aside h1 {
+    font-size: 22px;
+    margin-top: 4px;
+  }
+
+  .auth-shell {
+    padding-top: 16px;
   }
 }
