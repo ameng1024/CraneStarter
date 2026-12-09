@@ -203,7 +203,7 @@ fun CraneApp(container: AppContainer) {
                     composable<ProfileRoute> {
                         ProfileScreen(
                             loggedIn = loggedIn,
-                            versionDescription = container.config.versionDescription,
+                            versionName = container.config.versionName,
                             onSignIn = { navController.navigate(LoginDemoRoute) },
                             onSignOut = { scope.launch { container.session.save(null) } },
                             onOpenSettings = { navController.navigate(SettingsRoute) },
@@ -216,6 +216,8 @@ fun CraneApp(container: AppContainer) {
                     composable<SettingsRoute> {
                         SettingsScreen(
                             container = container,
+                            onOpenHelp = { navController.navigate(HelpRoute) },
+                            onOpenFeedback = { navController.navigate(FeedbackRoute) },
                             onOpenAbout = { navController.navigate(AboutRoute) },
                             onBack = { navController.popBackStack() },
                         )
@@ -224,6 +226,7 @@ fun CraneApp(container: AppContainer) {
                     composable<AboutRoute> {
                         AboutScreen(
                             config = container.config,
+                            onOpenFeedback = { navController.navigate(FeedbackRoute) },
                             onBack = { navController.popBackStack() },
                         )
                     }
@@ -231,6 +234,7 @@ fun CraneApp(container: AppContainer) {
                     composable<HelpRoute> {
                         HelpScreen(
                             config = container.config,
+                            onOpenFeedback = { navController.navigate(FeedbackRoute) },
                             onBack = { navController.popBackStack() },
                         )
                     }

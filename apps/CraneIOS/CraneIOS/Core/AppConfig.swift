@@ -30,6 +30,11 @@ nonisolated struct AppConfig: Sendable {
     let bundleIdentifier: String
     /// 客服邮箱。帮助中心与反馈页共用，上线前改 Info.plist 的 SupportEmail。
     let supportEmail: String
+    /// 备案号数字部分（占位）。正式号码下来只改这两处默认值或 Info.plist 同名键。
+    let icpCode: String
+    let policeCode: String
+    /// App Store 数字 ID，上架后填 Info.plist 的 StoreAppID，「好评支持」即可直达评分页。
+    let appStoreID: String
 
     static let current = AppConfig(bundle: .main)
 
@@ -56,8 +61,22 @@ nonisolated struct AppConfig: Sendable {
         bundleIdentifier = bundle.bundleIdentifier ?? "unknown"
         supportEmail = (info["SupportEmail"] as? String)
             .flatMap { $0.isEmpty ? nil : $0 }
-            ?? "support@example.com"
+            ?? "support@aurvis.com.cn"
+
+        icpCode = (info["ICPLicenseCode"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 }
+            ?? "XXXXXXXX"
+        policeCode = (info["PoliceRecordCode"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 }
+            ?? "XXXXXXXXXX"
+        appStoreID = (info["StoreAppID"] as? String)
+            .flatMap { $0.isEmpty ? nil : $0 }
+            ?? ""
     }
+
+    /// 关于我们页脚展示的备案号。
+    var icpLicense: String { "浙ICP备\(icpCode)号" }
+    var policeRecord: String { "浙公网安备\(policeCode)号" }
 
     var apiHostDescription: String {
         apiBaseURL?.absoluteString ?? L("未配置")

@@ -749,10 +749,6 @@
       "value": "Submission failed. Check your network and try again."
     },
     {
-      "name": "feedback_footer",
-      "value": "App version and platform are attached automatically to help us locate issues."
-    },
-    {
       "name": "action_back",
       "value": "Back"
     },
@@ -931,6 +927,70 @@
     {
       "name": "demo_screen_adapt_item",
       "value": "Item %d"
+    },
+    {
+      "name": "about_section_support",
+      "value": "Support"
+    },
+    {
+      "name": "about_section_legal",
+      "value": "Legal & Compliance"
+    },
+    {
+      "name": "about_rate_us",
+      "value": "Rate us"
+    },
+    {
+      "name": "about_rate_hint",
+      "value": "Score us in AppGallery"
+    },
+    {
+      "name": "about_rate_unavailable",
+      "value": "AppGallery not available on this device"
+    },
+    {
+      "name": "about_website",
+      "value": "Website"
+    },
+    {
+      "name": "about_email",
+      "value": "Email us"
+    },
+    {
+      "name": "about_feedback_hint",
+      "value": "Tell us what happened and we will follow up"
+    },
+    {
+      "name": "about_link_failed",
+      "value": "Cannot open the link, please try again"
+    },
+    {
+      "name": "legal_user_agreement",
+      "value": "User Agreement"
+    },
+    {
+      "name": "legal_privacy_policy",
+      "value": "Privacy Policy"
+    },
+    {
+      "name": "legal_member_agreement",
+      "value": "Membership Agreement"
+    },
+    {
+      "name": "legal_collected_info",
+      "value": "Collected Personal Information"
+    },
+    {
+      "name": "legal_third_party",
+      "value": "Third-Party Sharing"
+    },
+    {
+      "name": "legal_permissions",
+      "value": "App Permissions"
+    },
+    {
+      "name": "legal_open_source",
+      "value": "Open Source Notices"
     }
   ]
 }

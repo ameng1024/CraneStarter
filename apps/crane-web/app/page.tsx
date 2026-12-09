@@ -649,6 +649,7 @@ GET /api/v1/health`}</code>
             <a href="#architecture">架构</a>
             <a href="#platforms">平台</a>
             <a href="#start">快速开始</a>
+            <a href="/legal">合规文件</a>
             <a href="/admin/">Admin</a>
             <a href="https://github.com/ameng1024/CraneStarter" target="_blank" rel="noreferrer">
               GitHub

@@ -1233,6 +1233,479 @@ summary {
   letter-spacing: 0.03em;
 }
 
+/* ---------- legal ---------- */
+
+.legal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--paper);
+}
+
+.legal-header {
+  border-bottom: 1px solid var(--line);
+}
+
+.legal-nav {
+  display: flex;
+  align-items: center;
+  height: 68px;
+  gap: 12px;
+}
+
+.legal-nav .brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.legal-nav .brand-name {
+  font-size: 18px;
+}
+
+.legal-nav-meta {
+  margin-left: auto;
+  color: #8b867a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.legal-main {
+  position: relative;
+  flex: 1;
+  padding: 88px 0 104px;
+  overflow: hidden;
+}
+
+.legal-main::before,
+.legal-main::after {
+  position: absolute;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.legal-main::before {
+  top: -300px;
+  right: -220px;
+  width: 720px;
+  height: 720px;
+  border: 1px solid rgba(21, 25, 23, 0.07);
+}
+
+.legal-main::after {
+  top: -220px;
+  right: -140px;
+  width: 560px;
+  height: 560px;
+  border: 1px dashed rgba(196, 60, 44, 0.12);
+}
+
+.legal-doc {
+  position: relative;
+  max-width: 900px;
+}
+
+.legal-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--red);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.legal-kicker::before {
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+  content: "";
+}
+
+.legal-doc h1 {
+  margin: 22px 0 0;
+  text-wrap: balance;
+  font-family:
+    "Songti SC",
+    "STSong",
+    "Noto Serif SC",
+    "Source Han Serif SC",
+    serif;
+  font-size: clamp(44px, 6.6vw, 86px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
+}
+
+.legal-doc h1::after {
+  display: block;
+  width: 54px;
+  height: 3px;
+  margin-top: 30px;
+  background: var(--red);
+  content: "";
+}
+
+.legal-en {
+  margin: 16px 0 0;
+  color: #9a9488;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.legal-body {
+  min-height: 38vh;
+}
+
+.legal-content {
+  max-width: 780px;
+  margin-top: 48px;
+}
+
+.legal-summary {
+  margin: 0;
+  color: #3a3a35;
+  font-size: 16.5px;
+  line-height: 1.8;
+}
+
+.legal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 18px 0 0;
+  color: #9a9488;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+}
+
+.legal-section {
+  margin-top: 44px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.legal-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-family:
+    "Songti SC",
+    "STSong",
+    "Noto Serif SC",
+    "Source Han Serif SC",
+    serif;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.005em;
+}
+
+.legal-section-no {
+  color: var(--red);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.legal-content p {
+  margin: 14px 0 0;
+  color: #3f3f39;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.legal-content ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legal-content li {
+  position: relative;
+  margin-top: 8px;
+  padding-left: 18px;
+  color: #3f3f39;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.legal-content li::before {
+  position: absolute;
+  top: 0.84em;
+  left: 2px;
+  width: 7px;
+  height: 1px;
+  background: #b9b3a6;
+  content: "";
+}
+
+.legal-content .legal-note {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-left: 2px solid var(--red);
+  background: rgba(196, 60, 44, 0.04);
+  color: #4a463e;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.legal-table-wrap {
+  margin-top: 18px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.legal-table-wrap table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.legal-table-wrap thead th {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(21, 25, 23, 0.03);
+  color: #7d786c;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.legal-table-wrap tbody th,
+.legal-table-wrap tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(21, 25, 23, 0.06);
+  color: #3f3f39;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-table-wrap tbody th {
+  min-width: 116px;
+  font-weight: 600;
+}
+
+.legal-table-wrap tbody tr:last-child th,
+.legal-table-wrap tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* 窄屏把表格折成卡片：表头隐藏，单元格用 data-label 显示字段名 */
+@media (max-width: 640px) {
+  .legal-table-wrap {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .legal-table-wrap table {
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0 14px;
+  }
+
+  .legal-table-wrap thead {
+    display: none;
+  }
+
+  .legal-table-wrap tbody,
+  .legal-table-wrap tr,
+  .legal-table-wrap th,
+  .legal-table-wrap td {
+    display: block;
+  }
+
+  .legal-table-wrap tbody tr {
+    padding: 4px 14px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  .legal-table-wrap tbody th {
+    min-width: 0;
+    padding: 10px 0 6px;
+    border: 0;
+    font-size: 14.5px;
+  }
+
+  .legal-table-wrap tbody td {
+    padding: 7px 0 0;
+    border: 0;
+    font-size: 13.5px;
+  }
+
+  .legal-table-wrap tbody td::before {
+    display: block;
+    margin-bottom: 2px;
+    color: #9a9488;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+}
+
+
+.legal-index {
+  margin: 52px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.legal-index li {
+  border-bottom: 1px solid var(--line);
+}
+
+.legal-index a {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 21px 2px;
+  transition:
+    color 160ms ease,
+    padding-left 160ms ease;
+}
+
+.legal-index a:hover {
+  padding-left: 10px;
+  color: var(--red);
+}
+
+.legal-index-no {
+  color: #a39d91;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+}
+
+.legal-index-title {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.legal-index-en {
+  margin-left: auto;
+  color: #9a9488;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.legal-index-arrow {
+  color: #a39d91;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.legal-index a:hover .legal-index-arrow {
+  color: var(--red);
+}
+
+.legal-footer {
+  border-top: 1px solid var(--line);
+  background: rgba(255, 252, 246, 0.5);
+}
+
+.legal-footer-inner {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0 22px;
+  color: #8b867a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+@media (max-width: 860px) {
+  .legal-main {
+    padding: 68px 0 84px;
+  }
+
+  .legal-doc h1 {
+    font-size: clamp(40px, 9vw, 64px);
+  }
+
+  .legal-index-en {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .legal-nav {
+    height: 62px;
+  }
+
+  .legal-main {
+    padding: 52px 0 68px;
+  }
+
+  .legal-main::before {
+    top: -150px;
+    right: -260px;
+    width: 420px;
+    height: 420px;
+  }
+
+  .legal-main::after {
+    display: none;
+  }
+
+  .legal-doc h1 {
+    margin-top: 18px;
+    font-size: clamp(30px, 9.2vw, 46px);
+  }
+
+  .legal-en {
+    font-size: 9.5px;
+  }
+
+  .legal-body {
+    min-height: 30vh;
+  }
+
+  .legal-index {
+    margin-top: 40px;
+  }
+
+  .legal-index a {
+    padding: 18px 0;
+  }
+
+  .legal-index-title {
+    font-size: 15.5px;
+  }
+
+  .legal-footer-inner {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 1080px) {

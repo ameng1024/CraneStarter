@@ -1,8 +1,10 @@
 package com.aurvis.crane.feature.demo
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -13,16 +15,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.aurvis.crane.R
 import com.aurvis.crane.core.design.CraneCard
 import com.aurvis.crane.core.design.PrimaryButton
 import com.aurvis.crane.core.storage.SessionStore
+import com.aurvis.crane.core.web.WebLinks
+import com.aurvis.crane.core.web.openWebPage
 import kotlinx.coroutines.launch
 
 /**
@@ -98,18 +107,68 @@ fun LoginDemoScreen(
                     modifier = Modifier.padding(top = 14.dp),
                     enabled = account.isNotBlank() && password.length >= MIN_PASSWORD_LENGTH,
                 )
-                Text(
-                    text = stringResource(R.string.login_agreement),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
+                LoginAgreement(modifier = Modifier.padding(top = 10.dp))
             }
         }
     }
 }
 
 private const val MIN_PASSWORD_LENGTH = 6
+
+/**
+ * 登录页底部的协议文案：《用户协议》《隐私政策》可点，直接跳官网对应页面。
+ * 文案拆成前缀 / 连接词，保证中英文语序都正确。
+ */
+@Composable
+private fun LoginAgreement(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val prefix = stringResource(R.string.login_agreement_prefix)
+    val connector = stringResource(R.string.login_agreement_connector)
+    val terms = stringResource(R.string.login_agreement_terms)
+    val privacy = stringResource(R.string.login_agreement_privacy)
+    val linkStyles = TextLinkStyles(
+        style = SpanStyle(
+            color = MaterialTheme.colorScheme.secondary,
+            textDecoration = TextDecoration.Underline,
+        ),
+    )
+
+    fun open(slug: String) {
+        if (!context.openWebPage(WebLinks.legalUrl(slug))) {
+            Toast.makeText(context, R.string.error_no_browser, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val agreement = buildAnnotatedString {
+        append(prefix)
+        pushLink(
+            LinkAnnotation.Clickable(
+                tag = "user-agreement",
+                styles = linkStyles,
+                linkInteractionListener = { open("user-agreement") },
+            ),
+        )
+        append(terms)
+        pop()
+        append(connector)
+        pushLink(
+            LinkAnnotation.Clickable(
+                tag = "privacy-policy",
+                styles = linkStyles,
+                linkInteractionListener = { open("privacy-policy") },
+            ),
+        )
+        append(privacy)
+        pop()
+    }
+
+    Text(
+        text = agreement,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
 
 /** 需要登录才能进入的示例页，由 NavHost 的路由拦截负责放行。 */
 @Composable

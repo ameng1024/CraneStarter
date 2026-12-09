@@ -51,8 +51,7 @@ struct SettingsView: View {
                     HStack(spacing: 12) {
                         SettingsRow(
                             icon: "info.circle",
-                            title: L("关于我们"),
-                            subtitle: container.config.versionDescription
+                            title: L("关于我们")
                         )
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right")

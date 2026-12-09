@@ -7,7 +7,7 @@
 	<key>AppEnvironment</key>
 	<string>$(APP_ENVIRONMENT)</string>
 	<key>SupportEmail</key>
-	<string>support@example.com</string>
+	<string>support@aurvis.com.cn</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hans</string>
 	<key>CFBundleDisplayName</key>

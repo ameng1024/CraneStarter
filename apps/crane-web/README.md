@@ -25,6 +25,7 @@ npm run build
 ## 页面结构
 
 - `app/page.tsx`：首页（Hero、能力、架构、平台、快速开始、Admin 预览、CTA）
+- `app/legal/`：合规文件静态页。`/legal` 是索引，明细页走 `/legal/<slug>`，清单在 `app/legal/documents.ts`
 - `app/globals.css`：品牌色、排版、响应式与所有区块样式
 - `public/crane-logo.jpg`：仙鹤品牌标志
 - `public/admin-dashboard.png`：Admin 仪表盘截图

@@ -64,6 +64,16 @@
         }
       }
     },
+    "CraneStarter 意见反馈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CraneStarter feedback"
+          }
+        }
+      }
+    },
     "CraneStarter 用户": {
       "extractionState": "manual",
       "localizations": {
@@ -178,6 +188,16 @@
         }
       }
     },
+    "上架后同一入口会直接进入评分页。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once published, this entry opens the rating page directly."
+          }
+        }
+      }
+    },
     "下一批请求会返回失败，用来看重试分支。": {
       "localizations": {
         "en": {
@@ -264,6 +284,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Member area"
+          }
+        }
+      }
+    },
+    "会员服务协议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membership Agreement"
           }
         }
       }
@@ -550,6 +580,16 @@
         }
       }
     },
+    "在应用商店给我们打个分": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score us on the App Store"
+          }
+        }
+      }
+    },
     "增删查与自动刷新": {
       "localizations": {
         "en": {
@@ -600,6 +640,16 @@
         }
       }
     },
+    "好评支持": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate us"
+          }
+        }
+      }
+    },
     "字号与方块尺寸都跟着断点走": {
       "extractionState": "manual",
       "localizations": {
@@ -617,6 +667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stored in"
+          }
+        }
+      }
+    },
+    "官方网站": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website"
           }
         }
       }
@@ -702,6 +762,16 @@
         }
       }
     },
+    "已收集个人信息清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collected Personal Information"
+          }
+        }
+      }
+    },
     "已登录": {
       "localizations": {
         "en": {
@@ -752,6 +822,26 @@
         }
       }
     },
+    "应用商店暂未上架": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on the App Store yet"
+          }
+        }
+      }
+    },
+    "应用权限说明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Permissions"
+          }
+        }
+      }
+    },
     "开发环境": {
       "localizations": {
         "en": {
@@ -778,6 +868,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start building"
+          }
+        }
+      }
+    },
+    "开源软件声明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Source Notices"
           }
         }
       }
@@ -903,6 +1003,16 @@
         }
       }
     },
+    "打不开链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot open link"
+          }
+        }
+      }
+    },
     "拓展": {
       "localizations": {
         "en": {
@@ -984,6 +1094,16 @@
         }
       }
     },
+    "描述问题，我们会跟进处理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us what happened and we will follow up"
+          }
+        }
+      }
+    },
     "提交": {
       "localizations": {
         "en": {
@@ -1010,6 +1130,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Submission failed. Check your network and try again."
+          }
+        }
+      }
+    },
+    "支持与反馈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Support"
           }
         }
       }
@@ -1319,6 +1449,16 @@
         }
       }
     },
+    "法律与合规": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legal & Compliance"
+          }
+        }
+      }
+    },
     "浅色": {
       "localizations": {
         "en": {
@@ -1395,6 +1535,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Environment"
+          }
+        }
+      }
+    },
+    "用户协议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User Agreement"
           }
         }
       }
@@ -1506,6 +1656,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Item %lld"
+          }
+        }
+      }
+    },
+    "第三方信息共享清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Third-Party Sharing"
           }
         }
       }
@@ -1747,6 +1907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What happened, how to reproduce it and what you expected"
+          }
+        }
+      }
+    },
+    "请检查网络，或稍后从官网 crane.aurvis.com.cn 进入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check your network, or open crane.aurvis.com.cn instead."
           }
         }
       }
@@ -2007,6 +2177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Description"
+          }
+        }
+      }
+    },
+    "隐私政策": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Policy"
           }
         }
       }

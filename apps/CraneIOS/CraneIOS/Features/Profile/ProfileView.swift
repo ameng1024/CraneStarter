@@ -186,12 +186,16 @@ struct ProfileView: View {
             .padding(.leading, 65)
     }
 
+    /// 页脚只留版本名与版权，构建号属于调试信息，不上页面。
     private var versionFooter: some View {
-        Text("CraneStarter \(container.config.versionDescription)")
-            .font(AppFont.caption())
-            .foregroundStyle(AppColor.textTertiary)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
+        VStack(spacing: 4) {
+            Text("\(container.config.displayName) \(container.config.version)")
+            Text("© 2026 \(container.config.displayName)")
+        }
+        .font(AppFont.caption())
+        .foregroundStyle(AppColor.textTertiary)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
     }
 }
 

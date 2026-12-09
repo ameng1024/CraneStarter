@@ -749,10 +749,6 @@
       "value": "提交失败，请检查网络后重试。"
     },
     {
-      "name": "feedback_footer",
-      "value": "反馈会自动附带应用版本与设备平台，方便定位问题。"
-    },
-    {
       "name": "action_back",
       "value": "返回"
     },
@@ -931,6 +927,70 @@
     {
       "name": "demo_screen_adapt_item",
       "value": "项目 %d"
+    },
+    {
+      "name": "about_section_support",
+      "value": "支持与反馈"
+    },
+    {
+      "name": "about_section_legal",
+      "value": "法律与合规"
+    },
+    {
+      "name": "about_rate_us",
+      "value": "好评支持"
+    },
+    {
+      "name": "about_rate_hint",
+      "value": "在应用商店给我们打个分"
+    },
+    {
+      "name": "about_rate_unavailable",
+      "value": "未检测到应用市场，上架后可直接评分"
+    },
+    {
+      "name": "about_website",
+      "value": "官方网站"
+    },
+    {
+      "name": "about_email",
+      "value": "邮件联系"
+    },
+    {
+      "name": "about_feedback_hint",
+      "value": "描述问题，我们会跟进处理"
+    },
+    {
+      "name": "about_link_failed",
+      "value": "打不开链接，请稍后重试"
+    },
+    {
+      "name": "legal_user_agreement",
+      "value": "用户协议"
+    },
+    {
+      "name": "legal_privacy_policy",
+      "value": "隐私政策"
+    },
+    {
+      "name": "legal_member_agreement",
+      "value": "会员服务协议"
+    },
+    {
+      "name": "legal_collected_info",
+      "value": "已收集个人信息清单"
+    },
+    {
+      "name": "legal_third_party",
+      "value": "第三方信息共享清单"
+    },
+    {
+      "name": "legal_permissions",
+      "value": "应用权限说明"
+    },
+    {
+      "name": "legal_open_source",
+      "value": "开源软件声明"
     }
   ]
 }

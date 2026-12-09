@@ -1,6 +1,6 @@
 package com.aurvis.crane.feature.help
 
-import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
@@ -36,16 +38,21 @@ import com.aurvis.crane.core.design.CraneCard
 import com.aurvis.crane.core.design.CraneSpacing
 import com.aurvis.crane.core.design.SectionHeader
 import com.aurvis.crane.core.design.SettingsRow
+import com.aurvis.crane.core.design.Success
 import com.aurvis.crane.core.design.Warning
+import com.aurvis.crane.core.web.WebLinks
+import com.aurvis.crane.core.web.openMail
+import com.aurvis.crane.core.web.openWebPage
 import com.aurvis.crane.feature.demo.DemoHeader
 
 /**
- * 帮助中心：常见问题就地展开，最后给一个能直接发邮件的联系入口。
+ * 帮助中心：常见问题就地展开，下面给反馈、邮件、官网三个真入口。
  * 问题与答案都是字符串资源，改文案不用动代码。
  */
 @Composable
 fun HelpScreen(
     config: AppConfig,
+    onOpenFeedback: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -54,7 +61,16 @@ fun HelpScreen(
         stringResource(R.string.help_faq_1_q) to stringResource(R.string.help_faq_1_a),
         stringResource(R.string.help_faq_2_q) to stringResource(R.string.help_faq_2_a),
         stringResource(R.string.help_faq_3_q) to stringResource(R.string.help_faq_3_a),
+        stringResource(R.string.help_faq_4_q) to stringResource(R.string.help_faq_4_a),
+        stringResource(R.string.help_faq_5_q) to stringResource(R.string.help_faq_5_a),
     )
+    val mailSubject = stringResource(R.string.help_mail_subject)
+    val mailBody = stringResource(
+        R.string.feedback_mail_template,
+        config.versionDescription,
+        "Android",
+    )
+    val websiteHost = WebLinks.website.removePrefix("https://").removeSuffix("/")
 
     Column(
         modifier = modifier
@@ -83,9 +99,23 @@ fun HelpScreen(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionHeader(stringResource(R.string.help_section_contact))
+            SectionHeader(stringResource(R.string.help_section_more))
 
             CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                SettingsRow(
+                    icon = Icons.Filled.Edit,
+                    title = stringResource(R.string.profile_service_feedback),
+                    subtitle = stringResource(R.string.help_more_feedback_hint),
+                    tint = Success,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenFeedback)
+                        .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 62.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                )
                 SettingsRow(
                     icon = Icons.Filled.Email,
                     title = stringResource(R.string.help_contact_title),
@@ -94,20 +124,36 @@ fun HelpScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = android.net.Uri.parse("mailto:${config.supportEmail}")
-                                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.help_mail_subject))
+                            if (!context.openMail(config.supportEmail, mailSubject, mailBody)) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.error_no_mail_app,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                             }
-                            runCatching { context.startActivity(intent) }
                         }
                         .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
-                    trailing = {
-                        Icon(
-                            imageVector = Icons.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 62.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                )
+                SettingsRow(
+                    icon = Icons.Filled.Home,
+                    title = stringResource(R.string.help_more_website),
+                    subtitle = websiteHost,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            if (!context.openWebPage(WebLinks.website)) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.error_no_browser,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                        .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
                 )
             }
         }

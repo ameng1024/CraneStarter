@@ -104,7 +104,7 @@ export struct CapabilitiesPage {
             this.openPathByName('network');
           }
         })
-        Divider().color($r('app.color.divider')).margin({ left: 68 })
+        Divider().color($r('app.color.divider')).margin({ left: 48 })
         DemoRow({
           icon: $r('sys.symbol.list_bullet'),
           title: $r('app.string.demo_paging_title'),
@@ -115,7 +115,7 @@ export struct CapabilitiesPage {
             this.openPathByName('paging');
           }
         })
-        Divider().color($r('app.color.divider')).margin({ left: 68 })
+        Divider().color($r('app.color.divider')).margin({ left: 48 })
         DemoRow({
           icon: $r('sys.symbol.storagebox'),
           title: $r('app.string.demo_database_title'),
@@ -126,7 +126,7 @@ export struct CapabilitiesPage {
             this.openPathByName('database');
           }
         })
-        Divider().color($r('app.color.divider')).margin({ left: 68 })
+        Divider().color($r('app.color.divider')).margin({ left: 48 })
         DemoRow({
           icon: $r('sys.symbol.externaldrive'),
           title: $r('app.string.demo_storage_title'),
@@ -158,7 +158,7 @@ export struct CapabilitiesPage {
             this.pathStack.pushPathByName('navArgs', new NavArgsParam(1));
           }
         })
-        Divider().color($r('app.color.divider')).margin({ left: 68 })
+        Divider().color($r('app.color.divider')).margin({ left: 48 })
         DemoRow({
           icon: $r('sys.symbol.paperplane'),
           title: $r('app.string.demo_nav_result_title'),
@@ -171,7 +171,7 @@ export struct CapabilitiesPage {
             });
           }
         })
-        Divider().color($r('app.color.divider')).margin({ left: 68 })
+        Divider().color($r('app.color.divider')).margin({ left: 48 })
         DemoRow({
           icon: $r('sys.symbol.lock'),
           title: $r('app.string.demo_login_title'),

@@ -176,7 +176,6 @@
     <string name="feedback_success_message">We will look into it soon and reply through the contact you left.</string>
     <string name="feedback_again">Send another</string>
     <string name="feedback_failed">Submit failed. Check your network and try again.</string>
-    <string name="feedback_footer">App version and platform are attached automatically to help us debug.</string>
 
     <string name="app_version_footer">CraneStarter %1$s</string>
     <string name="demo_network_empty_toggle">Simulate empty</string>
@@ -202,4 +201,71 @@
     <string name="demo_screen_adapt_sample_text">A headline that grows with the window</string>
     <string name="demo_screen_adapt_size_hint">Tile %1$d dp</string>
     <string name="demo_screen_adapt_item">Item %1$d</string>
+
+    <!-- Profile -->
+    <string name="profile_section_service">Services</string>
+    <string name="profile_legal_more">All compliance documents</string>
+    <string name="profile_sign_out_title">Sign out</string>
+    <string name="profile_sign_out_message">Signing out clears the session on this device. You will need to sign in again.</string>
+    <string name="profile_sign_out_confirm">Sign out</string>
+
+    <!-- Legal documents -->
+    <string name="legal_user_agreement">User Agreement</string>
+    <string name="legal_privacy_policy">Privacy Policy</string>
+    <string name="legal_member_agreement">Membership Agreement</string>
+    <string name="legal_collected_info">Collected Personal Information</string>
+    <string name="legal_third_party">Third-Party Information Sharing</string>
+    <string name="legal_permissions">App Permissions</string>
+
+    <!-- About -->
+    <string name="about_section_support">Support</string>
+    <string name="about_section_legal">Legal &amp; compliance</string>
+    <string name="about_rate_us">Rate us</string>
+    <string name="about_rate_hint">Give us a rating in the app store</string>
+    <string name="error_no_app_store">No app store available on this device</string>
+    <string name="legal_open_source">Open Source Notices</string>
+    <string name="about_website">Website</string>
+    <string name="about_email">Email us</string>
+    <string name="about_feedback_hint">Tell us what went wrong and we will follow up</string>
+    <string name="about_copyright">%1$s · All rights reserved</string>
+
+    <!-- Settings -->
+    <string name="settings_section_support">Support</string>
+    <string name="settings_section_legal">Terms &amp; documents</string>
+    <string name="settings_clear_cache_title">Clear cache</string>
+    <string name="settings_clear_cache_message">This deletes API responses and temp files. Your session and preferences stay.</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+
+    <!-- Help -->
+    <string name="help_section_more">More help</string>
+    <string name="help_more_feedback_hint">Pick a type, describe the steps, we will follow up</string>
+    <string name="help_more_website">Website</string>
+    <string name="help_faq_4_q">The cache keeps growing, what should I do?</string>
+    <string name="help_faq_4_a">Open Profile → Settings → Clear cache to remove API responses and temp files. Your account and preferences are untouched.</string>
+    <string name="help_faq_5_q">How do I report a problem or suggest a feature?</string>
+    <string name="help_faq_5_a">Open Profile → Feedback, choose a type and describe the steps. If the network is down you can email us instead.</string>
+
+    <!-- Feedback -->
+    <string name="feedback_kind_label">Type</string>
+    <string name="feedback_kind_suggestion">Idea</string>
+    <string name="feedback_kind_experience">Experience</string>
+    <string name="feedback_kind_account">Account</string>
+    <string name="feedback_kind_other">Other</string>
+    <string name="feedback_rule_hint">8 to 800 characters</string>
+    <string name="feedback_counter">%1$d / %2$d</string>
+    <string name="feedback_retry">Retry</string>
+    <string name="feedback_mail_send">Send by email</string>
+    <string name="feedback_mail_hint">If the network is unavailable, send this to %1$s instead.</string>
+    <string name="feedback_mail_template">"Describe the issue:\n\n\n\n——\nCraneStarter %1$s · %2$s"</string>
+
+    <!-- Login agreement links -->
+    <string name="login_agreement_prefix">"By signing in you agree to the "</string>
+    <string name="login_agreement_connector">" and "</string>
+    <string name="login_agreement_terms">Terms of Service</string>
+    <string name="login_agreement_privacy">Privacy Policy</string>
+
+    <string name="error_no_browser">No browser available</string>
+    <string name="error_no_mail_app">No mail app available</string>
 </resources>

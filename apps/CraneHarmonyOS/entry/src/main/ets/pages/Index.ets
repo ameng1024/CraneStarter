@@ -145,7 +145,7 @@ struct Index {
       .backgroundColor($r('app.color.background'))
     } else if (name === 'about') {
       NavDestination() {
-        AboutPage()
+        AboutPage({ pathStack: this.pathStack })
       }
       .title($r('app.string.about_title'))
       .backgroundColor($r('app.color.background'))

@@ -175,7 +175,7 @@ export struct DemoRow {
         .fontColor([$r('app.color.text_tertiary')])
     }
     .width('100%')
-    .padding({ left: 18, right: 18, top: 11, bottom: 11 })
+    .padding({ top: 11, bottom: 11 })
     .alignItems(VerticalAlign.Center)
     .opacity(this.pressed ? 0.55 : 1)
     .accessibilityGroup(true)
@@ -339,5 +339,77 @@ export struct QuietButton {
           this.onTap();
         }
       })
+  }
+}
+
+/**
+ * 关于页的入口行：34vp 圆角底块 + 同色图标，和「支持与反馈」「法律与合规」两段卡片同一个节奏。
+ * 底块用同色 12% 透明度叠加，深浅色模式都跟着走。
+ */
+@ComponentV2
+export struct DocumentRow {
+  @Param icon: Resource = $r('sys.symbol.doc_text');
+  @Param title: ResourceStr = '';
+  @Param subtitle: ResourceStr = '';
+  @Param tint: ResourceColor = $r('app.color.secondary');
+  @Param showChevron: boolean = true;
+  @Event onTap: () => void = () => {
+  };
+  @Local pressed: boolean = false;
+
+  build() {
+    Row({ space: 12 }) {
+      Stack() {
+        Column()
+          .width(34)
+          .height(34)
+          .borderRadius(10)
+          .backgroundColor(this.tint)
+          .opacity(0.12)
+        SymbolGlyph(this.icon)
+          .fontSize(18)
+          .fontColor([this.tint])
+      }
+      .width(34)
+      .height(34)
+
+      Column({ space: 3 }) {
+        Text(this.title)
+          .fontSize(16)
+          .fontColor($r('app.color.text_primary'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.subtitle !== '') {
+          Text(this.subtitle)
+            .fontSize(12)
+            .fontColor($r('app.color.text_tertiary'))
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      if (this.showChevron) {
+        SymbolGlyph($r('sys.symbol.chevron_right'))
+          .fontSize(16)
+          .fontColor([$r('app.color.text_tertiary')])
+      }
+    }
+    .width('100%')
+    .padding({ top: 12, bottom: 12 })
+    .alignItems(VerticalAlign.Center)
+    .opacity(this.pressed ? 0.55 : 1)
+    .accessibilityGroup(true)
+    .onTouch((event: TouchEvent) => {
+      if (event.type === TouchType.Down) {
+        this.pressed = true;
+      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+        this.pressed = false;
+      }
+    })
+    .onClick(() => {
+      this.onTap();
+    })
   }
 }

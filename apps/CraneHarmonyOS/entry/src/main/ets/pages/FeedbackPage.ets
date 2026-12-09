@@ -141,12 +141,6 @@ export struct FeedbackPage {
             .width('100%')
             .margin({ top: 16 })
           }
-
-          Text($r('app.string.feedback_footer'))
-            .fontSize(12)
-            .fontColor($r('app.color.text_tertiary'))
-            .width('100%')
-            .padding({ left: 4, right: 4 })
         }
       }
       .width('100%')

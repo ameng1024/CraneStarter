@@ -176,7 +176,6 @@
     <string name="feedback_success_message">我们会尽快处理，需要回复时会通过你留下的联系方式联系你。</string>
     <string name="feedback_again">继续反馈</string>
     <string name="feedback_failed">提交失败，请检查网络后重试。</string>
-    <string name="feedback_footer">反馈会自动附带应用版本与设备平台，方便定位问题。</string>
 
     <string name="app_version_footer">CraneStarter %1$s</string>
     <string name="demo_network_empty_toggle">模拟空数据</string>
@@ -202,4 +201,71 @@
     <string name="demo_screen_adapt_sample_text">一段随窗口放大的标题</string>
     <string name="demo_screen_adapt_size_hint">方块 %1$d dp</string>
     <string name="demo_screen_adapt_item">项目 %1$d</string>
+
+    <!-- 我的：完善版 -->
+    <string name="profile_section_service">服务</string>
+    <string name="profile_legal_more">全部合规文件</string>
+    <string name="profile_sign_out_title">退出登录</string>
+    <string name="profile_sign_out_message">退出后本机登录态会被清除，下次使用需要重新登录。</string>
+    <string name="profile_sign_out_confirm">退出</string>
+
+    <!-- 合规文件：slug 与官网 app/legal/documents.ts 对应 -->
+    <string name="legal_user_agreement">用户协议</string>
+    <string name="legal_privacy_policy">隐私政策</string>
+    <string name="legal_member_agreement">会员服务协议</string>
+    <string name="legal_collected_info">已收集个人信息清单</string>
+    <string name="legal_third_party">第三方信息共享清单</string>
+    <string name="legal_permissions">应用权限说明</string>
+
+    <!-- 关于我们 -->
+    <string name="about_section_support">支持与反馈</string>
+    <string name="about_section_legal">法律与合规</string>
+    <string name="about_rate_us">好评支持</string>
+    <string name="about_rate_hint">在应用商店给我们打个分</string>
+    <string name="error_no_app_store">未检测到可用的应用商店，暂时无法评分</string>
+    <string name="legal_open_source">开源软件声明</string>
+    <string name="about_website">官方网站</string>
+    <string name="about_email">邮件联系</string>
+    <string name="about_feedback_hint">描述问题，我们会跟进处理</string>
+    <string name="about_copyright">%1$s · 保留所有权利</string>
+
+    <!-- 设置补充 -->
+    <string name="settings_section_support">支持</string>
+    <string name="settings_section_legal">条款与协议</string>
+    <string name="settings_clear_cache_title">清除缓存</string>
+    <string name="settings_clear_cache_message">将删除接口缓存与临时文件，登录态和偏好设置不受影响。</string>
+    <string name="settings_cache_cleared">缓存已清除</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确定</string>
+
+    <!-- 帮助中心补充 -->
+    <string name="help_section_more">更多帮助</string>
+    <string name="help_more_feedback_hint">选好类型写清步骤，提交后可在后台跟进</string>
+    <string name="help_more_website">官方网站</string>
+    <string name="help_faq_4_q">缓存占用越来越大怎么办？</string>
+    <string name="help_faq_4_a">在「我的 → 设置 → 清除缓存」里可以一键清理接口缓存和临时文件，不会影响账号和偏好设置。</string>
+    <string name="help_faq_5_q">想反馈问题或者提功能建议？</string>
+    <string name="help_faq_5_a">进入「我的 → 意见反馈」，选好类型写清复现步骤即可；网络不通时也能直接发邮件给我们。</string>
+
+    <!-- 意见反馈补充 -->
+    <string name="feedback_kind_label">反馈类型</string>
+    <string name="feedback_kind_suggestion">建议</string>
+    <string name="feedback_kind_experience">体验</string>
+    <string name="feedback_kind_account">账号</string>
+    <string name="feedback_kind_other">其他</string>
+    <string name="feedback_rule_hint">至少 8 个字，最多 800 个字</string>
+    <string name="feedback_counter">%1$d / %2$d</string>
+    <string name="feedback_retry">重试</string>
+    <string name="feedback_mail_send">改用邮件发送</string>
+    <string name="feedback_mail_hint">网络不通时，可以把这段内容直接发到 %1$s。</string>
+    <string name="feedback_mail_template">请补充问题描述：\n\n\n\n——\nCraneStarter %1$s · %2$s</string>
+
+    <!-- 登录页协议链接 -->
+    <string name="login_agreement_prefix">登录即表示同意</string>
+    <string name="login_agreement_connector">与</string>
+    <string name="login_agreement_terms">《用户协议》</string>
+    <string name="login_agreement_privacy">《隐私政策》</string>
+
+    <string name="error_no_browser">没有找到可用的浏览器</string>
+    <string name="error_no_mail_app">没有找到可用的邮件应用</string>
 </resources>

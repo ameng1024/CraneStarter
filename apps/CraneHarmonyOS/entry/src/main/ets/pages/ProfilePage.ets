@@ -1,5 +1,5 @@
 import { AppConfig, AppContainer } from 'common';
-import { CraneCard, SettingsRow, StatusPill } from '../components/Common';
+import { CraneCard, DocumentRow, SettingsRow, StatusPill } from '../components/Common';
 
 /**
  * 我的：可直接上线的个人信息页。
@@ -88,7 +88,7 @@ export struct ProfilePage {
         this.accountCard()
 
         CraneCard() {
-          SettingsRow({
+          DocumentRow({
             icon: $r('sys.symbol.gearshape'),
             title: $r('app.string.profile_service_settings'),
             tint: $r('app.color.accent'),
@@ -96,8 +96,8 @@ export struct ProfilePage {
               this.pathStack.pushPathByName('settings', '');
             }
           })
-          Divider().color($r('app.color.divider')).margin({ left: 40 })
-          SettingsRow({
+          Divider().color($r('app.color.divider')).margin({ left: 46 })
+          DocumentRow({
             icon: $r('sys.symbol.questionmark_circle'),
             title: $r('app.string.profile_service_help'),
             tint: $r('app.color.warning'),
@@ -105,8 +105,8 @@ export struct ProfilePage {
               this.pathStack.pushPathByName('help', '');
             }
           })
-          Divider().color($r('app.color.divider')).margin({ left: 40 })
-          SettingsRow({
+          Divider().color($r('app.color.divider')).margin({ left: 46 })
+          DocumentRow({
             icon: $r('sys.symbol.envelope'),
             title: $r('app.string.profile_service_feedback'),
             tint: $r('app.color.success'),
@@ -114,8 +114,8 @@ export struct ProfilePage {
               this.pathStack.pushPathByName('feedback', '');
             }
           })
-          Divider().color($r('app.color.divider')).margin({ left: 40 })
-          SettingsRow({
+          Divider().color($r('app.color.divider')).margin({ left: 46 })
+          DocumentRow({
             icon: $r('sys.symbol.info_circle'),
             title: $r('app.string.profile_service_about'),
             onTap: () => {
@@ -126,7 +126,7 @@ export struct ProfilePage {
 
         if (this.loggedIn()) {
           CraneCard() {
-            SettingsRow({
+            DocumentRow({
               icon: $r('sys.symbol.lock_open'),
               title: $r('app.string.profile_sign_out'),
               tint: $r('app.color.warning'),
@@ -138,12 +138,17 @@ export struct ProfilePage {
           }
         }
 
-        Text($r('app.string.app_version_footer', `${AppConfig.versionName} (${AppConfig.versionCode})`))
-          .width('100%')
-          .fontSize(12)
-          .fontColor($r('app.color.text_tertiary'))
-          .textAlign(TextAlign.Center)
-          .margin({ top: 4 })
+        Column({ space: 4 }) {
+          Text(`${AppConfig.appName} ${AppConfig.versionName}`)
+            .fontSize(12)
+            .fontColor($r('app.color.text_tertiary'))
+          Text($r('app.string.about_copyright'))
+            .fontSize(12)
+            .fontColor($r('app.color.text_tertiary'))
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
+        .margin({ top: 4 })
       }
       .width('100%')
       .padding({ left: 20, right: 20, top: 8, bottom: 24 })

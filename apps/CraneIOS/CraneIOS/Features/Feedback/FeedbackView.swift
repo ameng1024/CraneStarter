@@ -30,10 +30,6 @@ struct FeedbackView: View {
                     successCard
                 } else {
                     formCard
-                    Text(L("反馈会自动附带应用版本与设备平台，方便定位问题。"))
-                        .font(AppFont.caption(size: 11))
-                        .foregroundStyle(AppColor.textTertiary)
-                        .padding(.horizontal, 4)
                 }
             }
             .padding(.horizontal, AppMetrics.screenPadding)
