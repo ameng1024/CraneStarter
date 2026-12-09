@@ -56,13 +56,6 @@ export default [
     component: './gen',
   },
   {
-    path: '/analytics',
-    name: 'analytics',
-    icon: 'barChart',
-    component: './analytics/umami',
-    access: 'canAdmin',
-  },
-  {
     path: '/feedback',
     name: 'feedback',
     icon: 'customerService',

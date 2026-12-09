@@ -170,7 +170,6 @@ export PATH="$NODE_HOME/bin:$PATH"
 
 - 官网：<https://crane.aurvis.com.cn>
 - Admin：<https://crane.aurvis.com.cn/admin/>
-- 访问统计：<https://analytics.aurvis.com.cn>
 - GitHub：<https://github.com/ameng1024/CraneStarter>
 
 生产部署配置只保留在本地，不随仓库分发。

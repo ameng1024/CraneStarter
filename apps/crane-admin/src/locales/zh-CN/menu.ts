@@ -2,7 +2,6 @@ export default {
   'menu.templates': '模板示例',
   'menu.welcome': '欢迎',
   'menu.gen': '生成界面',
-  'menu.analytics': '数据分析',
   'menu.feedback': '意见反馈',
   'menu.more-blocks': '更多区块',
   'menu.home': '首页',
