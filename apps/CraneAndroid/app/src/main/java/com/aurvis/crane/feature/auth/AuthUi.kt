@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -136,12 +137,16 @@ fun AuthField(
         ),
         trailingIcon = if (isPassword) {
             {
-                TextButton(onClick = { visible = !visible }) {
-                    Text(
-                        text = stringResource(
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        painter = painterResource(
+                            if (visible) R.drawable.ic_auth_eye_off else R.drawable.ic_auth_eye,
+                        ),
+                        contentDescription = stringResource(
                             if (visible) R.string.auth_password_hide else R.string.auth_password_show,
                         ),
-                        style = MaterialTheme.typography.labelMedium,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -279,7 +284,7 @@ fun AuthAgreement(modifier: Modifier = Modifier) {
 
     Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )
