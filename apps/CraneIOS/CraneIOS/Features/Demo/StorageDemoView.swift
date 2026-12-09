@@ -78,7 +78,7 @@ struct StorageDemoView: View {
 
                         if container.session.isSignedIn {
                             QuietButton(title: L("退出登录"), isDestructive: true) {
-                                container.session.signOut()
+                                Task { await container.signOut() }
                             }
                         } else {
                             QuietButton(title: L("去登录")) {

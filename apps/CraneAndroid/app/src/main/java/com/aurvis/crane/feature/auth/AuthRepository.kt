@@ -2,6 +2,7 @@ package com.aurvis.crane.feature.auth
 
 import com.aurvis.crane.core.network.ApiClient
 import com.aurvis.crane.core.network.ApiError
+import com.aurvis.crane.core.presence.PresenceReporter
 import com.aurvis.crane.core.storage.SessionStore
 import kotlinx.serialization.json.Json
 
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.Json
 class AuthRepository(
     private val api: ApiClient,
     private val session: SessionStore,
+    private val presence: PresenceReporter,
 ) {
     private val json = Json { encodeDefaults = true }
 
@@ -68,8 +70,9 @@ class AuthRepository(
         )
     }
 
-    /** 退出登录：先通知服务端作废 Token，失败也照样清本机，避免卡在登录态。 */
+    /** 退出登录：先下线、再通知服务端作废 Token，任何一步失败都照样清本机，避免卡在登录态。 */
     suspend fun logout() {
+        presence.offline()
         runCatching { api.postAck("/api/v1/auth/logout", "{}") }
         session.clear()
     }

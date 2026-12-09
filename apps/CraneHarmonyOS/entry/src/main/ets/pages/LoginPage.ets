@@ -1,9 +1,20 @@
 import { AppContainer } from 'common';
 import { CraneCard, PrimaryButton, QuietButton } from '../components/Common';
 
+interface LoginPayload {
+  type: string;
+  audience: string;
+  username: string;
+  password: string;
+}
+
+interface LoginResult {
+  token: string;
+}
+
 /**
- * 登录页：当前只把 Token 写进 SessionStore，接后端时把 saveToken 换成登录接口即可。
- * 会员页读同一份 Token，所以登录后回到能力页再点一次即可放行。
+ * 登录页：账密直接走 /api/v1/auth/login，成功后把 Token 写进 SessionStore。
+ * 手机端固定 audience=web，普通用户也能登录（后台的系统账号校验不适用）。
  */
 @ComponentV2
 export struct LoginPage {
@@ -17,15 +28,29 @@ export struct LoginPage {
     return this.container.session.token !== undefined;
   }
 
-  private signIn(): void {
-    const token = `demo-${Date.now()}`;
-    this.container.session.saveToken(token).then(() => {
+  private async signIn(): Promise<void> {
+    const payload: LoginPayload = {
+      type: 'account',
+      audience: 'web',
+      username: this.account.trim(),
+      password: this.password
+    };
+    try {
+      const result = await this.container.api.post<LoginResult>('/api/v1/auth/login', payload);
+      await this.container.session.saveToken(result.token);
+      // 登录后立刻补一次心跳，不等下一个 30s
+      void this.container.presence.beat();
       this.pathStack.pop();
-    });
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({
+        message: (error as Error).message,
+        duration: 2000
+      });
+    }
   }
 
   private signOut(): void {
-    this.container.session.clear().then(() => {
+    this.container.signOut().then(() => {
       this.pathStack.pop();
     });
   }
@@ -99,7 +124,7 @@ export struct LoginPage {
                 title: $r('app.string.demo_login_action'),
                 isEnabled: this.account.trim().length > 0 && this.password.length >= 6,
                 onTap: () => {
-                  this.signIn();
+                  void this.signIn();
                 }
               })
             }
@@ -147,7 +172,7 @@ export struct MemberPage {
                 title: $r('app.string.demo_login_logout'),
                 destructive: true,
                 onTap: () => {
-                  this.container.session.clear().then(() => {
+                  this.container.signOut().then(() => {
                     this.pathStack.pop();
                   });
                 }

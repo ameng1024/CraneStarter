@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -91,6 +95,28 @@ fun CraneApp(container: AppContainer) {
     val sessionProfile by container.session.profile.collectAsStateWithLifecycle(initialValue = null)
     val loggedIn = !token.isNullOrBlank()
     val scope = rememberCoroutineScope()
+
+    // 在线状态：前台立即心跳、之后每 30s 一次，切后台停止；服务端 TTL 90s 会自动判离线。
+    // 未登录时上报器内部直接跳过，不做无意义请求。
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> container.presence.start(scope)
+                Lifecycle.Event.ON_STOP -> container.presence.stop()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        // 组合可能发生在 ON_START 之后，这里补一次判断，避免第一次心跳要等下一次切前台
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            container.presence.start(scope)
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            container.presence.stop()
+        }
+    }
 
     // 结果回传的落点：示例页把值写在这里，能力页直接读，不依赖返回栈时序。
     var lastResult by rememberSaveable { mutableStateOf<String?>(null) }
@@ -322,7 +348,10 @@ fun CraneApp(container: AppContainer) {
                             onBack = { navController.popBackStack() },
                             onOpenRegister = { navController.navigate(AuthRegisterRoute) },
                             onOpenReset = { navController.navigate(AuthResetRoute) },
-                            onSignedIn = { leaveAuth() },
+                            onSignedIn = {
+                                scope.launch { container.presence.beat() }
+                                leaveAuth()
+                            },
                         )
                     }
 
@@ -331,7 +360,10 @@ fun CraneApp(container: AppContainer) {
                             repository = container.auth,
                             onBack = { navController.popBackStack() },
                             onOpenLogin = { navController.navigate(AuthLoginRoute) { launchSingleTop = true } },
-                            onDone = { leaveAuth() },
+                            onDone = {
+                                scope.launch { container.presence.beat() }
+                                leaveAuth()
+                            },
                         )
                     }
 

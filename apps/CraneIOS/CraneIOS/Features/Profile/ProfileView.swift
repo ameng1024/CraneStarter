@@ -148,7 +148,7 @@ struct ProfileView: View {
     private var signOutCard: some View {
         CraneCard(padding: 0) {
             Button {
-                container.session.signOut()
+                Task { await container.signOut() }
             } label: {
                 HStack(spacing: 13) {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)

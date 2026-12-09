@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// 登录示例：账号密码走本地校验，成功后把 token 写进 SessionStore。
-/// 换成真实接口时，只把 `signIn()` 里的赋值换成 network 调用。
+/// 登录页：账密直接走 /api/v1/auth/login，成功后把 Token 写进 SessionStore。
+/// 手机端固定 audience=web，普通用户也能登录（后台的系统账号校验不适用）。
 struct LoginView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
@@ -14,6 +14,7 @@ struct LoginView: View {
     @State private var account = ""
     @State private var password = ""
     @State private var isSubmitting = false
+    @State private var errorMessage: String?
 
     var body: some View {
         ScrollView {
@@ -37,6 +38,17 @@ struct LoginView: View {
         .background(BrandBackground())
         .navigationTitle(L("登录"))
         .navigationBarTitleDisplayMode(.inline)
+        .alert(
+            L("登录失败"),
+            isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )
+        ) {
+            Button(L("好"), role: .cancel) { errorMessage = nil }
+        } message: {
+            Text(errorMessage ?? "")
+        }
     }
 
     private var formCard: some View {
@@ -110,7 +122,7 @@ struct LoginView: View {
                 )
 
                 QuietButton(title: L("退出登录"), isDestructive: true) {
-                    container.session.signOut()
+                    Task { await container.signOut() }
                 }
             }
         }
@@ -122,10 +134,18 @@ struct LoginView: View {
     }
 
     private func signIn() {
+        guard canSubmit, !isSubmitting else { return }
         isSubmitting = true
+        errorMessage = nil
         Task {
-            try? await Task.sleep(for: .milliseconds(500))
-            container.session.signIn(token: "demo-\(UUID().uuidString)")
+            do {
+                let result = try await container.auth.login(account: account, password: password)
+                container.session.signIn(token: result.token)
+                // 登录后立刻补一次心跳，不等下一个 30s
+                await container.presence.beat()
+            } catch {
+                errorMessage = error.localizedDescription
+            }
             isSubmitting = false
         }
     }

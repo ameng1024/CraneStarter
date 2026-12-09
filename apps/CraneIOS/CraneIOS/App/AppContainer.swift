@@ -15,6 +15,8 @@ final class AppContainer {
     let session: SessionStore
     let api: APIClient
     let cache: FileCache
+    let presence: PresenceReporter
+    let auth: AuthRepository
 
     init(config: AppConfig = .current) {
         self.config = config
@@ -26,9 +28,18 @@ final class AppContainer {
         api = APIClient(baseURL: baseURL) { [session] in
             await session.token
         }
+        presence = PresenceReporter(api: api, session: session, config: config)
+        auth = AuthRepository(api: api)
 
         AppLog.app.info(
             "Launched \(config.displayName, privacy: .public) \(config.versionDescription, privacy: .public) [\(config.environment.rawValue, privacy: .public)]"
         )
+    }
+
+    /// 退出登录：先让后台把本设备标离线，再清本地 Token。
+    /// 下线失败不阻塞退出，服务端 90s TTL 到期后同样会消失。
+    func signOut() async {
+        await presence.offline()
+        session.signOut()
     }
 }

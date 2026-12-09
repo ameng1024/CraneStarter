@@ -60,7 +60,7 @@ struct MemberView: View {
                 }
 
                 QuietButton(title: L("退出登录"), isDestructive: true) {
-                    container.session.signOut()
+                    Task { await container.signOut() }
                     dismiss()
                 }
             }

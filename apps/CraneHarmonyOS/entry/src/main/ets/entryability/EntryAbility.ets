@@ -22,6 +22,13 @@ export default class EntryAbility extends UIAbility {
         windowStage.loadContent('pages/Index', (error) => {
           if (error.code) {
             AppLog.error(`加载首页失败: ${error.message}`);
+            return;
+          }
+          // 首页起来时先补一次心跳：onForeground 可能早于容器初始化，那次会被跳过
+          try {
+            AppContainer.get().presence.start();
+          } catch (startError) {
+            AppLog.debug(`presence start skipped: ${(startError as Error).message}`);
           }
         });
       })
@@ -36,10 +43,22 @@ export default class EntryAbility extends UIAbility {
 
   onForeground(): void {
     AppLog.debug('foreground');
+    // 在线状态：前台立即心跳、之后每 30s 一次
+    try {
+      AppContainer.get().presence.start();
+    } catch (error) {
+      AppLog.debug(`presence start skipped: ${(error as Error).message}`);
+    }
   }
 
   onBackground(): void {
     AppLog.debug('background');
+    // 切后台停掉心跳，服务端 90s 后自然判离线
+    try {
+      AppContainer.get().presence.stop();
+    } catch (error) {
+      AppLog.debug(`presence stop skipped: ${(error as Error).message}`);
+    }
   }
 
   onDestroy(): void {

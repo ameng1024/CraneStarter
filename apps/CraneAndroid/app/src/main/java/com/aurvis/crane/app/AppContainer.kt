@@ -5,6 +5,7 @@ import com.aurvis.crane.core.AppConfig
 import com.aurvis.crane.core.database.CraneDatabase
 import com.aurvis.crane.core.database.DemoNoteDao
 import com.aurvis.crane.core.network.ApiClient
+import com.aurvis.crane.core.presence.PresenceReporter
 import com.aurvis.crane.core.settings.SettingsStore
 import com.aurvis.crane.core.storage.FileCache
 import com.aurvis.crane.core.storage.LocalKeyValueStore
@@ -26,10 +27,11 @@ class AppContainer(context: Context) {
     val cache = FileCache(appContext)
     val local = LocalKeyValueStore(appContext)
     val api = ApiClient(AppConfig.apiBaseUrl) { session.currentToken() }
+    val presence = PresenceReporter(appContext, api, session)
 
     val database: CraneDatabase by lazy { CraneDatabase.create(appContext) }
     val notes: DemoNoteDao by lazy { database.demoNoteDao() }
 
-    val auth = AuthRepository(api, session)
+    val auth = AuthRepository(api, session, presence)
     val demo = DemoRepository()
 }

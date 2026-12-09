@@ -4,6 +4,7 @@ export { AppLog } from './src/main/ets/core/AppLog';
 export { GlobalContext } from './src/main/ets/core/GlobalContext';
 export { PreferencesStore } from './src/main/ets/core/PreferencesStore';
 export { SessionStore } from './src/main/ets/core/SessionStore';
+export { PresenceReporter } from './src/main/ets/core/PresenceReporter';
 export { SettingsStore, AppAppearance, AppLanguage } from './src/main/ets/core/SettingsStore';
 export { HttpClient, ApiError } from './src/main/ets/core/HttpClient';
 export type { ApiEnvelope, TokenProvider } from './src/main/ets/core/HttpClient';

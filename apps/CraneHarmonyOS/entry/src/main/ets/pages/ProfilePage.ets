@@ -15,7 +15,7 @@ export struct ProfilePage {
   }
 
   private signOut(): void {
-    this.container.session.clear().then(() => {
+    this.container.signOut().then(() => {
       this.getUIContext().getPromptAction().showToast({ message: $r('app.string.profile_sign_out'), duration: 1500 });
     });
   }

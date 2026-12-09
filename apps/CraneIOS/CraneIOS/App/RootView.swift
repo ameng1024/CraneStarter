@@ -9,6 +9,7 @@ import SwiftUI
 /// 每个 Tab 自带 NavigationStack，互相之间的返回栈不串。
 struct RootView: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         // 语言一变，四个 Tab 的内容整棵重建一次：不需要重启，也不会跳回第一个 Tab。
@@ -33,6 +34,20 @@ struct RootView: View {
         }
         .tint(AppColor.accent)
         .injectingWindowWidth()
+        .task {
+            // 在线状态：进入前台立即心跳一次，之后每 30s 一次
+            container.presence.start()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                container.presence.start()
+            case .inactive, .background:
+                container.presence.stop()
+            @unknown default:
+                break
+            }
+        }
     }
 }
 

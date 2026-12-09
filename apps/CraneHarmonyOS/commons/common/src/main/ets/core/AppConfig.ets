@@ -7,7 +7,7 @@ export class AppConfig {
   static readonly bundleName: string = 'com.aurvis.crane';
   static readonly versionName: string = '1.0';
   static readonly versionCode: number = 1;
-  static readonly apiBaseUrl: string = 'https://api.example.com';
+  static readonly apiBaseUrl: string = 'https://crane.aurvis.com.cn/admin';
   static readonly environment: string = 'debug';
   static readonly pageSize: number = 20;
   /** 帮助页与反馈页展示的联系邮箱，换成产品自己的邮箱即可。 */
