@@ -9,18 +9,27 @@
  *
  * @doc https://umijs.org/docs/guides/proxy
  */
+/**
+ * 本地开发直连 CraneStarter 后端（services/gin-template）。
+ * 后台挂在 /admin 下，请求带 `/admin/api` 前缀，这里改写成后端的 `/api`。
+ * 后端 8080 被别的服务占用时用 ADMIN_API_TARGET 换端口，例如
+ * `ADMIN_API_TARGET=http://127.0.0.1:18080 npm start`。
+ */
+const API_TARGET = process.env.ADMIN_API_TARGET || 'http://127.0.0.1:8080';
+
 export default {
-  /**
-   * 本地开发直连 CraneStarter 后端（services/gin-template）
-   * localhost:8000/api/** -> 127.0.0.1:8080/api/**
-   */
   dev: {
+    '/admin/api/': {
+      target: API_TARGET,
+      changeOrigin: true,
+      pathRewrite: { '^/admin/api': '/api' },
+    },
     '/api/': {
-      target: 'http://127.0.0.1:8080',
+      target: API_TARGET,
       changeOrigin: true,
     },
     '/uploads/': {
-      target: 'http://127.0.0.1:8080',
+      target: API_TARGET,
       changeOrigin: true,
     },
   },

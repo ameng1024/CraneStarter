@@ -354,12 +354,6 @@ export default [
     ],
   },
   {
-    path: '/chatbot',
-    name: 'chatbot',
-    icon: 'robot',
-    component: './chatbot',
-  },
-  {
     path: '/',
     layout: false,
     redirect: '/dashboard/analysis',

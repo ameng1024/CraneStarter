@@ -1,5 +1,3 @@
-// src/pages/chatbot/data.d.ts
-
 export interface ConversationItem {
   key: string;
   label: string;

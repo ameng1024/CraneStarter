@@ -1,4 +1,3 @@
-// src/pages/chatbot/service.ts
 import { OpenAIChatProvider, XRequest } from '@ant-design/x-sdk';
 
 export const CHAT_API_URL =

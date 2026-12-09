@@ -1,13 +1,13 @@
 import { UserOutlined } from '@ant-design/icons';
-import { PageContainer } from '@ant-design/pro-components';
 import { Bubble, Conversations, Sender, Think, XProvider } from '@ant-design/x';
 import type {
   BubbleItemType,
   BubbleListProps,
 } from '@ant-design/x/es/bubble/interface';
 import XMarkdown from '@ant-design/x-markdown';
+import '@ant-design/x-markdown/es/XMarkdown/index.css';
 import { useXChat } from '@ant-design/x-sdk';
-import { Avatar, Card } from 'antd';
+import { Avatar } from 'antd';
 import React, {
   useCallback,
   useEffect,
@@ -113,54 +113,58 @@ const roleConfig: BubbleListProps['role'] = {
   },
 };
 
-const ChatbotPage: React.FC = () => {
+const DEFAULT_CONVERSATIONS: ConversationItem[] = [
+  { key: 'default', label: '💬 新对话', group: '今天', isDraft: true },
+  {
+    key: 'preset-1',
+    label: '🧩 Ant Design 的 Form 表单如何做联动校验？',
+    group: '今天',
+  },
+  {
+    key: 'preset-2',
+    label: '📋 ProTable 如何自定义工具栏按钮？',
+    group: '今天',
+  },
+  {
+    key: 'preset-3',
+    label: '🎨 如何用 antd-style 实现暗色主题切换？',
+    group: '昨天',
+  },
+  {
+    key: 'preset-4',
+    label: '🗂️ ProLayout 侧边菜单如何动态生成？',
+    group: '昨天',
+  },
+  {
+    key: 'preset-5',
+    label: '📊 Ant Design Charts 折线图数据格式',
+    group: '昨天',
+  },
+  {
+    key: 'preset-6',
+    label: '🚀 Ant Design Pro 如何接入后端权限系统？',
+    group: '更早',
+  },
+  {
+    key: 'preset-7',
+    label: '🔍 ProForm 中 Select 远程搜索怎么实现？',
+    group: '更早',
+  },
+  {
+    key: 'preset-8',
+    label: '⚙️ Ant Design Token 定制主题最佳实践',
+    group: '更早',
+  },
+];
+
+const ChatAssistant: React.FC = () => {
   const { styles } = useStyles();
   const idCounter = useRef(0);
   const generateId = useCallback(() => `conv-${++idCounter.current}`, []);
 
-  const [conversations, setConversations] = useState<ConversationItem[]>([
-    { key: 'default', label: '💬 新对话', group: '今天', isDraft: true },
-    {
-      key: 'preset-1',
-      label: '🧩 Ant Design 的 Form 表单如何做联动校验？',
-      group: '今天',
-    },
-    {
-      key: 'preset-2',
-      label: '📋 ProTable 如何自定义工具栏按钮？',
-      group: '今天',
-    },
-    {
-      key: 'preset-3',
-      label: '🎨 如何用 antd-style 实现暗色主题切换？',
-      group: '昨天',
-    },
-    {
-      key: 'preset-4',
-      label: '🗂️ ProLayout 侧边菜单如何动态生成？',
-      group: '昨天',
-    },
-    {
-      key: 'preset-5',
-      label: '📊 Ant Design Charts 折线图数据格式',
-      group: '昨天',
-    },
-    {
-      key: 'preset-6',
-      label: '🚀 Ant Design Pro 如何接入后端权限系统？',
-      group: '更早',
-    },
-    {
-      key: 'preset-7',
-      label: '🔍 ProForm 中 Select 远程搜索怎么实现？',
-      group: '更早',
-    },
-    {
-      key: 'preset-8',
-      label: '⚙️ Ant Design Token 定制主题最佳实践',
-      group: '更早',
-    },
-  ]);
+  const [conversations, setConversations] = useState<ConversationItem[]>(
+    DEFAULT_CONVERSATIONS,
+  );
   const [activeKey, setActiveKey] = useState<string>('default');
   const [inputValue, setInputValue] = useState('');
 
@@ -224,109 +228,75 @@ const ChatbotPage: React.FC = () => {
   const hasMessages = parsedMessages.length > 0;
 
   return (
-    <PageContainer
-      ghost
-      childrenContentStyle={{
-        paddingBlock: 0,
-        height: 'calc(100vh - 160px)',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-      }}
-    >
-      <Card
-        variant="borderless"
-        style={{
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-        styles={{
-          body: {
-            flex: 1,
-            padding: 0,
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-          },
-        }}
-      >
-        <XProvider>
-          <div className={styles.layout}>
-            <div className={styles.sidebar}>
-              <Conversations
-                items={conversations}
-                activeKey={activeKey}
-                onActiveChange={setActiveKey}
-                groupable
-                menu={(conversation) => ({
-                  items: [{ key: 'delete', label: '删除', danger: true }],
-                  onClick: ({ key }) => {
-                    if (key === 'delete') {
-                      setConversations((prev) => {
-                        const next = prev.filter(
-                          (c) => c.key !== conversation.key,
-                        );
-                        if (next.length === 0) {
-                          const key = generateId();
-                          next.push({
-                            key,
-                            label: '💬 新对话',
-                            group: '今天',
-                            isDraft: true,
-                          });
-                          setActiveKey(key);
-                        } else if (activeKey === conversation.key) {
-                          setActiveKey(next[0]?.key ?? '');
-                        }
-                        return next;
+    <XProvider>
+      <div className={styles.root}>
+        <div className={styles.sidebar}>
+          <Conversations
+            items={conversations}
+            activeKey={activeKey}
+            onActiveChange={setActiveKey}
+            groupable
+            menu={(conversation) => ({
+              items: [{ key: 'delete', label: '删除', danger: true }],
+              onClick: ({ key }) => {
+                if (key === 'delete') {
+                  setConversations((prev) => {
+                    const next = prev.filter((c) => c.key !== conversation.key);
+                    if (next.length === 0) {
+                      const key = generateId();
+                      next.push({
+                        key,
+                        label: '💬 新对话',
+                        group: '今天',
+                        isDraft: true,
                       });
+                      setActiveKey(key);
+                    } else if (activeKey === conversation.key) {
+                      setActiveKey(next[0]?.key ?? '');
                     }
-                  },
-                })}
-                creation={{ onClick: newChat, label: '新建对话' }}
+                    return next;
+                  });
+                }
+              },
+            })}
+            creation={{ onClick: newChat, label: '新建对话' }}
+          />
+        </div>
+
+        <div className={styles.main}>
+          {hasMessages && (
+            <div className={styles.messages}>
+              <Bubble.List
+                items={bubbleItems}
+                role={roleConfig}
+                autoScroll
+                styles={{ root: { maxWidth: 940 } }}
               />
             </div>
+          )}
 
-            <div className={styles.main}>
-              {hasMessages && (
-                <div className={styles.messages}>
-                  <Bubble.List
-                    items={bubbleItems}
-                    role={roleConfig}
-                    autoScroll
-                    styles={{ root: { maxWidth: 940 } }}
-                  />
-                </div>
-              )}
-
-              <div
-                className={hasMessages ? styles.footer : styles.footerCenter}
-              >
-                {!hasMessages && (
-                  <div className={styles.welcomeTitle}>
-                    <TypewriterTitle />
-                  </div>
-                )}
-                <Sender
-                  value={inputValue}
-                  onChange={setInputValue}
-                  loading={isRequesting}
-                  onSubmit={sendMessage}
-                  onCancel={abort}
-                  placeholder="输入消息，按 Enter 发送..."
-                  autoSize={{ minRows: 4, maxRows: 8 }}
-                  style={{ maxWidth: 940, width: '100%' }}
-                  styles={{ input: { paddingBlock: 0 } }}
-                />
+          <div className={hasMessages ? styles.footer : styles.footerCenter}>
+            {!hasMessages && (
+              <div className={styles.welcomeTitle}>
+                <TypewriterTitle />
               </div>
-            </div>
+            )}
+            <Sender
+              value={inputValue}
+              onChange={setInputValue}
+              loading={isRequesting}
+              onSubmit={sendMessage}
+              onCancel={abort}
+              placeholder="输入消息，按 Enter 发送..."
+              autoSize={{ minRows: 4, maxRows: 8 }}
+              style={{ maxWidth: 940, width: '100%' }}
+              styles={{ input: { paddingBlock: 0 } }}
+            />
           </div>
-        </XProvider>
-      </Card>
-    </PageContainer>
+        </div>
+      </div>
+    </XProvider>
   );
 };
 
-export default ChatbotPage;
+export default ChatAssistant;

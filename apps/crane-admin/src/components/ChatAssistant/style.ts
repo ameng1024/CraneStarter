@@ -1,20 +1,29 @@
-// src/pages/chatbot/style.ts
 import { createStyles } from 'antd-style';
 
 export const useStyles = createStyles(({ css, token }) => ({
-  layout: css`
+  root: css`
     display: flex;
     flex: 1;
+    min-height: 0;
     overflow: hidden;
+    background: ${token.colorBgContainer};
+    border: 1px solid ${token.colorBorderSecondary};
+    border-radius: ${token.borderRadiusLG}px;
   `,
 
   sidebar: css`
     width: 260px;
-    background: ${token.colorBgContainer};
+    flex: none;
+    background: ${token.colorBgLayout};
     border-right: 1px solid ${token.colorBorderSecondary};
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding: ${token.paddingXS}px;
+
+    @media (max-width: 768px) {
+      display: none;
+    }
   `,
 
   main: css`
@@ -68,8 +77,13 @@ export const useStyles = createStyles(({ css, token }) => ({
     animation: chatbot-blink 0.8s step-end infinite;
 
     @keyframes chatbot-blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0; }
+      0%,
+      100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0;
+      }
     }
   `,
 }));
