@@ -9,6 +9,7 @@ import com.aurvis.crane.core.settings.SettingsStore
 import com.aurvis.crane.core.storage.FileCache
 import com.aurvis.crane.core.storage.LocalKeyValueStore
 import com.aurvis.crane.core.storage.SessionStore
+import com.aurvis.crane.feature.auth.AuthRepository
 import com.aurvis.crane.feature.demo.DemoRepository
 
 /**
@@ -29,5 +30,6 @@ class AppContainer(context: Context) {
     val database: CraneDatabase by lazy { CraneDatabase.create(appContext) }
     val notes: DemoNoteDao by lazy { database.demoNoteDao() }
 
+    val auth = AuthRepository(api, session)
     val demo = DemoRepository()
 }

@@ -12,6 +12,7 @@
 | 环境配置（Debug/Release） | `AppConfig` | `AppConfig` + BuildConfig | `AppConfig` |
 | 网络层（统一 `code/message/data` 契约） | `APIClient` actor | `ApiClient` + OkHttp | `HttpClient` |
 | Token 存储 | Keychain + `SessionStore` | DataStore + `SessionStore` | Preferences + `SessionStore` |
+| 账号体系（登录 / 注册 / 找回密码） | — | `feature/auth`，接真实接口 | — |
 | 偏好设置 | `SettingsStore` | `SettingsStore` | `SettingsStore` |
 | 外观（跟随系统/浅色/深色） | ✅ | ✅ | ✅ |
 | 中英文资源 | String Catalog | `values` / `values-en` | `base` / `en_US` |
@@ -27,7 +28,8 @@
 - 能力 `feature/playground`：对齐 Compose / Flutter / 鸿蒙三个参考项目后收下来的三章（核心、导航、拓展），每条都能点进一个可运行示例。
 - 组件 `feature/components`：通用组件陈列位，暂时留空，接入组件库后按分类铺开。
 - 业务 `feature/business`：产品主流程的落点，暂时留空，业务页面定下来直接接进这条导航。
-- 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录，登录后展示昵称、已登录状态和退出登录；下面是设置、帮助中心、意见反馈、关于我们。
+- 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录、下方还有注册入口；登录后展示服务端返回的昵称、邮箱和角色胶囊（普通用户 / 管理员），退出登录走 `/auth/logout` 后再清本机 Token；下面是设置、帮助中心、意见反馈、关于我们。
+- 账号 `feature/auth`：`LoginScreen`（账号或邮箱 + 密码）、`RegisterScreen`（用户名 + 邮箱 + 密码 + 协议）、`ResetPasswordScreen`（邮箱验证码 → 新密码）三页，分别对应 `POST /api/v1/auth/login`（`audience=web`）、`/auth/register`、`/auth/password/code`、`/auth/password/reset`。校验口径与后端 binding 对齐，放在 `AuthValidation`，单测在 `AuthValidationTest`；Token 与账号摘要一起落 DataStore，登录后各页读同一份 `session.profile`。
 - 设置 `feature/settings`：主题、语言、清缓存三张卡由 `SettingsCards` 提供，能力页拓展章节复用同一份实现；调试包额外显示环境、API、Bundle ID。
 - 我的 → 帮助中心 `feature/help`：就地展开的常见问题 + 邮件联系（邮箱取 `AppConfig.supportEmail`）。
 - 我的 → 意见反馈 `feature/feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。

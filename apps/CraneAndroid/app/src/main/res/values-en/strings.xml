@@ -268,4 +268,49 @@
 
     <string name="error_no_browser">No browser available</string>
     <string name="error_no_mail_app">No mail app available</string>
+
+    <!-- Account: sign in / sign up / password reset -->
+    <string name="auth_login_title">Sign in</string>
+    <string name="auth_login_subtitle">Sign in with your username or email. Same account as the website and admin.</string>
+    <string name="auth_login_sync_hint">Your profile is available under Me. Sessions last 24 hours.</string>
+    <string name="auth_account_label">Username or email</string>
+    <string name="auth_account_hint">3–20 characters, or your registered email</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_password_hint">At least 8 characters with letters and digits</string>
+    <string name="auth_password_show">Show</string>
+    <string name="auth_password_hide">Hide</string>
+    <string name="auth_login_action">Sign in</string>
+    <string name="auth_forgot">Forgot password?</string>
+    <string name="auth_register">Create account</string>
+    <string name="auth_register_title">Create account</string>
+    <string name="auth_register_subtitle">One account works in the app and on the website. Use at least 8 characters with letters and digits.</string>
+    <string name="auth_username_label">Username</string>
+    <string name="auth_username_hint">3–20 characters, no spaces</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_confirm_password">Confirm password</string>
+    <string name="auth_register_action">Create account</string>
+    <string name="auth_register_has_account">Already have an account?</string>
+    <string name="auth_go_login">Sign in</string>
+    <string name="auth_register_done_title">Account created</string>
+    <string name="auth_register_done_body">Your account is ready and already signed in.</string>
+    <string name="auth_register_done_account">Welcome, %1$s</string>
+    <string name="auth_register_done_hint">View your profile under Me. Change your password on the website account page.</string>
+    <string name="auth_start">Get started</string>
+    <string name="auth_reset_title">Reset password</string>
+    <string name="auth_reset_subtitle">We will email a 6-digit code to your registered address.</string>
+    <string name="auth_send_code">Send code</string>
+    <string name="auth_code_label">Verification code</string>
+    <string name="auth_code_hint">6 digits, valid for 10 minutes</string>
+    <string name="auth_new_password">New password</string>
+    <string name="auth_reset_action">Reset password</string>
+    <string name="auth_change_email">Use another email</string>
+    <string name="auth_reset_has_account">Remembered it?</string>
+    <string name="auth_reset_done_title">Password reset</string>
+    <string name="auth_reset_done_body">Sign in again with your new password.</string>
+    <string name="auth_reset_done_notice">Password updated. The old one no longer works.</string>
+    <string name="auth_debug_code">Local debug code: %1$s</string>
+    <string name="auth_agreement_prefix">I agree to the </string>
+    <string name="auth_agreement_connector"> and </string>
+    <string name="auth_agreement_terms">User Agreement</string>
+    <string name="auth_agreement_privacy">Privacy Policy</string>
 </resources>

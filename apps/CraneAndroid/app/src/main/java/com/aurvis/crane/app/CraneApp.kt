@@ -39,12 +39,14 @@ import androidx.navigation.toRoute
 import com.aurvis.crane.R
 import com.aurvis.crane.core.design.CraneBackground
 import com.aurvis.crane.core.navigation.AboutRoute
+import com.aurvis.crane.core.navigation.AuthLoginRoute
+import com.aurvis.crane.core.navigation.AuthRegisterRoute
+import com.aurvis.crane.core.navigation.AuthResetRoute
 import com.aurvis.crane.core.navigation.BusinessRoute
 import com.aurvis.crane.core.navigation.ComponentsRoute
 import com.aurvis.crane.core.navigation.DatabaseDemoRoute
 import com.aurvis.crane.core.navigation.FeedbackRoute
 import com.aurvis.crane.core.navigation.HelpRoute
-import com.aurvis.crane.core.navigation.LoginDemoRoute
 import com.aurvis.crane.core.navigation.MemberDemoRoute
 import com.aurvis.crane.core.navigation.NavArgsDemoRoute
 import com.aurvis.crane.core.navigation.NavResultDemoRoute
@@ -59,7 +61,9 @@ import com.aurvis.crane.feature.about.AboutScreen
 import com.aurvis.crane.feature.business.BusinessScreen
 import com.aurvis.crane.feature.components.ComponentsScreen
 import com.aurvis.crane.feature.demo.DatabaseDemoScreen
-import com.aurvis.crane.feature.demo.LoginDemoScreen
+import com.aurvis.crane.feature.auth.LoginScreen
+import com.aurvis.crane.feature.auth.RegisterScreen
+import com.aurvis.crane.feature.auth.ResetPasswordScreen
 import com.aurvis.crane.feature.demo.MemberDemoScreen
 import com.aurvis.crane.feature.demo.ScreenAdaptDemoScreen
 import com.aurvis.crane.feature.demo.NavArgsDemoScreen
@@ -84,6 +88,7 @@ import kotlinx.coroutines.launch
 fun CraneApp(container: AppContainer) {
     val navController = rememberNavController()
     val token by container.session.token.collectAsStateWithLifecycle(initialValue = null)
+    val sessionProfile by container.session.profile.collectAsStateWithLifecycle(initialValue = null)
     val loggedIn = !token.isNullOrBlank()
     val scope = rememberCoroutineScope()
 
@@ -104,6 +109,13 @@ fun CraneApp(container: AppContainer) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    // 认证流程结束后回到底下的页面：先清掉登录页，再退一层。
+    fun leaveAuth() {
+        if (!navController.popBackStack<AuthLoginRoute>(inclusive = true)) {
+            navController.popBackStack()
         }
     }
 
@@ -184,7 +196,7 @@ fun CraneApp(container: AppContainer) {
                                     DemoDestination.NavResult -> navController.navigate(NavResultDemoRoute)
                                     // 登录拦截：未登录先进登录页，登录后回到能力页再点一次即放行。
                                     DemoDestination.LoginGate -> navController.navigate(
-                                        if (loggedIn) MemberDemoRoute else LoginDemoRoute,
+                                        if (loggedIn) MemberDemoRoute else AuthLoginRoute,
                                     )
                                     DemoDestination.ScreenAdapt -> navController.navigate(ScreenAdaptDemoRoute)
                                 }
@@ -203,9 +215,12 @@ fun CraneApp(container: AppContainer) {
                     composable<ProfileRoute> {
                         ProfileScreen(
                             loggedIn = loggedIn,
+                            sessionProfile = sessionProfile,
+                            repository = container.auth,
                             versionName = container.config.versionName,
-                            onSignIn = { navController.navigate(LoginDemoRoute) },
-                            onSignOut = { scope.launch { container.session.save(null) } },
+                            onSignIn = { navController.navigate(AuthLoginRoute) },
+                            onSignUp = { navController.navigate(AuthRegisterRoute) },
+                            onSignOut = { scope.launch { container.auth.logout() } },
                             onOpenSettings = { navController.navigate(SettingsRoute) },
                             onOpenHelp = { navController.navigate(HelpRoute) },
                             onOpenFeedback = { navController.navigate(FeedbackRoute) },
@@ -272,7 +287,7 @@ fun CraneApp(container: AppContainer) {
                             store = container.local,
                             cache = container.cache,
                             session = container.session,
-                            onOpenLogin = { navController.navigate(LoginDemoRoute) },
+                            onOpenLogin = { navController.navigate(AuthLoginRoute) },
                             onBack = { navController.popBackStack() },
                         )
                     }
@@ -301,11 +316,35 @@ fun CraneApp(container: AppContainer) {
                         )
                     }
 
-                    composable<LoginDemoRoute> {
-                        LoginDemoScreen(
-                            session = container.session,
-                            loggedIn = loggedIn,
+                    composable<AuthLoginRoute> {
+                        LoginScreen(
+                            repository = container.auth,
                             onBack = { navController.popBackStack() },
+                            onOpenRegister = { navController.navigate(AuthRegisterRoute) },
+                            onOpenReset = { navController.navigate(AuthResetRoute) },
+                            onSignedIn = { leaveAuth() },
+                        )
+                    }
+
+                    composable<AuthRegisterRoute> {
+                        RegisterScreen(
+                            repository = container.auth,
+                            onBack = { navController.popBackStack() },
+                            onOpenLogin = { navController.navigate(AuthLoginRoute) { launchSingleTop = true } },
+                            onDone = { leaveAuth() },
+                        )
+                    }
+
+                    composable<AuthResetRoute> {
+                        ResetPasswordScreen(
+                            repository = container.auth,
+                            onBack = { navController.popBackStack() },
+                            onOpenLogin = {
+                                navController.navigate(AuthLoginRoute) {
+                                    popUpTo<AuthResetRoute> { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
                         )
                     }
 
@@ -324,7 +363,7 @@ fun CraneApp(container: AppContainer) {
                         } else {
                             // 真正的路由拦截点：未登录直接改道登录页，不进业务页面。
                             LaunchedEffect(Unit) {
-                                navController.navigate(LoginDemoRoute) {
+                                navController.navigate(AuthLoginRoute) {
                                     popUpTo<MemberDemoRoute> { inclusive = true }
                                 }
                             }

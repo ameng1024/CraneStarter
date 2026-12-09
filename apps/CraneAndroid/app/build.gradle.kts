@@ -23,8 +23,11 @@ android {
 
     buildTypes {
         debug {
-            // 线上接口经 /admin/api/ 反代到 Go 服务，客户端路径里保留 /api/v1 前缀
-            buildConfigField("String", "API_BASE_URL", "\"https://crane.aurvis.com.cn/admin\"")
+            // 线上接口经 /admin/api/ 反代到 Go 服务，客户端路径里保留 /api/v1 前缀。
+            // 真机连本地后端时加参数覆盖：-PcraneApiBaseUrl=http://127.0.0.1:18080（配合 adb reverse）。
+            val debugApiBase = (project.findProperty("craneApiBaseUrl") as String?)
+                ?: "https://crane.aurvis.com.cn/admin"
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiBase\"")
             buildConfigField("String", "APP_ENVIRONMENT", "\"debug\"")
         }
         release {

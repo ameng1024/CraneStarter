@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +42,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aurvis.crane.R
 import com.aurvis.crane.core.AppConfig
 import com.aurvis.crane.core.design.CraneCard
@@ -50,17 +55,23 @@ import com.aurvis.crane.core.design.SettingsRow
 import com.aurvis.crane.core.design.StatusPill
 import com.aurvis.crane.core.design.Success
 import com.aurvis.crane.core.design.Warning
+import com.aurvis.crane.core.storage.AuthProfile
+import com.aurvis.crane.feature.auth.AccountProfile
+import com.aurvis.crane.feature.auth.AuthRepository
 
 /**
  * 我的：账号、服务入口与版本信息。
- * 未登录点账号卡去登录；登录后在同位置展示身份与退出入口（退出要二次确认）。
+ * 未登录点账号卡去登录；登录后展示服务端返回的资料（昵称、邮箱、角色），退出要二次确认。
  * 合规文件统一收在「关于我们」里，这里不再重复列出。
  */
 @Composable
 fun ProfileScreen(
     loggedIn: Boolean,
+    sessionProfile: AuthProfile?,
+    repository: AuthRepository,
     versionName: String,
     onSignIn: () -> Unit,
+    onSignUp: () -> Unit,
     onSignOut: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
@@ -69,6 +80,15 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
+    val viewModel: ProfileAccountViewModel = viewModel(
+        factory = viewModelFactory { initializer { ProfileAccountViewModel(repository) } },
+    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // 登录态变化时重新拉资料：刚登录进来就能看到昵称与邮箱。
+    LaunchedEffect(loggedIn) {
+        if (loggedIn) viewModel.load()
+    }
 
     Column(
         modifier = modifier
@@ -84,7 +104,13 @@ fun ProfileScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
 
-        AccountCard(loggedIn = loggedIn, onSignIn = onSignIn)
+        AccountCard(
+            loggedIn = loggedIn,
+            sessionProfile = sessionProfile,
+            remote = state.profile,
+            onSignIn = onSignIn,
+            onSignUp = onSignUp,
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionHeader(stringResource(R.string.profile_section_service))
@@ -177,7 +203,21 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun AccountCard(loggedIn: Boolean, onSignIn: () -> Unit) {
+private fun AccountCard(
+    loggedIn: Boolean,
+    sessionProfile: AuthProfile?,
+    remote: AccountProfile?,
+    onSignIn: () -> Unit,
+    onSignUp: () -> Unit,
+) {
+    val displayName = remote?.nickname?.takeIf { it.isNotBlank() }
+        ?: remote?.username?.takeIf { it.isNotBlank() }
+        ?: sessionProfile?.username
+        ?: stringResource(R.string.profile_name_signed_in)
+    val email = remote?.email?.takeIf { it.isNotBlank() } ?: sessionProfile?.email.orEmpty()
+    val role = remote?.role?.takeIf { it.isNotBlank() } ?: sessionProfile?.role.orEmpty()
+    val isAdmin = role.equals("admin", ignoreCase = true)
+
     CraneCard(contentPadding = PaddingValues(0.dp)) {
         Row(
             modifier = Modifier
@@ -204,29 +244,32 @@ private fun AccountCard(loggedIn: Boolean, onSignIn: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = stringResource(
-                            if (loggedIn) R.string.profile_name_signed_in
-                            else R.string.profile_name_guest,
-                        ),
+                        text = if (loggedIn) displayName else stringResource(R.string.profile_name_guest),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     if (loggedIn) {
                         StatusPill(
-                            text = stringResource(R.string.status_logged_in),
-                            tint = Success,
+                            text = stringResource(
+                                if (isAdmin) R.string.profile_role_admin else R.string.profile_role_user,
+                            ),
+                            tint = if (isAdmin) Warning else Success,
                         )
                     }
                 }
                 Text(
-                    text = stringResource(
-                        if (loggedIn) R.string.profile_hint_signed_in
-                        else R.string.profile_hint_guest,
-                    ),
+                    text = when {
+                        loggedIn && email.isNotBlank() -> email
+                        loggedIn -> stringResource(R.string.profile_hint_signed_in)
+                        else -> stringResource(R.string.profile_hint_guest)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -235,6 +278,29 @@ private fun AccountCard(loggedIn: Boolean, onSignIn: () -> Unit) {
                     imageVector = Icons.Filled.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        if (!loggedIn) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onSignUp)
+                    .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_no_account),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.auth_register),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.secondary,
                 )
             }
         }

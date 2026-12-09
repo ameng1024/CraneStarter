@@ -103,6 +103,9 @@
 
     <!-- 我的 -->
     <string name="profile_title">我的</string>
+    <string name="profile_role_user">普通用户</string>
+    <string name="profile_role_admin">管理员</string>
+    <string name="profile_no_account">还没有账号？</string>
     <string name="profile_name_signed_in">CraneStarter 用户</string>
     <string name="profile_name_guest">登录 / 注册</string>
     <string name="profile_hint_signed_in">个人账号</string>
@@ -268,4 +271,49 @@
 
     <string name="error_no_browser">没有找到可用的浏览器</string>
     <string name="error_no_mail_app">没有找到可用的邮件应用</string>
+
+    <!-- 账号：登录 / 注册 / 找回密码 -->
+    <string name="auth_login_title">登录</string>
+    <string name="auth_login_subtitle">用账号或邮箱登录，和官网、后台是同一套账号。</string>
+    <string name="auth_login_sync_hint">登录后可在「我的」查看账号资料，登录态有效期 24 小时。</string>
+    <string name="auth_account_label">账号或邮箱</string>
+    <string name="auth_account_hint">3–20 个字符的用户名，或注册邮箱</string>
+    <string name="auth_password_label">密码</string>
+    <string name="auth_password_hint">至少 8 位，含字母和数字</string>
+    <string name="auth_password_show">显示</string>
+    <string name="auth_password_hide">隐藏</string>
+    <string name="auth_login_action">登录</string>
+    <string name="auth_forgot">忘记密码？</string>
+    <string name="auth_register">注册账号</string>
+    <string name="auth_register_title">创建账号</string>
+    <string name="auth_register_subtitle">注册后可直接在 App 与官网登录，密码至少 8 位并包含字母和数字。</string>
+    <string name="auth_username_label">用户名</string>
+    <string name="auth_username_hint">3–20 个字符，不含空格</string>
+    <string name="auth_email_label">邮箱</string>
+    <string name="auth_confirm_password">确认密码</string>
+    <string name="auth_register_action">创建账号</string>
+    <string name="auth_register_has_account">已有账号？</string>
+    <string name="auth_go_login">去登录</string>
+    <string name="auth_register_done_title">注册成功</string>
+    <string name="auth_register_done_body">账号已创建并自动登录。</string>
+    <string name="auth_register_done_account">欢迎，%1$s</string>
+    <string name="auth_register_done_hint">账号资料可以在「我的」查看，密码可在官网账户页修改。</string>
+    <string name="auth_start">开始使用</string>
+    <string name="auth_reset_title">找回密码</string>
+    <string name="auth_reset_subtitle">用注册邮箱接收 6 位验证码，验证后设置新密码。</string>
+    <string name="auth_send_code">发送验证码</string>
+    <string name="auth_code_label">验证码</string>
+    <string name="auth_code_hint">6 位数字，10 分钟内有效</string>
+    <string name="auth_new_password">新密码</string>
+    <string name="auth_reset_action">重置密码</string>
+    <string name="auth_change_email">换个邮箱</string>
+    <string name="auth_reset_has_account">想起来了？</string>
+    <string name="auth_reset_done_title">密码已重置</string>
+    <string name="auth_reset_done_body">用新密码重新登录即可。</string>
+    <string name="auth_reset_done_notice">密码已重置，旧密码已失效。</string>
+    <string name="auth_debug_code">本地调试验证码：%1$s</string>
+    <string name="auth_agreement_prefix">我已阅读并同意</string>
+    <string name="auth_agreement_connector">与</string>
+    <string name="auth_agreement_terms">《用户协议》</string>
+    <string name="auth_agreement_privacy">《隐私政策》</string>
 </resources>

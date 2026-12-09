@@ -54,7 +54,13 @@ data class NavArgsDemoRoute(
 data object NavResultDemoRoute
 
 @Serializable
-data object LoginDemoRoute
+data object AuthLoginRoute
+
+@Serializable
+data object AuthRegisterRoute
+
+@Serializable
+data object AuthResetRoute
 
 @Serializable
 data object MemberDemoRoute
