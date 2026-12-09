@@ -1,4 +1,5 @@
 export default {
+  'menu.templates': 'Templates',
   'menu.welcome': 'Welcome',
   'menu.gen': 'UI Generator',
   'menu.analytics': 'Analytics',

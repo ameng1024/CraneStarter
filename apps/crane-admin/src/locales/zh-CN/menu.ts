@@ -1,4 +1,5 @@
 export default {
+  'menu.templates': '模板示例',
   'menu.welcome': '欢迎',
   'menu.gen': '生成界面',
   'menu.analytics': '数据分析',

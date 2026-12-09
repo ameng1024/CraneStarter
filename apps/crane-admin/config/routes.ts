@@ -70,23 +70,6 @@ export default [
     access: 'canAdmin',
   },
   {
-    path: '/admin',
-    name: 'admin',
-    icon: 'crown',
-    access: 'canAdmin',
-    routes: [
-      {
-        path: '/admin',
-        redirect: '/admin/sub-page',
-      },
-      {
-        path: '/admin/sub-page',
-        name: 'sub-page',
-        component: './Admin',
-      },
-    ],
-  },
-  {
     path: '/system',
     name: 'system',
     icon: 'setting',
@@ -146,7 +129,32 @@ export default [
     ],
   },
   {
+    path: '/templates',
+    name: 'templates',
+    icon: 'appstore',
+    component: './templates',
+  },
+  {
+    path: '/admin',
+    hideInMenu: true,
+    name: 'admin',
+    icon: 'crown',
+    access: 'canAdmin',
+    routes: [
+      {
+        path: '/admin',
+        redirect: '/admin/sub-page',
+      },
+      {
+        path: '/admin/sub-page',
+        name: 'sub-page',
+        component: './Admin',
+      },
+    ],
+  },
+  {
     path: '/dashboard',
+    hideInMenu: true,
     name: 'dashboard',
     icon: 'dashboard',
     routes: [
@@ -176,6 +184,7 @@ export default [
   },
   {
     path: '/form',
+    hideInMenu: true,
     icon: 'form',
     name: 'form',
     routes: [
@@ -205,6 +214,7 @@ export default [
   },
   {
     path: '/list',
+    hideInMenu: true,
     icon: 'table',
     name: 'list',
     routes: [
@@ -263,6 +273,7 @@ export default [
   },
   {
     path: '/profile',
+    hideInMenu: true,
     name: 'profile',
     icon: 'profile',
     routes: [
@@ -288,6 +299,7 @@ export default [
     name: 'result',
     icon: 'checkCircle',
     path: '/result',
+    hideInMenu: true,
     routes: [
       {
         path: '/result',
@@ -311,6 +323,7 @@ export default [
     name: 'exception',
     icon: 'warning',
     path: '/exception',
+    hideInMenu: true,
     routes: [
       {
         path: '/exception',
@@ -340,6 +353,7 @@ export default [
     name: 'account',
     icon: 'user',
     path: '/account',
+    hideInMenu: true,
     routes: [
       {
         path: '/account',
@@ -362,7 +376,7 @@ export default [
   {
     path: '/',
     layout: false,
-    redirect: '/dashboard/analysis',
+    redirect: '/welcome',
   },
   {
     component: './exception/404',

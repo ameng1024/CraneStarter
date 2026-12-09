@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1500, height: 950 }, deviceScaleFactor: 2 });
+await p.goto('http://127.0.0.1:8000/admin/user/login', { waitUntil: 'networkidle' });
+await p.getByPlaceholder('请输入用户名').fill('admin');
+await p.getByPlaceholder('请输入密码').fill('ant.design');
+await p.getByRole('button', { name: '登 录' }).click();
+await p.waitForTimeout(3000);
+console.log('url after login:', p.url());
+await p.screenshot({ path: '/tmp/admin-menu-home.png', fullPage: true });
+await p.goto('http://127.0.0.1:8000/admin/templates', { waitUntil: 'networkidle' });
+await p.waitForTimeout(2000);
+await p.screenshot({ path: '/tmp/admin-templates.png', fullPage: true });
+console.log('menu:', await p.locator('.ant-menu-root').innerText().catch(()=>'-'));
+await b.close();

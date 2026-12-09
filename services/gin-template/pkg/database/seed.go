@@ -1,7 +1,9 @@
 package database
 
 import (
+	"errors"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -10,6 +12,41 @@ import (
 
 	"github.com/d60-Lab/gin-template/internal/model"
 )
+
+// isDuplicateKey 判断是否为唯一键冲突，用于「并发/历史脏数据」时把插入当作已完成
+func isDuplicateKey(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "duplicate key") || strings.Contains(msg, "unique constraint")
+}
+
+// ensureSeedUser 幂等地补齐一个内置账号：
+// 已存在（包括被软删除的）就恢复成可用状态，不存在才插入。
+// 老实现只按 username 计数，账号被软删过就会撞主键，直接把服务启崩。
+func ensureSeedUser(db *gorm.DB, user *model.User) error {
+	var existing model.User
+	err := db.Unscoped().
+		Where("id = ? OR username = ?", user.ID, user.Username).
+		First(&existing).Error
+	switch {
+	case err == nil:
+		return db.Unscoped().Model(&model.User{}).
+			Where("id = ?", existing.ID).
+			Updates(map[string]any{"deleted_at": nil, "disabled": false}).Error
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		if createErr := db.Create(user).Error; createErr != nil {
+			if isDuplicateKey(createErr) {
+				return nil
+			}
+			return createErr
+		}
+		return nil
+	default:
+		return err
+	}
+}
 
 // 首次启动创建 admin 时使用；不设置则保留模板默认口令。
 func initialAdminPassword() string {
@@ -22,12 +59,18 @@ func initialAdminPassword() string {
 // SeedDefaultAccount 首次启动时准备一个可登录的默认账号，
 // 让管理端个人中心 / 个人设置页能直接联调。已存在则不处理。
 func SeedDefaultAccount(db *gorm.DB) error {
-	var count int64
-	if err := db.Model(&model.User{}).Where("username = ?", "admin").Count(&count).Error; err != nil {
+	var adminCount int64
+	if err := db.Unscoped().Model(&model.User{}).Where("username = ?", "admin").Count(&adminCount).Error; err != nil {
 		return err
 	}
-	if count > 0 {
-		return nil
+	if adminCount > 0 {
+		// 账号已存在（可能被软删）：恢复可用，保留原密码
+		if err := db.Unscoped().Model(&model.User{}).
+			Where("username = ?", "admin").
+			Updates(map[string]any{"deleted_at": nil, "disabled": false, "role": model.RoleSystem}).Error; err != nil {
+			return err
+		}
+		return ensureAdminNotificationSettings(db, "admin")
 	}
 
 	hashed, err := bcrypt.GenerateFromPassword([]byte(initialAdminPassword()), 14) // pragma: allowlist secret
@@ -53,20 +96,37 @@ func SeedDefaultAccount(db *gorm.DB) error {
 		CreatedAt:        time.Now(),
 		UpdatedAt:        time.Now(),
 	}
-	if err := db.Create(admin).Error; err != nil {
+	if err := ensureSeedUser(db, admin); err != nil {
 		return err
 	}
 
+	return ensureAdminNotificationSettings(db, admin.Username)
+}
+
+// ensureAdminNotificationSettings 补齐默认通知开关，已存在则跳过
+func ensureAdminNotificationSettings(db *gorm.DB, username string) error {
+	var admin model.User
+	if err := db.Unscoped().Where("username = ?", username).First(&admin).Error; err != nil {
+		return err
+	}
 	for _, key := range []string{"user-message", "system-message", "todo-task"} {
+		var count int64
+		if err := db.Model(&model.UserNotificationSetting{}).
+			Where("user_id = ? AND key = ?", admin.ID, key).
+			Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			continue
+		}
 		if err := db.Create(&model.UserNotificationSetting{
 			UserID:  admin.ID,
 			Key:     key,
 			Enabled: true,
-		}).Error; err != nil {
+		}).Error; err != nil && !isDuplicateKey(err) {
 			return err
 		}
 	}
-
 	return nil
 }
 
@@ -94,7 +154,7 @@ func EnsureSystemAccounts(db *gorm.DB) error {
 	}
 
 	var demoCount int64
-	if err := db.Model(&model.User{}).Where("username = ?", "demo").Count(&demoCount).Error; err != nil {
+	if err := db.Unscoped().Model(&model.User{}).Where("username = ? OR id = ?", "demo", "00000000-0000-0000-0000-000000000002").Count(&demoCount).Error; err != nil {
 		return err
 	}
 	if demoCount == 0 {
@@ -112,7 +172,7 @@ func EnsureSystemAccounts(db *gorm.DB) error {
 			CreatedAt: time.Now(),
 			UpdatedAt: time.Now(),
 		}
-		if err := db.Create(demo).Error; err != nil {
+		if err := ensureSeedUser(db, demo); err != nil {
 			return err
 		}
 		if err := ensurePhoneBinding(db, demo.ID, "00000000-0000-0000-0000-000000000102", "13900139000"); err != nil {
