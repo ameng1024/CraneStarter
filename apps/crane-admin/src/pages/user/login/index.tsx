@@ -25,9 +25,9 @@ import Settings from '../../../../config/defaultSettings';
  * Only allow same-origin relative paths starting with '/'.
  */
 const getSafeRedirectUrl = (redirect: string | null): string => {
-  if (!redirect?.startsWith('/')) return '/';
+  if (!redirect?.startsWith('/')) return '/welcome';
 
-  if (redirect.startsWith('//')) return '/';
+  if (redirect.startsWith('//')) return '/welcome';
 
   try {
     const parsed = new URL(redirect, window.location.origin);
@@ -36,10 +36,12 @@ const getSafeRedirectUrl = (redirect: string | null): string => {
     // 兼容旧地址把 /admin 带进 redirect 的情况，避免 history.push 再拼一次前缀
     if (path === '/admin') path = '/';
     if (path.startsWith('/admin/')) path = path.slice('/admin'.length);
-    if (path.startsWith('/user/login')) return '/';
+    if (path.startsWith('/user/login')) return '/welcome';
+    // 路由表里没有 "/"，根路径统一落到欢迎页，否则 push 过去会白屏
+    if (path === '/' || path === '') return '/welcome';
     return path;
   } catch {
-    return '/';
+    return '/welcome';
   }
 };
 

@@ -20,6 +20,7 @@ import {
   VersionDropdown,
 } from '@/components';
 import { currentUser as queryCurrentUser } from '@/services/ant-design-pro/api';
+import { getToken } from '@/services/crane/http';
 import defaultSettings from '../config/defaultSettings';
 import { errorConfig } from './requestErrorConfig';
 import { isLoginRoute, normalizeRoutePath, stripAdminBase } from './utils/route';
@@ -131,8 +132,14 @@ export const layout: RunTimeLayoutConfig = ({
     footerRender: () => <Footer />,
     onPageChange: () => {
       const { location } = history;
-      // 如果没有登录，重定向到 login
-      if (!initialState?.currentUser && !isLoginRoute(location.pathname)) {
+      // 如果没有登录，重定向到 login。
+      // 刚登录成功时 token 已经写入、currentUser 可能还没 flush 到 initialState，
+      // 这里同时看 token，避免把刚登录的用户又弹回登录页。
+      if (
+        !initialState?.currentUser &&
+        !getToken() &&
+        !isLoginRoute(location.pathname)
+      ) {
         history.replace(
           `${loginPath}?redirect=${encodeURIComponent(stripAdminBase(location.pathname) + location.search + location.hash)}`,
         );

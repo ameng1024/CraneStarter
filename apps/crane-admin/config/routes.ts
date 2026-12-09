@@ -12,6 +12,10 @@
  */
 export default [
   {
+    path: '/',
+    redirect: '/welcome',
+  },
+  {
     path: '/user',
     layout: false,
     routes: [
