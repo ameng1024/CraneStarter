@@ -6,11 +6,13 @@ import (
 	"github.com/d60-Lab/gin-template/internal/repository"
 	"github.com/d60-Lab/gin-template/internal/service"
 	"github.com/d60-Lab/gin-template/pkg/config"
+	"github.com/d60-Lab/gin-template/pkg/mail"
 )
 
 // ServiceSet 服务层 Provider 集合
 var ServiceSet = wire.NewSet(
 	ProvideUserService,
+	ProvideAuthService,
 	ProvideAccountService,
 	ProvideArticleService,
 	ProvideSiteAssetService,
@@ -24,6 +26,16 @@ func ProvideUserService(
 	cfg *config.Config,
 ) service.UserService {
 	return service.NewUserService(userRepo, cfg)
+}
+
+// ProvideAuthService 提供官网注册 / 找回密码服务
+func ProvideAuthService(
+	userRepo repository.UserRepository,
+	codeRepo repository.EmailCodeRepository,
+	cfg *config.Config,
+	mailer mail.Sender,
+) service.AuthService {
+	return service.NewAuthService(userRepo, codeRepo, cfg, mailer)
 }
 
 // ProvideAccountService 提供账户中心服务

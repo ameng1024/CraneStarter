@@ -48,7 +48,9 @@ func (r *ListUsersRequest) SetDefaults() {
 // LoginRequest 登录请求
 // Type=account 时使用 username + password；Type=mobile 时使用 phone + code。
 type LoginRequest struct {
-	Type     string `json:"type" binding:"omitempty,oneof=account mobile"`
+	Type string `json:"type" binding:"omitempty,oneof=account mobile"`
+	// Audience=admin（默认）只允许系统账号；Audience=web 允许普通用户登录官网
+	Audience string `json:"audience" binding:"omitempty,oneof=admin web"`
 	Username string `json:"username" binding:"omitempty,max=50"`
 	Password string `json:"password" binding:"omitempty,max=64"`
 	Phone    string `json:"phone" binding:"omitempty,len=11,numeric"`

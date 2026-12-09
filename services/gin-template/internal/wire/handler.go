@@ -16,6 +16,7 @@ var HandlerSet = wire.NewSet(
 // ProvideHandler 提供主 Handler
 func ProvideHandler(
 	userService service.UserService,
+	authService service.AuthService,
 	accountService service.AccountService,
 	articleService service.ArticleService,
 	siteAssetService service.SiteAssetService,
@@ -23,5 +24,5 @@ func ProvideHandler(
 	feedbackService service.FeedbackService,
 	uploader storage.Uploader,
 ) *handler.Handler {
-	return handler.NewHandler(userService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader)
+	return handler.NewHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader)
 }

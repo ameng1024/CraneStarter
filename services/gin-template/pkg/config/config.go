@@ -17,6 +17,18 @@ type Config struct {
 	Tracing  TracingConfig  `mapstructure:"tracing"`
 	OSS      OSSConfig      `mapstructure:"oss"`
 	COS      COSConfig      `mapstructure:"cos"`
+	Mail     MailConfig     `mapstructure:"mail"`
+}
+
+// MailConfig 邮件发送配置（SMTP）。
+// Host 为空表示未配置：开发环境走日志回显，生产环境接口直接返回“邮件服务未配置”。
+type MailConfig struct {
+	Host     string `mapstructure:"host"`
+	Port     int    `mapstructure:"port"`
+	Username string `mapstructure:"username"`
+	Password string `mapstructure:"password"`
+	From     string `mapstructure:"from"`
+	FromName string `mapstructure:"from_name"`
 }
 
 // COSConfig 腾讯云对象存储配置

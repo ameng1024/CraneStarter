@@ -167,7 +167,16 @@ func (s *userService) Login(ctx context.Context, req *dto.LoginRequest, ip strin
 		return nil, ErrUserNotFound
 	}
 
-	user, err := s.userRepo.GetByUsername(ctx, username)
+	// 用户名或邮箱都能登录
+	var (
+		user *model.User
+		err  error
+	)
+	if strings.Contains(username, "@") {
+		user, err = s.userRepo.GetByEmail(ctx, strings.ToLower(username))
+	} else {
+		user, err = s.userRepo.GetByUsername(ctx, username)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -180,8 +189,8 @@ func (s *userService) Login(ctx context.Context, req *dto.LoginRequest, ip strin
 		return nil, ErrInvalidPassword
 	}
 
-	// 后台只允许系统账号登录，普通用户账号一律拒绝
-	if user.Role != model.RoleSystem {
+	// 后台只允许系统账号登录；官网（audience=web）允许普通用户
+	if req.Audience != "web" && user.Role != model.RoleSystem {
 		return nil, ErrNotSystemAccount
 	}
 

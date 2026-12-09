@@ -10,6 +10,7 @@ import (
 // RepositorySet 仓储层 Provider 集合
 var RepositorySet = wire.NewSet(
 	ProvideUserRepository,
+	ProvideEmailCodeRepository,
 	ProvideAccountRepository,
 	ProvideArticleRepository,
 	ProvideSiteAssetRepository,
@@ -20,6 +21,11 @@ var RepositorySet = wire.NewSet(
 // ProvideUserRepository 提供用户仓储
 func ProvideUserRepository(db *gorm.DB) repository.UserRepository {
 	return repository.NewUserRepository(db)
+}
+
+// ProvideEmailCodeRepository 提供邮箱验证码仓储
+func ProvideEmailCodeRepository(db *gorm.DB) repository.EmailCodeRepository {
+	return repository.NewEmailCodeRepository(db)
 }
 
 // ProvideAccountRepository 提供账户中心仓储

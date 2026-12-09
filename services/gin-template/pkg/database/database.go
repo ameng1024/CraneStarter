@@ -54,6 +54,7 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		&model.UserBinding{},
 		&model.UserNotificationSetting{},
 		&model.VerifyCode{},
+		&model.EmailVerifyCode{},
 		&model.ArticleCategory{},
 		&model.Article{},
 		&model.SiteAsset{},

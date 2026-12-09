@@ -42,3 +42,12 @@ tracing:
   enabled: false # 按需开启
   service_name: gin-template # 服务名称
   jaeger_endpoint: http://localhost:14268/api/traces # Jaeger endpoint
+
+# 发信配置（SMTP）。留空时：开发环境把验证码打到日志并回显 debug_code，生产环境返回“邮件服务未配置”
+mail:
+  host: ""
+  port: 465
+  username: ""
+  password: ""
+  from: ""
+  from_name: CraneStarter

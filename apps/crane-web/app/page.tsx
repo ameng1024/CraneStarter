@@ -237,6 +237,9 @@ export default function Home() {
             >
               文档
             </a>
+            <a className="btn btn-outline" href="/login">
+              登录
+            </a>
             <a className="btn btn-dark" href="/admin/">
               进入 Admin
               <Icon name="arrow" size={16} />
@@ -255,6 +258,8 @@ export default function Home() {
               <a href="https://github.com/ameng1024/CraneStarter" target="_blank" rel="noreferrer">
                 GitHub
               </a>
+              <a href="/login">登录</a>
+              <a href="/register">注册</a>
               <a href="/admin/">进入 Admin</a>
             </div>
           </details>

@@ -103,3 +103,23 @@ type VerifyCode struct {
 func (VerifyCode) TableName() string {
 	return "verify_codes"
 }
+
+// EmailVerifyCode 邮箱验证码（找回密码等场景）
+// CodeHash 存 sha256(secret:code)，不落明文；Attempts 限制爆破次数。
+type EmailVerifyCode struct {
+	ID        uint       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Email     string     `json:"email" gorm:"index:idx_email_scene;type:varchar(100);not null"`
+	Scene     string     `json:"scene" gorm:"index:idx_email_scene;type:varchar(20);not null"`
+	CodeHash  string     `json:"-" gorm:"type:varchar(64);not null"`
+	IP        string     `json:"ip" gorm:"type:varchar(64);not null;default:''"`
+	Attempts  int        `json:"attempts" gorm:"not null;default:0"`
+	Used      bool       `json:"used" gorm:"not null;default:false"`
+	ExpiresAt time.Time  `json:"expires_at"`
+	UsedAt    *time.Time `json:"used_at"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+// TableName 指定表名
+func (EmailVerifyCode) TableName() string {
+	return "email_verify_codes"
+}

@@ -54,6 +54,10 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		{
 			auth.POST("/login", middleware.Validation(&dto.LoginRequest{}), h.Login)
 			auth.POST("/sms-code", middleware.Validation(&dto.SendCodeRequest{}), h.SendLoginCode)
+			// 官网注册与找回密码（公开）
+			auth.POST("/register", middleware.Validation(&dto.RegisterRequest{}), h.Register)
+			auth.POST("/password/code", middleware.Validation(&dto.SendEmailCodeRequest{}), h.SendResetCode)
+			auth.POST("/password/reset", middleware.Validation(&dto.ResetPasswordRequest{}), h.ResetPassword)
 			auth.POST("/logout", middleware.Auth(cfg), h.Logout)
 		}
 

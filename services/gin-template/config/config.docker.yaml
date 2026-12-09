@@ -48,3 +48,12 @@ cos:
   region: ap-guangzhou
   base_url: ""
   prefix: cranestarter
+
+# 发信配置（SMTP）。留空时：开发环境把验证码打到日志并回显 debug_code，生产环境返回“邮件服务未配置”
+mail:
+  host: ""
+  port: 465
+  username: ""
+  password: ""
+  from: ""
+  from_name: CraneStarter

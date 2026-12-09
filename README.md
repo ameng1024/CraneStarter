@@ -127,6 +127,17 @@ cd apps/crane-web && npm install && npm run dev   # http://localhost:3000
 cd apps/crane-admin && npm install && npm run dev # http://localhost:8000/admin/
 ```
 
+官网账号体系（注册 / 登录 / 找回密码）：
+
+| 页面 | 说明 |
+|---|---|
+| `/login` | 用户名或邮箱 + 密码登录，登录态写 httpOnly Cookie（`crane_session`，24h） |
+| `/register` | 用户名、邮箱、密码（≥8 位含字母数字）、协议勾选，注册即登录 |
+| `/forgot-password` | 邮箱验证码找回：6 位码 10 分钟有效，单邮箱 60s 冷却、每小时 5 次、最多试 5 次 |
+| `/account` | 账号资料、角色、注册时间，退出登录 |
+
+对应接口：`POST /api/v1/auth/register`、`POST /api/v1/auth/login`（`audience=web` 允许普通用户）、`POST /api/v1/auth/password/code`、`POST /api/v1/auth/password/reset`。同一 IP + 账号 10 分钟内密码错 5 次会封 10 分钟。生产找回密码需要配置 `MAIL_*`（SMTP），未配置时接口返回“邮件服务未配置”。
+
 HarmonyOS：用 DevEco Studio 打开 `apps/CraneHarmonyOS` 运行；命令行构建需要本机 DevEco SDK：
 
 ```bash

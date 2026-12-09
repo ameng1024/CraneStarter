@@ -2,19 +2,27 @@ package handler
 
 import (
 	"errors"
+	"fmt"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/d60-Lab/gin-template/internal/api/middleware"
 	"github.com/d60-Lab/gin-template/internal/dto"
 	"github.com/d60-Lab/gin-template/internal/service"
+	"github.com/d60-Lab/gin-template/pkg/ratelimit"
 	"github.com/d60-Lab/gin-template/pkg/response"
 	"github.com/d60-Lab/gin-template/pkg/storage"
 )
 
 // Handler 处理器结构
+// loginLimiter 同一 IP + 账号 10 分钟内失败 5 次，封 10 分钟，挡撞库
+var loginLimiter = ratelimit.New(5, 10*time.Minute, 10*time.Minute)
+
 type Handler struct {
 	userService       service.UserService
+	authService       service.AuthService
 	accountService    service.AccountService
 	articleService    service.ArticleService
 	siteAssetService  service.SiteAssetService
@@ -26,6 +34,7 @@ type Handler struct {
 // NewHandler 创建处理器实例
 func NewHandler(
 	userService service.UserService,
+	authService service.AuthService,
 	accountService service.AccountService,
 	articleService service.ArticleService,
 	siteAssetService service.SiteAssetService,
@@ -35,6 +44,7 @@ func NewHandler(
 ) *Handler {
 	return &Handler{
 		userService:       userService,
+		authService:       authService,
 		accountService:    accountService,
 		articleService:    articleService,
 		siteAssetService:  siteAssetService,
@@ -200,6 +210,13 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 func (h *Handler) Login(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.LoginRequest](c)
 
+	limiterKey := fmt.Sprintf("login:%s:%s", c.ClientIP(), strings.ToLower(strings.TrimSpace(req.Username)))
+	if wait := loginLimiter.Blocked(limiterKey); wait > 0 {
+		minutes := int(wait.Minutes()) + 1
+		response.Error(c, 429, fmt.Sprintf("登录失败次数过多，请 %d 分钟后再试", minutes))
+		return
+	}
+
 	var (
 		loginResp *dto.LoginResponse
 		err       error
@@ -210,6 +227,9 @@ func (h *Handler) Login(c *gin.Context) {
 		loginResp, err = h.userService.Login(c.Request.Context(), req, c.ClientIP())
 	}
 	if err != nil {
+		if errors.Is(err, service.ErrUserNotFound) || errors.Is(err, service.ErrInvalidPassword) {
+			loginLimiter.Fail(limiterKey)
+		}
 		switch {
 		case errors.Is(err, service.ErrUserNotFound), errors.Is(err, service.ErrInvalidPassword):
 			response.BadRequest(c, "用户名或密码错误")
@@ -225,6 +245,7 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
+	loginLimiter.Reset(limiterKey)
 	response.Success(c, loginResp)
 }
 
