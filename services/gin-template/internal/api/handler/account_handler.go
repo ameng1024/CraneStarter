@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -242,6 +243,50 @@ func (h *Handler) ChangePassword(c *gin.Context) {
 		return
 	}
 	response.Success(c, result)
+}
+
+// DeleteAccount 注销当前账号
+// @Summary 注销账号
+// @Description 校验用户名与密码后软删除账号，原用户名与邮箱可重新注册，账号不可恢复
+// @Tags 账户中心
+// @Accept json
+// @Produce json
+// @Security Bearer
+// @Param request body dto.DeleteAccountRequest true "用户名确认与密码"
+// @Success 200 {object} response.Response
+// @Router /api/v1/account/delete [post]
+func (h *Handler) DeleteAccount(c *gin.Context) {
+	userID, ok := currentUserID(c)
+	if !ok {
+		return
+	}
+	req := middleware.MustGetRequest[dto.DeleteAccountRequest](c)
+
+	limiterKey := "delete:" + userID
+	if wait := loginLimiter.Blocked(limiterKey); wait > 0 {
+		response.Error(c, 429, fmt.Sprintf("密码错误次数过多，请 %d 分钟后再试", int(wait.Minutes())+1))
+		return
+	}
+
+	if err := h.accountService.DeleteAccount(c.Request.Context(), userID, req); err != nil {
+		switch {
+		case errors.Is(err, service.ErrConfirmMismatch):
+			response.BadRequest(c, "用户名不匹配，请完整输入当前用户名")
+		case errors.Is(err, service.ErrInvalidPassword):
+			loginLimiter.Fail(limiterKey)
+			response.BadRequest(c, "密码不正确")
+		case errors.Is(err, service.ErrSystemAccountDelete):
+			response.Forbidden(c, "系统管理员账号不支持自助注销")
+		case errors.Is(err, service.ErrUserNotFound):
+			response.NotFound(c, "账号不存在")
+		default:
+			response.InternalError(c, err)
+		}
+		return
+	}
+
+	loginLimiter.Reset(limiterKey)
+	response.Success(c, gin.H{"deleted": true})
 }
 
 // ListNotifications 获取通知设置

@@ -21,6 +21,9 @@ var (
 	ErrBindingExists     = errors.New("binding already exists")
 	ErrVerifyCodeInvalid = errors.New("verify code invalid or expired")
 	ErrSamePassword      = errors.New("new password must be different")
+
+	ErrConfirmMismatch     = errors.New("confirm name mismatch")
+	ErrSystemAccountDelete = errors.New("system account cannot be deleted")
 )
 
 // 通知项目，与前端展示顺序一致
@@ -55,6 +58,7 @@ type AccountService interface {
 	SendLoginCode(ctx context.Context, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error)
 	LoginByPhone(ctx context.Context, phone, code, ip string) (*dto.LoginResponse, error)
 	ChangePassword(ctx context.Context, userID string, req *dto.ChangePasswordRequest) (*dto.PasswordStrengthResponse, error)
+	DeleteAccount(ctx context.Context, userID string, req *dto.DeleteAccountRequest) error
 	ListNotifications(ctx context.Context, userID string) ([]dto.NotificationItem, error)
 	UpdateNotifications(ctx context.Context, userID string, req *dto.UpdateNotificationRequest) ([]dto.NotificationItem, error)
 	SaveAvatar(ctx context.Context, userID, avatarURL string) (*dto.ProfileResponse, error)
@@ -602,4 +606,39 @@ func formatTime(t *time.Time) string {
 		return ""
 	}
 	return t.Format("2006-01-02 15:04:05")
+}
+
+// DeleteAccount 注销账号：校验用户名与密码后软删除，并把用户名 / 邮箱改写为占位值，
+// 这样原用户名和邮箱可以重新注册；账号本身不可恢复。
+func (s *accountService) DeleteAccount(ctx context.Context, userID string, req *dto.DeleteAccountRequest) error {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return ErrUserNotFound
+	}
+	if user.Role == model.RoleSystem {
+		return ErrSystemAccountDelete
+	}
+	if !strings.EqualFold(strings.TrimSpace(req.ConfirmName), user.Username) {
+		return ErrConfirmMismatch
+	}
+	if !checkPasswordHash(req.Password, user.Password) {
+		return ErrInvalidPassword
+	}
+
+	suffix := user.ID
+	if len(suffix) > 8 {
+		suffix = suffix[:8]
+	}
+	user.Username = "deleted_" + suffix
+	user.Email = "deleted-" + user.ID + "@deleted.local"
+	user.Nickname = "已注销用户"
+	user.Password = "" // pragma: allowlist secret
+	user.PasswordStrength = ""
+	if err := s.userRepo.Update(ctx, user); err != nil {
+		return err
+	}
+	return s.userRepo.Delete(ctx, user.ID)
 }

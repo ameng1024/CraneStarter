@@ -97,6 +97,9 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 
 			account.PUT("/password", middleware.Validation(&dto.ChangePasswordRequest{}), h.ChangePassword)
 
+			// 注销账号（单独页面调用，不在导航里露出）
+			account.POST("/delete", middleware.Validation(&dto.DeleteAccountRequest{}), h.DeleteAccount)
+
 			account.GET("/notifications", h.ListNotifications)
 			account.PUT("/notifications", middleware.Validation(&dto.UpdateNotificationRequest{}), h.UpdateNotifications)
 

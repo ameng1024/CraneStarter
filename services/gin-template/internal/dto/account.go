@@ -46,6 +46,12 @@ type ChangePasswordRequest struct {
 	NewPassword string `json:"new_password" binding:"required,min=6,max=64"`
 }
 
+// DeleteAccountRequest 注销账号：需要输入用户名确认 + 当前密码
+type DeleteAccountRequest struct {
+	ConfirmName string `json:"confirm_name" binding:"required,min=1,max=50"`
+	Password    string `json:"password" binding:"required,min=1,max=64"`
+}
+
 // PasswordStrengthResponse 密码强度
 type PasswordStrengthResponse struct {
 	Strength string `json:"strength"`
