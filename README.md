@@ -29,7 +29,7 @@
 - 组件 `feature/components`：通用组件陈列位，暂时留空，接入组件库后按分类铺开。
 - 业务 `feature/business`：产品主流程的落点，暂时留空，业务页面定下来直接接进这条导航。
 - 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录、下方还有注册入口；登录后展示服务端返回的昵称、邮箱和角色胶囊（普通用户 / 管理员），退出登录走 `/auth/logout` 后再清本机 Token；下面是设置、帮助中心、意见反馈、关于我们。
-- 账号 `feature/auth`：`LoginScreen`（账号或邮箱 + 密码）、`RegisterScreen`（用户名 + 邮箱 + 密码 + 协议）、`ResetPasswordScreen`（邮箱验证码 → 新密码）三页，分别对应 `POST /api/v1/auth/login`（`audience=web`）、`/auth/register`、`/auth/password/code`、`/auth/password/reset`。校验口径与后端 binding 对齐，放在 `AuthValidation`，单测在 `AuthValidationTest`；Token 与账号摘要一起落 DataStore，登录后各页读同一份 `session.profile`。
+- 账号 `feature/auth`：`LoginScreen`（账号或邮箱 + 密码）、`RegisterScreen`（用户名 + 邮箱 + 邮箱验证码 + 密码 + 协议）、`ResetPasswordScreen`（邮箱验证码 → 新密码）三页，分别对应 `POST /api/v1/auth/login`（`audience=web`）、`/auth/register`、`/auth/password/code`、`/auth/password/reset`。校验口径与后端 binding 对齐，放在 `AuthValidation`，单测在 `AuthValidationTest`；Token 与账号摘要一起落 DataStore，登录后各页读同一份 `session.profile`。
 - 设置 `feature/settings`：主题、语言、清缓存三张卡由 `SettingsCards` 提供，能力页拓展章节复用同一份实现；调试包额外显示环境、API、Bundle ID。
 - 我的 → 帮助中心 `feature/help`：就地展开的常见问题 + 邮件联系（邮箱取 `AppConfig.supportEmail`）。
 - 我的 → 意见反馈 `feature/feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
@@ -134,11 +134,15 @@ cd apps/crane-admin && npm install && npm run dev # http://localhost:8000/admin/
 | 页面 | 说明 |
 |---|---|
 | `/login` | 用户名或邮箱 + 密码登录，登录态写 httpOnly Cookie（`crane_session`，24h） |
-| `/register` | 用户名（6–20 位、不含空格）、邮箱、密码（≥8 位含字母数字）、协议勾选，注册即登录 |
+| `/register` | 用户名（6–20 位、不含空格）、邮箱 + 邮箱验证码（60s 冷却）、密码（≥8 位含字母数字）、协议勾选，注册即登录 |
 | `/forgot-password` | 邮箱验证码找回：6 位码 10 分钟有效，单邮箱 60s 冷却、每小时 5 次、最多试 5 次 |
 | `/account` | 账号资料、角色、注册时间，退出登录 |
 
-对应接口：`POST /api/v1/auth/register`、`POST /api/v1/auth/login`（`audience=web` 允许普通用户）、`POST /api/v1/auth/password/code`、`POST /api/v1/auth/password/reset`。同一 IP + 账号 10 分钟内密码错 5 次会封 10 分钟。生产找回密码需要配置 `MAIL_*`（SMTP），未配置时接口返回“邮件服务未配置”。
+对应接口：`POST /api/v1/auth/register`（必须带 `code`）、`POST /api/v1/auth/login`（`audience=web` 允许普通用户）、`POST /api/v1/auth/password/code`（`scene=register|reset`）、`POST /api/v1/auth/password/reset`。同一 IP + 账号 10 分钟内密码错 5 次会封 10 分钟，发码/注册按 IP 每小时 20 次。生产注册与找回密码需要配置 `MAIL_*`（SMTP），未配置时接口返回“邮件服务未配置”。
+
+登录态可吊销：JWT 里带 `ver`，每次请求与 `users.token_version` 比对。改密、重置密码、注销、禁用、强制下线都会让旧 token 立即失效（401「登录已失效，请重新登录」），禁用账号的请求直接 403。
+
+后台用户管理（`/admin/system/users`）支持关键词搜索、角色筛选、按注册时间/最近登录/用户名排序、导出 CSV（最多 2000 条），行内「更多」可重置密码、禁用/启用、强制下线、删除；列表展示最近登录时间与 IP。对应接口：`POST /api/v1/users/:id/password`、`PATCH /api/v1/users/:id/status`、`POST /api/v1/users/:id/logout-all`。
 
 HarmonyOS：用 DevEco Studio 打开 `apps/CraneHarmonyOS` 运行；命令行构建需要本机 DevEco SDK：
 
