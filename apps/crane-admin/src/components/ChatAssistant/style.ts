@@ -55,35 +55,46 @@ export const useStyles = createStyles(({ css, token }) => ({
     justify-content: center;
   `,
 
-  footerCenter: css`
+
+  emptyState: css`
     flex: 1;
     display: flex;
     flex-direction: column;
+    padding: ${token.paddingLG}px;
+    overflow-y: auto;
+  `,
+
+  emptyInner: css`
+    width: 100%;
+    max-width: 940px;
+    margin: 0 auto;
+    padding-top: ${token.paddingXL}px;
+    display: flex;
+    flex-direction: column;
+    gap: ${token.marginXL}px;
+  `,
+
+  emptyComposer: css`
+    width: 100%;
+    max-width: 940px;
+    margin: auto auto 0;
+    padding-top: ${token.paddingXL}px;
+  `,
+
+  promptIndex: css`
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: ${token.paddingLG}px;
-    gap: 32px;
-    margin-top: -10%;
-  `,
-
-  welcomeTitle: css`
-    font-size: 32px;
+    width: 16px;
     font-weight: 600;
-    color: ${token.colorText};
-    text-align: center;
+    color: ${token.colorPrimary};
   `,
 
-  cursor: css`
-    animation: chatbot-blink 0.8s step-end infinite;
-
-    @keyframes chatbot-blink {
-      0%,
-      100% {
-        opacity: 1;
-      }
-      50% {
-        opacity: 0;
-      }
-    }
+  brandIcon: css`
+    width: 56px;
+    height: 56px;
+    border-radius: ${token.borderRadiusLG}px;
+    object-fit: cover;
+    box-shadow: ${token.boxShadowTertiary};
   `,
 }));

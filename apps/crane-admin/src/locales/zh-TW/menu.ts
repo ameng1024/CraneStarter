@@ -1,5 +1,6 @@
 export default {
   'menu.welcome': '歡迎',
+  'menu.gen': '生成介面',
   'menu.analytics': '數據分析',
   'menu.feedback': '意見反饋',
   'menu.more-blocks': '更多區塊',

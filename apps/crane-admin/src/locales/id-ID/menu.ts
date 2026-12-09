@@ -1,5 +1,6 @@
 export default {
   'menu.welcome': 'Selamat Datang',
+  'menu.gen': 'UI Generator',
   'menu.more-blocks': 'Blocks Lainnya',
   'menu.home': 'Halaman Awal',
   'menu.admin': 'Admin',

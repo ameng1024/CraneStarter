@@ -1,5 +1,6 @@
 export default {
   'menu.welcome': 'Welcome',
+  'menu.gen': 'UI Generator',
   'menu.analytics': 'Analytics',
   'menu.feedback': 'Feedback',
   'menu.more-blocks': 'More Blocks',

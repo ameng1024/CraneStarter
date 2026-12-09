@@ -1,5 +1,6 @@
 export default {
   'menu.welcome': 'ようこそ',
+  'menu.gen': 'UI 生成',
   'menu.more-blocks': 'その他のブロック',
   'menu.home': 'ホーム',
   'menu.admin': '管理者',

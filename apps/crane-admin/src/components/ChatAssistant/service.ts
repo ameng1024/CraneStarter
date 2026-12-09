@@ -1,17 +1,19 @@
-import { OpenAIChatProvider, XRequest } from '@ant-design/x-sdk';
+import { DeepSeekChatProvider, XRequest } from '@ant-design/x-sdk';
 
-export const CHAT_API_URL =
-  process.env.CHAT_API_URL ??
-  'https://api.x.ant.design/api/big_model_glm-4.5-flash';
+import { getToken } from '@/services/crane/http';
 
 /**
- * Factory — call once per component mount (wrap in useMemo).
- * OpenAIChatProvider handles SSE parsing and history accumulation internally.
+ * 对话统一走后端代理（/api/v1/ai/chat），密钥只在服务端。
+ * scenario=chat 让后端注入普通问答的系统提示词。
  */
 export const createChatProvider = () =>
-  new OpenAIChatProvider({
-    request: XRequest(CHAT_API_URL, {
+  new DeepSeekChatProvider({
+    request: XRequest('/admin/api/v1/ai/chat', {
       manual: true,
-      params: { model: 'glm-4.5-flash', stream: true },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getToken()}`,
+      },
+      params: { scenario: 'chat', stream: true },
     }),
   });

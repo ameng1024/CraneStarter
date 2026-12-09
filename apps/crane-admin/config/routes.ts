@@ -50,6 +50,12 @@ export default [
     component: './Welcome',
   },
   {
+    path: '/gen',
+    name: 'gen',
+    icon: 'thunderbolt',
+    component: './gen',
+  },
+  {
     path: '/analytics',
     name: 'analytics',
     icon: 'barChart',

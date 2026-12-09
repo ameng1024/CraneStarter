@@ -1,5 +1,13 @@
 import { UserOutlined } from '@ant-design/icons';
-import { Bubble, Conversations, Sender, Think, XProvider } from '@ant-design/x';
+import {
+  Bubble,
+  Conversations,
+  Prompts,
+  Sender,
+  Think,
+  Welcome,
+  XProvider,
+} from '@ant-design/x';
 import type {
   BubbleItemType,
   BubbleListProps,
@@ -7,46 +15,19 @@ import type {
 import XMarkdown from '@ant-design/x-markdown';
 import '@ant-design/x-markdown/es/XMarkdown/index.css';
 import { useXChat } from '@ant-design/x-sdk';
-import { Avatar } from 'antd';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { Avatar, theme } from 'antd';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { ConversationItem, ParsedMessage } from './data';
 import { createChatProvider } from './service';
 import { useStyles } from './style';
 
-const WELCOME_TEXT = '🤖 你好，有什么可以帮你？';
-
-const TypewriterTitle: React.FC = () => {
-  const { styles } = useStyles();
-  const [index, setIndex] = useState(0);
-  const done = index >= WELCOME_TEXT.length;
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setIndex((i) => {
-        if (i >= WELCOME_TEXT.length) {
-          clearInterval(timer);
-          return i;
-        }
-        return i + 1;
-      });
-    }, 80);
-    return () => clearInterval(timer);
-  }, []);
-
-  return (
-    <>
-      {WELCOME_TEXT.slice(0, index)}
-      {!done && <span className={styles.cursor}>|</span>}
-    </>
-  );
-};
+const QUICK_PROMPTS = [
+  '这个后台都有哪些管理能力？',
+  '现在还有几条意见反馈待处理？',
+  '「生成界面」是怎么工作的？',
+  '用户和权限是怎么设计的？',
+];
 
 const parser = (message: { content: string; role: string }): ParsedMessage => {
   const { content, role } = message;
@@ -115,50 +96,20 @@ const roleConfig: BubbleListProps['role'] = {
 
 const DEFAULT_CONVERSATIONS: ConversationItem[] = [
   { key: 'default', label: '💬 新对话', group: '今天', isDraft: true },
-  {
-    key: 'preset-1',
-    label: '🧩 Ant Design 的 Form 表单如何做联动校验？',
-    group: '今天',
-  },
-  {
-    key: 'preset-2',
-    label: '📋 ProTable 如何自定义工具栏按钮？',
-    group: '今天',
-  },
-  {
-    key: 'preset-3',
-    label: '🎨 如何用 antd-style 实现暗色主题切换？',
-    group: '昨天',
-  },
-  {
-    key: 'preset-4',
-    label: '🗂️ ProLayout 侧边菜单如何动态生成？',
-    group: '昨天',
-  },
-  {
-    key: 'preset-5',
-    label: '📊 Ant Design Charts 折线图数据格式',
-    group: '昨天',
-  },
-  {
-    key: 'preset-6',
-    label: '🚀 Ant Design Pro 如何接入后端权限系统？',
-    group: '更早',
-  },
-  {
-    key: 'preset-7',
-    label: '🔍 ProForm 中 Select 远程搜索怎么实现？',
-    group: '更早',
-  },
-  {
-    key: 'preset-8',
-    label: '⚙️ Ant Design Token 定制主题最佳实践',
-    group: '更早',
-  },
 ];
 
 const ChatAssistant: React.FC = () => {
   const { styles } = useStyles();
+  const { token } = theme.useToken();
+  const promptItems = useMemo(
+    () =>
+      QUICK_PROMPTS.map((label, index) => ({
+        key: String(index),
+        label,
+        icon: <span className={styles.promptIndex}>{index + 1}</span>,
+      })),
+    [styles.promptIndex],
+  );
   const idCounter = useRef(0);
   const generateId = useCallback(() => `conv-${++idCounter.current}`, []);
 
@@ -180,6 +131,8 @@ const ChatAssistant: React.FC = () => {
   });
 
   const sendMessage = (content: string) => {
+    const text = content.trim();
+    if (!text || isRequesting) return;
     setInputValue('');
     setConversations((prev) =>
       prev.map((c) =>
@@ -188,7 +141,7 @@ const ChatAssistant: React.FC = () => {
           : c,
       ),
     );
-    onRequest({ messages: [{ role: 'user', content }] });
+    onRequest({ messages: [{ role: 'user', content: text }] });
   };
 
   const newChat = () => {
@@ -275,24 +228,70 @@ const ChatAssistant: React.FC = () => {
             </div>
           )}
 
-          <div className={hasMessages ? styles.footer : styles.footerCenter}>
-            {!hasMessages && (
-              <div className={styles.welcomeTitle}>
-                <TypewriterTitle />
+          {hasMessages ? (
+            <div className={styles.footer}>
+              <Sender
+                value={inputValue}
+                onChange={setInputValue}
+                loading={isRequesting}
+                onSubmit={sendMessage}
+                onCancel={abort}
+                placeholder="输入消息，按 Enter 发送..."
+                autoSize={{ minRows: 4, maxRows: 8 }}
+                style={{ maxWidth: 940, width: '100%' }}
+                styles={{ input: { paddingBlock: 0 } }}
+              />
+            </div>
+          ) : (
+            <div className={styles.emptyState}>
+              <div className={styles.emptyInner}>
+                <Welcome
+                  variant="borderless"
+                  style={{ padding: 0 }}
+                  icon={
+                    <img
+                      className={styles.brandIcon}
+                      src="/crane-logo.png"
+                      alt="CraneStarter"
+                    />
+                  }
+                  title="你好，我是 CraneStarter 助手"
+                  description="后台的能力、配置、排障和数据口径都可以直接问；想把一句话变成界面，去「生成界面」试试。"
+                />
+                <Prompts
+                  title="常用问题"
+                  vertical
+                  items={promptItems}
+                  onItemClick={({ data }) => sendMessage(String(data.label))}
+                  styles={{
+                    root: {
+                      padding: token.padding,
+                      background: token.colorFillQuaternary,
+                      borderRadius: token.borderRadiusLG,
+                    },
+                    item: {
+                      paddingInline: 0,
+                      border: 'none',
+                      background: 'transparent',
+                    },
+                  }}
+                />
               </div>
-            )}
-            <Sender
-              value={inputValue}
-              onChange={setInputValue}
-              loading={isRequesting}
-              onSubmit={sendMessage}
-              onCancel={abort}
-              placeholder="输入消息，按 Enter 发送..."
-              autoSize={{ minRows: 4, maxRows: 8 }}
-              style={{ maxWidth: 940, width: '100%' }}
-              styles={{ input: { paddingBlock: 0 } }}
-            />
-          </div>
+              <div className={styles.emptyComposer}>
+                <Sender
+                  value={inputValue}
+                  onChange={setInputValue}
+                  loading={isRequesting}
+                  onSubmit={sendMessage}
+                  onCancel={abort}
+                  placeholder="输入消息，按 Enter 发送..."
+                  autoSize={{ minRows: 3, maxRows: 8 }}
+                  style={{ maxWidth: 940, width: '100%' }}
+                  styles={{ input: { paddingBlock: 0 } }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </XProvider>

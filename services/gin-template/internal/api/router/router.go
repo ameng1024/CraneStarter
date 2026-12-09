@@ -133,5 +133,11 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 			site.PUT("/assets/:id", middleware.Validation(&dto.UpdateSiteAssetRequest{}), h.UpdateSiteAsset)
 			site.DELETE("/assets/:id", middleware.Validation(&dto.SiteAssetIDRequest{}), h.DeleteSiteAsset)
 		}
+
+		// AI 能力（试点：自然语言生成后台界面，仅系统账号）
+		aiGroup := v1.Group("/ai", middleware.Auth(cfg), middleware.AdminOnly())
+		{
+			aiGroup.POST("/chat", middleware.Validation(&dto.AIChatRequest{}), h.AIChat)
+		}
 	}
 }

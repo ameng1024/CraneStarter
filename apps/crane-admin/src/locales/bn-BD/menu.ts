@@ -1,5 +1,6 @@
 export default {
   'menu.welcome': 'স্বাগতম',
+  'menu.gen': 'UI Generator',
   'menu.more-blocks': 'আরও ব্লক',
   'menu.home': 'নীড়',
   'menu.admin': 'অ্যাডমিন',
