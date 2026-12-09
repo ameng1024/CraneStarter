@@ -4,15 +4,17 @@ package dto
 type CreateUserRequest struct {
 	Username string `json:"username" binding:"required,username"`
 	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=6"`
+	Password string `json:"password" binding:"required,min=8,max=64"`
 	Age      int    `json:"age" binding:"omitempty,gte=0,lte=130"`
 	Role     string `json:"role" binding:"omitempty,oneof=admin user"`
 }
 
 // UpdateUserRequest 更新用户请求
 type UpdateUserRequest struct {
-	ID       string  `uri:"id" binding:"required"`
-	Username *string `json:"username" binding:"omitempty,username"`
+	ID string `uri:"id" binding:"required"`
+	// 宽松校验：仅限制长度上限，具体规则在 service 层判断，
+	// 这样历史遗留的短用户名（如 admin）在不修改时可以原样保存。
+	Username *string `json:"username" binding:"omitempty,max=20"`
 	Email    *string `json:"email" binding:"omitempty,email"`
 	Age      *int    `json:"age" binding:"omitempty,gte=0,lte=130"`
 	Role     *string `json:"role" binding:"omitempty,oneof=admin user"`

@@ -86,7 +86,24 @@ const UserFormModal: FC<UserFormModalProps> = ({
         placeholder="登录用户名，创建后也可修改"
         rules={[
           { required: true, message: '请输入用户名' },
-          { min: 3, max: 50, message: '用户名长度为 3-50 个字符' },
+          {
+            validator: (_, value?: string) => {
+              const name = (value || '').trim();
+              // 历史遗留的短用户名（如 admin）允许原样保存，只要不去改它
+              if (isEdit && name === current?.username) {
+                return Promise.resolve();
+              }
+              if (name.length < 6 || name.length > 20) {
+                return Promise.reject(
+                  new Error('用户名长度为 6-20 个字符'),
+                );
+              }
+              if (/\s/.test(name)) {
+                return Promise.reject(new Error('用户名不能包含空格'));
+              }
+              return Promise.resolve();
+            },
+          },
         ]}
       />
       <ProFormText
@@ -102,10 +119,23 @@ const UserFormModal: FC<UserFormModalProps> = ({
         <ProFormText.Password
           name="password"
           label="初始密码"
-          placeholder="至少 6 位"
+          placeholder="至少 8 位，含字母和数字"
           rules={[
             { required: true, message: '请输入初始密码' },
-            { min: 6, message: '密码至少 6 位' },
+            {
+              validator: (_, value?: string) => {
+                if (!value) return Promise.resolve();
+                if (value.length < 8) {
+                  return Promise.reject(new Error('密码至少 8 位'));
+                }
+                if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+                  return Promise.reject(
+                    new Error('密码需同时包含字母和数字'),
+                  );
+                }
+                return Promise.resolve();
+              },
+            },
           ]}
         />
       )}

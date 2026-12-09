@@ -14,13 +14,16 @@ import (
 	"github.com/d60-Lab/gin-template/internal/repository"
 	"github.com/d60-Lab/gin-template/pkg/config"
 	"github.com/d60-Lab/gin-template/pkg/jwt"
+	"github.com/d60-Lab/gin-template/pkg/validator"
 )
 
 var (
 	ErrUserExists       = errors.New("user already exists")
+	ErrUsernameInvalid  = errors.New("invalid username")
 	ErrUserNotFound     = errors.New("user not found")
 	ErrInvalidPassword  = errors.New("invalid password")
 	ErrNotSystemAccount = errors.New("system account required")
+	ErrLastAdmin        = errors.New("last admin account")
 	ErrInvalidPhone     = errors.New("invalid phone number")
 )
 
@@ -64,6 +67,11 @@ func (s *userService) Create(ctx context.Context, req *dto.CreateUserRequest) (*
 	}
 	if existingUser != nil {
 		return nil, ErrUserExists
+	}
+
+	// 密码强度与官网注册保持一致：8–64 位且同时含字母和数字
+	if !isStrongPassword(req.Password) {
+		return nil, ErrWeakPassword
 	}
 
 	// 加密密码
@@ -116,6 +124,10 @@ func (s *userService) Update(ctx context.Context, id string, req *dto.UpdateUser
 
 	// 更新字段
 	if req.Username != nil && *req.Username != user.Username {
+		// 改名时按新规则校验：6–20 个字符，不含空格
+		if !validator.IsValidUsername(*req.Username) {
+			return nil, ErrUsernameInvalid
+		}
 		existing, err := s.userRepo.GetByUsername(ctx, *req.Username)
 		if err != nil {
 			return nil, err
@@ -156,6 +168,28 @@ func (s *userService) Delete(ctx context.Context, id string) error {
 	}
 	if user == nil {
 		return ErrUserNotFound
+	}
+
+	// 至少保留一个系统管理员，避免后台把自己锁死
+	if user.Role == model.RoleSystem {
+		adminCount, err := s.userRepo.CountByRole(ctx, model.RoleSystem)
+		if err != nil {
+			return err
+		}
+		if adminCount <= 1 {
+			return ErrLastAdmin
+		}
+	}
+
+	// 删除前把用户名 / 邮箱腾出来：软删除后唯一索引仍然占位，
+	// 不释放的话该用户想重新注册会一直提示「已存在」。
+	user.Username = "deleted_" + user.ID
+	user.Email = "deleted-" + user.ID + "@deleted.local"
+	user.Nickname = "已删除用户"
+	user.Password = "" // pragma: allowlist secret
+	user.PasswordStrength = ""
+	if err := s.userRepo.Update(ctx, user); err != nil {
+		return err
 	}
 
 	return s.userRepo.Delete(ctx, id)

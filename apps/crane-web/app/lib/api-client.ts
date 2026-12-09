@@ -55,7 +55,7 @@ export function emailIssue(email: string): string | null {
 
 export function usernameIssue(username: string): string | null {
   const value = username.trim();
-  if (value.length < 3) return "用户名至少 3 个字符";
+  if (value.length < 6) return "用户名至少 6 个字符";
   if (value.length > 20) return "用户名最长 20 个字符";
   if (/\s/.test(value)) return "用户名不能包含空格";
   return null;

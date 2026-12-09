@@ -79,7 +79,7 @@ export default function RegisterForm() {
           <input
             autoComplete="username"
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="3–20 个字符，不含空格"
+            placeholder="6–20 个字符，不含空格"
             value={username}
           />
         </label>

@@ -273,7 +273,7 @@
     <string name="auth_login_title">Sign in</string>
     <string name="auth_login_subtitle">Sign in with your username or email. Same account as the website and admin.</string>
     <string name="auth_account_label">Username or email</string>
-    <string name="auth_account_hint">3–20 characters, or your registered email</string>
+    <string name="auth_account_hint">6–20 characters, or your registered email</string>
     <string name="auth_password_label">Password</string>
     <string name="auth_password_hint">At least 8 characters with letters and digits</string>
     <string name="auth_password_show">Show</string>
@@ -284,7 +284,7 @@
     <string name="auth_register_title">Create account</string>
     <string name="auth_register_subtitle">One account works in the app and on the website. Use at least 8 characters with letters and digits.</string>
     <string name="auth_username_label">Username</string>
-    <string name="auth_username_hint">3–20 characters, no spaces</string>
+    <string name="auth_username_hint">6–20 characters, no spaces</string>
     <string name="auth_email_label">Email</string>
     <string name="auth_confirm_password">Confirm password</string>
     <string name="auth_register_action">Create account</string>

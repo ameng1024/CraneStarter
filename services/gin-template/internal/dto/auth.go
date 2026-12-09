@@ -2,7 +2,7 @@ package dto
 
 // RegisterRequest 官网注册请求
 type RegisterRequest struct {
-	Username string `json:"username" binding:"required,min=3,max=20,username"`
+	Username string `json:"username" binding:"required,min=6,max=20,username"`
 	Email    string `json:"email" binding:"required,email,max=100"`
 	Password string `json:"password" binding:"required,min=8,max=64"`
 	Nickname string `json:"nickname" binding:"omitempty,max=24"`

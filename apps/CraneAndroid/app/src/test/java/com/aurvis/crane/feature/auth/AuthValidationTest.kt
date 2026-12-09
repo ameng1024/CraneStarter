@@ -11,7 +11,7 @@ class AuthValidationTest {
         assertNull(AuthValidation.accountIssue("aurvis"))
         assertNull(AuthValidation.accountIssue("aurvis@qq.com"))
         assertEquals("请填写账号或邮箱", AuthValidation.accountIssue("   "))
-        assertEquals("用户名至少 3 个字符", AuthValidation.accountIssue("ab"))
+        assertEquals("用户名至少 6 个字符", AuthValidation.accountIssue("ab"))
         assertEquals("邮箱格式不正确", AuthValidation.accountIssue("aurvis@"))
     }
 

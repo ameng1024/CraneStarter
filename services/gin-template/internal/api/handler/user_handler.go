@@ -88,6 +88,10 @@ func (h *Handler) CreateUser(c *gin.Context) {
 			response.BadRequest(c, "用户名或邮箱已存在")
 			return
 		}
+		if err == service.ErrWeakPassword {
+			response.BadRequest(c, "密码至少 8 位，且需同时包含字母和数字")
+			return
+		}
 		response.InternalError(c, err)
 		return
 	}
@@ -141,8 +145,13 @@ func (h *Handler) UpdateUser(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.UpdateUserRequest](c)
 
 	if currentUserID, ok := c.Get("userID"); ok && req.ID == currentUserID && req.Role != nil {
-		response.BadRequest(c, "不能修改当前登录账号的角色")
-		return
+		// 值没变就当作没传，避免后台编辑自己时因为表单回填角色而直接报错
+		if currentRole, ok := c.Get("userRole"); ok && *req.Role == currentRole {
+			req.Role = nil
+		} else {
+			response.BadRequest(c, "不能修改当前登录账号的角色")
+			return
+		}
 	}
 
 	user, err := h.userService.Update(c.Request.Context(), req.ID, req)
@@ -153,6 +162,10 @@ func (h *Handler) UpdateUser(c *gin.Context) {
 		}
 		if err == service.ErrUserExists {
 			response.BadRequest(c, "用户名或邮箱已被占用")
+			return
+		}
+		if err == service.ErrUsernameInvalid {
+			response.BadRequest(c, "用户名需为 6-20 个字符且不含空格")
 			return
 		}
 		response.InternalError(c, err)
@@ -187,6 +200,10 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 	if err := h.userService.Delete(c.Request.Context(), req.ID); err != nil {
 		if err == service.ErrUserNotFound {
 			response.NotFound(c, "用户不存在")
+			return
+		}
+		if err == service.ErrLastAdmin {
+			response.BadRequest(c, "至少需要保留一个系统管理员账号")
 			return
 		}
 		response.InternalError(c, err)

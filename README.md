@@ -134,7 +134,7 @@ cd apps/crane-admin && npm install && npm run dev # http://localhost:8000/admin/
 | 页面 | 说明 |
 |---|---|
 | `/login` | 用户名或邮箱 + 密码登录，登录态写 httpOnly Cookie（`crane_session`，24h） |
-| `/register` | 用户名、邮箱、密码（≥8 位含字母数字）、协议勾选，注册即登录 |
+| `/register` | 用户名（6–20 位、不含空格）、邮箱、密码（≥8 位含字母数字）、协议勾选，注册即登录 |
 | `/forgot-password` | 邮箱验证码找回：6 位码 10 分钟有效，单邮箱 60s 冷却、每小时 5 次、最多试 5 次 |
 | `/account` | 账号资料、角色、注册时间，退出登录 |
 

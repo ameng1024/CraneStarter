@@ -78,8 +78,9 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		{
 			users.POST("", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.CreateUserRequest{}), h.CreateUser)
 			users.GET("", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.ListUsersRequest{}), h.ListUsers)
-			users.GET("/:id", middleware.Validation(&dto.GetUserRequest{}), h.GetUser)
-			users.PUT("/:id", middleware.Auth(cfg), middleware.Validation(&dto.UpdateUserRequest{}), h.UpdateUser)
+			// 用户详情与资料修改都只允许系统账号，避免普通用户查看他人资料或改写他人邮箱（配合找回密码可劫持账号）
+			users.GET("/:id", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.GetUserRequest{}), h.GetUser)
+			users.PUT("/:id", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.UpdateUserRequest{}), h.UpdateUser)
 			users.DELETE("/:id", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.DeleteUserRequest{}), h.DeleteUser)
 		}
 

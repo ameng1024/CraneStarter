@@ -9,7 +9,7 @@ object AuthValidation {
     private val HAS_LETTER = Regex("[A-Za-z]")
     private val HAS_DIGIT = Regex("\\d")
 
-    /** 用户名 3–20 个字符，不含空格；`@` 开的输入按邮箱处理。 */
+    /** 用户名 6–20 个字符，不含空格；带 `@` 的输入按邮箱处理。 */
     fun accountIssue(account: String): String? {
         val value = account.trim()
         if (value.isEmpty()) return "请填写账号或邮箱"
@@ -21,7 +21,7 @@ object AuthValidation {
         val value = username.trim()
         return when {
             value.isEmpty() -> "请填写用户名"
-            value.length < 3 -> "用户名至少 3 个字符"
+            value.length < 6 -> "用户名至少 6 个字符"
             value.length > 20 -> "用户名最长 20 个字符"
             value.any { it.isWhitespace() } -> "用户名不能包含空格"
             else -> null

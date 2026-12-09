@@ -71,6 +71,9 @@ func processError(err error) error {
 	var errs validator.ValidationErrors
 	if errors.As(err, &errs) {
 		for _, e := range errs {
+			if msg := friendlyFieldMessage(e); msg != "" {
+				return errors.New(msg)
+			}
 			return fmt.Errorf("参数校验失败: 字段 %s %s", e.Field(), e.Tag())
 		}
 	}
@@ -81,6 +84,69 @@ func processError(err error) error {
 	}
 
 	return err
+}
+
+// 常见字段的中文名，避免把技术性报错直接抛给客户端
+var fieldLabels = map[string]string{
+	"Username":    "用户名",
+	"Email":       "邮箱",
+	"Password":    "密码",
+	"NewPassword": "新密码",
+	"Nickname":    "昵称",
+	"Code":        "验证码",
+	"Phone":       "手机号",
+	"Role":        "角色",
+	"Age":         "年龄",
+	"Scene":       "场景",
+	"Agree":       "用户协议",
+}
+
+// friendlyFieldMessage 把校验失败翻译成用户能看懂的一句话，识别不了时返回空串
+func friendlyFieldMessage(e validator.FieldError) string {
+	label, ok := fieldLabels[e.Field()]
+	if !ok {
+		return ""
+	}
+	switch e.Field() {
+	case "Username":
+		// 用户名的长度口径由 pkg/validator 统一维护
+		switch e.Tag() {
+		case "required":
+			return "请填写用户名"
+		default:
+			return "用户名需为 6-20 个字符，且不能包含空格"
+		}
+	case "Email":
+		switch e.Tag() {
+		case "required":
+			return "请填写邮箱"
+		case "email":
+			return "邮箱格式不正确"
+		case "max":
+			return "邮箱过长"
+		}
+	case "Password", "NewPassword":
+		switch e.Tag() {
+		case "required":
+			return "请填写" + label
+		case "min":
+			return label + "至少 8 位"
+		case "max":
+			return label + "最长 64 位"
+		}
+	case "Code":
+		switch e.Tag() {
+		case "required":
+			return "请填写验证码"
+		default:
+			return "验证码为 6 位数字"
+		}
+	case "Phone":
+		return "请输入正确的手机号"
+	case "Role":
+		return "角色只能是系统管理员或普通用户"
+	}
+	return ""
 }
 
 // GetRequest 从上下文中获取已验证的请求对象

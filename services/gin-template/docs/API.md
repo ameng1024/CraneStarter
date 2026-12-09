@@ -77,7 +77,7 @@ Content-Type: application/json
 
 ```json
 {
-  "username": "string (required, min=3, max=20)",
+  "username": "string (required, min=6, max=20, no spaces)",
   "email": "string (required, email format)",
   "password": "string (required, min=6)",
   "age": "integer (optional, 0-130)"
@@ -263,7 +263,7 @@ Content-Type: application/json
 
 ```json
 {
-  "username": "string (optional, min=3, max=20)",
+  "username": "string (optional, 6-20 when changed)",
   "email": "string (optional, email format)",
   "age": "integer (optional, 0-130)"
 }
