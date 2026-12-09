@@ -319,4 +319,17 @@
     <string name="auth_agreement_connector"> and </string>
     <string name="auth_agreement_terms">User Agreement</string>
     <string name="auth_agreement_privacy">Privacy Policy</string>
+
+    <!-- App updates -->
+    <string name="settings_check_update">Check for updates</string>
+    <string name="settings_check_update_running">Checking…</string>
+    <string name="update_title">Update available</string>
+    <string name="update_force_title">Update required</string>
+    <string name="update_version_line">Current %1$s → Latest %2$s</string>
+    <string name="update_force_message">This version is no longer supported. Update to continue.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_no_download_url">No download link is configured yet. Please contact support.</string>
+    <string name="update_up_to_date">You are on the latest version</string>
+    <string name="update_failed">Couldn\'t check for updates. Please try again later.</string>
 </resources>

@@ -991,6 +991,50 @@
     {
       "name": "legal_open_source",
       "value": "Open Source Notices"
+    },
+    {
+      "name": "settings_check_update",
+      "value": "Check for updates"
+    },
+    {
+      "name": "settings_check_update_running",
+      "value": "Checking…"
+    },
+    {
+      "name": "update_title",
+      "value": "Update available"
+    },
+    {
+      "name": "update_force_title",
+      "value": "Update required"
+    },
+    {
+      "name": "update_version_line",
+      "value": "Current %1$s → Latest %2$s"
+    },
+    {
+      "name": "update_force_message",
+      "value": "This version is no longer supported. Update to continue."
+    },
+    {
+      "name": "update_now",
+      "value": "Update now"
+    },
+    {
+      "name": "update_later",
+      "value": "Later"
+    },
+    {
+      "name": "update_no_download_url",
+      "value": "No download link is configured yet. Please contact support."
+    },
+    {
+      "name": "update_up_to_date",
+      "value": "You are on the latest version"
+    },
+    {
+      "name": "update_failed",
+      "value": "Couldn't check for updates. Please try again later."
     }
   ]
 }

@@ -991,6 +991,50 @@
     {
       "name": "legal_open_source",
       "value": "开源软件声明"
+    },
+    {
+      "name": "settings_check_update",
+      "value": "检查更新"
+    },
+    {
+      "name": "settings_check_update_running",
+      "value": "正在检查…"
+    },
+    {
+      "name": "update_title",
+      "value": "发现新版本"
+    },
+    {
+      "name": "update_force_title",
+      "value": "需要更新"
+    },
+    {
+      "name": "update_version_line",
+      "value": "当前版本 %1$s → 最新版本 %2$s"
+    },
+    {
+      "name": "update_force_message",
+      "value": "当前版本已停止支持，更新后才能继续使用。"
+    },
+    {
+      "name": "update_now",
+      "value": "立即更新"
+    },
+    {
+      "name": "update_later",
+      "value": "稍后再说"
+    },
+    {
+      "name": "update_no_download_url",
+      "value": "暂未配置下载地址，请联系客服。"
+    },
+    {
+      "name": "update_up_to_date",
+      "value": "当前已是最新版本"
+    },
+    {
+      "name": "update_failed",
+      "value": "检查更新失败，请稍后重试"
     }
   ]
 }

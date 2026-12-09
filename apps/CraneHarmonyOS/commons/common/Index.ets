@@ -8,5 +8,11 @@ export { PresenceReporter } from './src/main/ets/core/PresenceReporter';
 export { SettingsStore, AppAppearance, AppLanguage } from './src/main/ets/core/SettingsStore';
 export { HttpClient, ApiError } from './src/main/ets/core/HttpClient';
 export type { ApiEnvelope, TokenProvider } from './src/main/ets/core/HttpClient';
+export {
+  AppUpdateStore,
+  AppUpdateRepository,
+  ManualUpdateOutcome
+} from './src/main/ets/core/AppUpdate';
+export type { AppUpdateCheck, AppUpdateChecker } from './src/main/ets/core/AppUpdate';
 export { FileCache } from './src/main/ets/core/FileCache';
 export { formatBytes } from './src/main/ets/core/Formatters';

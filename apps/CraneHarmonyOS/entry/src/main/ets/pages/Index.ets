@@ -15,6 +15,8 @@ import { NavArgsDemoPage } from './demo/NavArgsDemoPage';
 import { NavResultDemoPage } from './demo/NavResultDemoPage';
 import { ScreenAdaptDemoPage } from './demo/ScreenAdaptDemoPage';
 import { window } from '@kit.ArkUI';
+import { AppContainer, AppUpdateStore } from 'common';
+import { AppUpdateOverlay } from '../components/AppUpdateOverlay';
 
 /** 带参跳转的参数包：ArkTS 的类型化对象，不用拼字符串。 */
 export class NavArgsParam {
@@ -38,8 +40,11 @@ struct Index {
   /** 当前窗口宽度（vp）：屏幕适配的唯一输入，窗口变化时由 windowSizeChange 刷新。 */
   @Local windowWidthVp: number = 360;
   private pathStack: NavPathStack = new NavPathStack();
+  private readonly updates: AppUpdateStore = AppContainer.get().updates;
 
   aboutToAppear(): void {
+    // 启动静默检查版本；失败不打扰，强制/可选提示由服务端策略决定。
+    this.updates.check();
     window.getLastWindow(getContext(this)).then((win: window.Window) => {
       this.windowWidthVp = this.getUIContext().px2vp(win.getWindowProperties().windowRect.width);
       win.on('windowSizeChange', (size: window.Size) => {
@@ -48,6 +53,15 @@ struct Index {
     }).catch(() => {
       // 拿不到窗口信息时保持默认宽度，断点按 SM 处理，页面仍然可用。
     });
+  }
+
+  /** 有更新提示时先处理提示：可选更新按返回收起，强制更新拦住返回。 */
+  onBackPress(): boolean {
+    if (this.updates.hasPrompt) {
+      this.updates.dismissPrompt();
+      return true;
+    }
+    return false;
   }
 
   @Builder
@@ -153,49 +167,67 @@ struct Index {
   }
 
   build() {
-    Navigation(this.pathStack) {
-      Tabs({ barPosition: BarPosition.End }) {
-        TabContent() {
-          CapabilitiesPage({
-            pathStack: this.pathStack,
-            lastResult: this.lastResult,
-            onResult: (value: string) => {
-              this.lastResult = value;
-            }
-          })
-        }
-        .tabBar(this.tabItem($r('app.string.tab_capabilities'), $r('sys.symbol.list_bullet'), 0))
+    Stack() {
+      Navigation(this.pathStack) {
+        Tabs({ barPosition: BarPosition.End }) {
+          TabContent() {
+            CapabilitiesPage({
+              pathStack: this.pathStack,
+              lastResult: this.lastResult,
+              onResult: (value: string) => {
+                this.lastResult = value;
+              }
+            })
+          }
+          .tabBar(this.tabItem($r('app.string.tab_capabilities'), $r('sys.symbol.list_bullet'), 0))
 
-        TabContent() {
-          ComponentsPage()
-        }
-        .tabBar(this.tabItem($r('app.string.tab_components'), $r('sys.symbol.square_grid_2x2'), 1))
+          TabContent() {
+            ComponentsPage()
+          }
+          .tabBar(this.tabItem($r('app.string.tab_components'), $r('sys.symbol.square_grid_2x2'), 1))
 
-        TabContent() {
-          BusinessPage()
-        }
-        .tabBar(this.tabItem($r('app.string.tab_business'), $r('sys.symbol.briefcase'), 2))
+          TabContent() {
+            BusinessPage()
+          }
+          .tabBar(this.tabItem($r('app.string.tab_business'), $r('sys.symbol.briefcase'), 2))
 
-        TabContent() {
-          ProfilePage({ pathStack: this.pathStack })
+          TabContent() {
+            ProfilePage({ pathStack: this.pathStack })
+          }
+          .tabBar(this.tabItem($r('app.string.tab_profile'), $r('sys.symbol.person'), 3))
         }
-        .tabBar(this.tabItem($r('app.string.tab_profile'), $r('sys.symbol.person'), 3))
+        .barMode(BarMode.Fixed)
+        .barHeight(56)
+        .scrollable(false)
+        .barBackgroundColor($r('app.color.surface'))
+        .divider({ strokeWidth: 0.5, color: $r('app.color.divider'), startMargin: 0, endMargin: 0 })
+        .onChange((index: number) => {
+          this.currentIndex = index;
+        })
+        .width('100%')
+        .height('100%')
+        .backgroundColor($r('app.color.background'))
       }
-      .barMode(BarMode.Fixed)
-      .barHeight(56)
-      .scrollable(false)
-      .barBackgroundColor($r('app.color.surface'))
-      .divider({ strokeWidth: 0.5, color: $r('app.color.divider'), startMargin: 0, endMargin: 0 })
-      .onChange((index: number) => {
-        this.currentIndex = index;
-      })
-      .width('100%')
-      .height('100%')
+      .mode(NavigationMode.Stack)
+      .hideTitleBar(true)
+      .navDestination(this.destination)
       .backgroundColor($r('app.color.background'))
+
+      if (this.updates.hasPrompt) {
+        AppUpdateOverlay({
+          forceUpdate: this.updates.isForceUpdate,
+          currentVersion: this.updates.promptCurrentVersion,
+          latestVersion: this.updates.promptLatestVersion,
+          releaseNote: this.updates.promptReleaseNote,
+          downloadUrl: this.updates.promptDownloadUrl,
+          onDismiss: () => {
+            this.updates.dismissPrompt();
+          }
+        })
+      }
     }
-    .mode(NavigationMode.Stack)
-    .hideTitleBar(true)
-    .navDestination(this.destination)
+    .width('100%')
+    .height('100%')
     .backgroundColor($r('app.color.background'))
   }
 }

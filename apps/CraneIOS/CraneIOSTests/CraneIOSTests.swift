@@ -90,3 +90,159 @@ struct AppLocalizationTests {
         #expect(!L("能力").isEmpty)
     }
 }
+
+struct AppUpdateCheckTests {
+    @Test
+    func decodesSnakeCasePayload() throws {
+        let data = Data(
+            #"{"platform":"ios","current_version":"1.0","configured":true,"enabled":true,"force_update":true,"has_update":true,"min_version":"1.2.0","latest_version":"1.3.0","download_url":"https://apps.apple.com/app/id123456","release_note":"修复问题"}"#.utf8
+        )
+
+        let check = try JSONCoding.makeDecoder().decode(AppUpdateCheck.self, from: data)
+
+        #expect(check.platform == "ios")
+        #expect(check.forceUpdate)
+        #expect(check.minVersion == "1.2.0")
+        #expect(check.latestVersion == "1.3.0")
+        #expect(check.downloadUrl == "https://apps.apple.com/app/id123456")
+        #expect(check.needsPrompt)
+    }
+
+    @Test
+    func disabledPolicyNeverPrompts() {
+        let check = makeCheck(enabled: false, forceUpdate: true, hasUpdate: true)
+
+        #expect(!check.needsPrompt)
+    }
+
+    @Test
+    func emptyLatestVersionFallsBackToMinimum() {
+        let check = makeCheck(latestVersion: "")
+
+        #expect(check.displayLatestVersion == "1.2.0")
+    }
+}
+
+@MainActor
+struct AppUpdateCenterTests {
+    @Test
+    func silentCheckShowsOptionalPrompt() async {
+        let check = makeCheck(forceUpdate: false, hasUpdate: true)
+        let center = AppUpdateCenter(currentVersion: "1.0") { _ in check }
+
+        let outcome = await center.check()
+
+        #expect(outcome == .none)
+        #expect(center.prompt == check)
+    }
+
+    @Test
+    func optionalPromptCanBeDismissed() async {
+        let center = AppUpdateCenter(currentVersion: "1.0") { _ in
+            makeCheck(forceUpdate: false, hasUpdate: true)
+        }
+        await center.check()
+
+        center.dismissPrompt()
+
+        #expect(center.prompt == nil)
+    }
+
+    @Test
+    func forcePromptIgnoresDismissal() async {
+        let center = AppUpdateCenter(currentVersion: "1.0") { _ in
+            makeCheck(forceUpdate: true, hasUpdate: true)
+        }
+        await center.check()
+
+        center.dismissPrompt()
+
+        #expect(center.prompt?.forceUpdate == true)
+    }
+
+    @Test
+    func manualCheckReportsUpToDate() async {
+        let center = AppUpdateCenter(currentVersion: "1.0") { _ in
+            makeCheck(enabled: false, forceUpdate: false, hasUpdate: false)
+        }
+
+        let outcome = await center.check(manual: true)
+
+        #expect(outcome == .upToDate)
+        #expect(center.prompt == nil)
+    }
+
+    @Test
+    func manualCheckSurfacesFailure() async {
+        let center = AppUpdateCenter(currentVersion: "1.0") { _ in
+            throw StubUpdateError()
+        }
+
+        let outcome = await center.check(manual: true)
+
+        #expect(outcome == .failed("网络未连接"))
+    }
+
+    @Test
+    func silentCheckSwallowsFailure() async {
+        let center = AppUpdateCenter(currentVersion: "1.0") { _ in
+            throw StubUpdateError()
+        }
+
+        let outcome = await center.check()
+
+        #expect(outcome == .none)
+        #expect(center.prompt == nil)
+    }
+
+    @Test
+    func sendsCurrentVersionToChecker() async {
+        let checker = StubChecker(result: .success(makeCheck()))
+        let center = AppUpdateCenter(currentVersion: "1.0") { version in
+            try await checker.check(version: version)
+        }
+
+        await center.check()
+        let version = await checker.lastVersion
+
+        #expect(version == "1.0")
+    }
+}
+
+private struct StubUpdateError: LocalizedError {
+    var errorDescription: String? { "网络未连接" }
+}
+
+private actor StubChecker {
+    let result: Result<AppUpdateCheck, StubUpdateError>
+    private(set) var lastVersion: String?
+
+    init(result: Result<AppUpdateCheck, StubUpdateError>) {
+        self.result = result
+    }
+
+    func check(version: String) async throws -> AppUpdateCheck {
+        lastVersion = version
+        return try result.get()
+    }
+}
+
+private func makeCheck(
+    enabled: Bool = true,
+    forceUpdate: Bool = false,
+    hasUpdate: Bool = true,
+    latestVersion: String = "1.3.0"
+) -> AppUpdateCheck {
+    AppUpdateCheck(
+        platform: "ios",
+        currentVersion: "1.0",
+        configured: true,
+        enabled: enabled,
+        forceUpdate: forceUpdate,
+        hasUpdate: hasUpdate,
+        minVersion: "1.2.0",
+        latestVersion: latestVersion,
+        downloadUrl: "https://apps.apple.com/app/id123456",
+        releaseNote: "修复已知问题"
+    )
+}

@@ -1,4 +1,4 @@
-import { AppConfig, AppContainer, FileCache, formatBytes } from 'common';
+import { AppConfig, AppContainer, FileCache, formatBytes, ManualUpdateOutcome } from 'common';
 import { CraneCard, InfoRow, SectionHeader, SettingsRow } from '../components/Common';
 import { SettingsCards } from '../components/SettingsCards';
 
@@ -28,6 +28,22 @@ export struct SettingsPage {
     });
   }
 
+  private async checkUpdate(): Promise<void> {
+    const outcome = await this.container.updates.check(true);
+    if (outcome === ManualUpdateOutcome.UP_TO_DATE) {
+      this.getUIContext().getPromptAction().showToast({
+        message: $r('app.string.update_up_to_date'),
+        duration: 2000
+      });
+    } else if (outcome === ManualUpdateOutcome.FAILED) {
+      const detail = this.container.updates.manualError;
+      this.getUIContext().getPromptAction().showToast({
+        message: detail.length > 0 ? detail : $r('app.string.update_failed'),
+        duration: 2000
+      });
+    }
+  }
+
   build() {
     Scroll() {
       Column({ space: 28 }) {
@@ -48,6 +64,17 @@ export struct SettingsPage {
             subtitle: $r('app.string.settings_about_detail'),
             onTap: () => {
               this.pathStack.pushPathByName('about', '');
+            }
+          })
+          Divider().color($r('app.color.divider'))
+          SettingsRow({
+            icon: $r('sys.symbol.arrow_clockwise'),
+            title: $r('app.string.settings_check_update'),
+            subtitle: this.container.updates.checking
+              ? $r('app.string.settings_check_update_running')
+              : `${AppConfig.versionName} (${AppConfig.versionCode})`,
+            onTap: () => {
+              this.checkUpdate();
             }
           })
         }

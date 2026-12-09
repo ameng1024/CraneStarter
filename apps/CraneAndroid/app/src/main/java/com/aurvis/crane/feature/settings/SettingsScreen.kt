@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +63,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     container: AppContainer,
+    checkingUpdate: Boolean,
+    onCheckUpdate: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -182,6 +185,23 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = onOpenAbout)
+                            .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = 62.dp),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    )
+                    SettingsRow(
+                        icon = Icons.Filled.Refresh,
+                        title = stringResource(R.string.settings_check_update),
+                        subtitle = if (checkingUpdate) {
+                            stringResource(R.string.settings_check_update_running)
+                        } else {
+                            container.config.versionDescription
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = !checkingUpdate, onClick = onCheckUpdate)
                             .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
                     )
                 }

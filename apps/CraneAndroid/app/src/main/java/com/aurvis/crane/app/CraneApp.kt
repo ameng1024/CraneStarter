@@ -33,6 +33,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -81,6 +84,9 @@ import com.aurvis.crane.feature.playground.DemoDestination
 import com.aurvis.crane.feature.playground.PlaygroundScreen
 import com.aurvis.crane.feature.profile.ProfileScreen
 import com.aurvis.crane.feature.settings.SettingsScreen
+import com.aurvis.crane.feature.update.AppUpdateHost
+import com.aurvis.crane.feature.update.AppUpdateRepository
+import com.aurvis.crane.feature.update.AppUpdateViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -117,6 +123,15 @@ fun CraneApp(container: AppContainer) {
             container.presence.stop()
         }
     }
+
+    // 版本策略是应用级状态：启动检查一次，设置页手动检查复用同一个 ViewModel。
+    val updateViewModel: AppUpdateViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { AppUpdateViewModel(AppUpdateRepository(container.api)) }
+        },
+    )
+    val updateState by updateViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { updateViewModel.check() }
 
     // 结果回传的落点：示例页把值写在这里，能力页直接读，不依赖返回栈时序。
     var lastResult by rememberSaveable { mutableStateOf<String?>(null) }
@@ -257,6 +272,8 @@ fun CraneApp(container: AppContainer) {
                     composable<SettingsRoute> {
                         SettingsScreen(
                             container = container,
+                            checkingUpdate = updateState.checking,
+                            onCheckUpdate = { updateViewModel.check(manual = true) },
                             onOpenHelp = { navController.navigate(HelpRoute) },
                             onOpenFeedback = { navController.navigate(FeedbackRoute) },
                             onOpenAbout = { navController.navigate(AboutRoute) },
@@ -404,5 +421,11 @@ fun CraneApp(container: AppContainer) {
                 }
             }
         }
+
+        AppUpdateHost(
+            state = updateState,
+            onDismiss = updateViewModel::dismissPrompt,
+            onResultShown = updateViewModel::consumeManualResult,
+        )
     }
 }

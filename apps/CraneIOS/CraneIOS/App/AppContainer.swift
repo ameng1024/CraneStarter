@@ -15,6 +15,7 @@ final class AppContainer {
     let session: SessionStore
     let api: APIClient
     let cache: FileCache
+    let updates: AppUpdateCenter
     let presence: PresenceReporter
     let auth: AuthRepository
 
@@ -25,11 +26,15 @@ final class AppContainer {
         cache = FileCache()
 
         let baseURL = config.apiBaseURL ?? URL(string: "https://api.invalid")!
-        api = APIClient(baseURL: baseURL) { [session] in
+        let apiClient = APIClient(baseURL: baseURL) { [session] in
             await session.token
         }
-        presence = PresenceReporter(api: api, session: session, config: config)
-        auth = AuthRepository(api: api)
+        api = apiClient
+        updates = AppUpdateCenter(currentVersion: config.version) { version in
+            try await AppUpdateRepository(api: apiClient).check(version: version)
+        }
+        presence = PresenceReporter(api: apiClient, session: session, config: config)
+        auth = AuthRepository(api: apiClient)
 
         AppLog.app.info(
             "Launched \(config.displayName, privacy: .public) \(config.versionDescription, privacy: .public) [\(config.environment.rawValue, privacy: .public)]"
