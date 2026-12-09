@@ -288,6 +288,10 @@
     <string name="auth_register_subtitle">注册后可直接在 App 与官网登录，密码至少 8 位并包含字母和数字。</string>
     <string name="auth_username_label">用户名</string>
     <string name="auth_username_hint">6–20 个字符，不含空格</string>
+    <string name="auth_register_code_label">邮箱验证码</string>
+    <string name="auth_register_code_send">发送验证码</string>
+    <string name="auth_register_code_sending">发送中…</string>
+    <string name="auth_register_code_resend">%1$ds 后重发</string>
     <string name="auth_email_label">邮箱</string>
     <string name="auth_confirm_password">确认密码</string>
     <string name="auth_register_action">创建账号</string>

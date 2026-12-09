@@ -343,6 +343,67 @@ Authorization: Bearer <token>
 
 ---
 
+## 认证与账户接口（官网 / App）
+
+### 发送邮箱验证码
+
+```
+POST /api/v1/auth/password/code
+```
+
+请求体：
+
+```json
+{ "email": "user@example.com", "scene": "register" }
+```
+
+`scene` 取 `register`（注册）或 `reset`（找回密码）；注册场景下邮箱已存在会直接报错。
+同一个 IP 每小时最多 20 次，超限返回 429。本地未配置 SMTP 时响应里带 `debug_code` 便于联调。
+
+### 注册（必须带验证码）
+
+```
+POST /api/v1/auth/register
+```
+
+```json
+{
+  "username": "string (6-20, no spaces)",
+  "email": "user@example.com",
+  "code": "6 位数字验证码",
+  "password": "string (8-64, 字母+数字)",
+  "agree": true
+}
+```
+
+验证码一次有效、10 分钟过期；注册成功直接返回 token 与用户信息，自动登录。
+
+### 找回密码
+
+```
+POST /api/v1/auth/password/reset
+```
+
+```json
+{ "email": "user@example.com", "code": "123456", "new_password": "string (8-64)" }
+```
+
+重置成功后该账号所有历史 token 立即失效（token 版本号 +1），需重新登录。
+
+### 后台用户运维接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/users?keyword=&role=&sort=&order=&page=&page_size=` | 列表；`role` 取 `admin/user`，`sort` 取 `created_at/username/last_login_at/email`，`order` 取 `asc/desc` |
+| POST | `/api/v1/users/:id/password` | 管理员重置密码，body `{"password":"..."}`，同时强制该用户全部设备下线 |
+| PATCH | `/api/v1/users/:id/status` | 启用/禁用，body `{"disabled":true}`；禁用后已登录的请求立刻 403 |
+| POST | `/api/v1/users/:id/logout-all` | 强制下线，空 body；该用户旧 token 立刻 401 |
+
+以上接口均要求系统管理员 token。禁用、重置密码、改密、注销、强制下线都会让旧 token 失效：
+中间件每次请求校验 token 里的 `ver` 与库中 `token_version` 是否一致，不一致返回 401「登录已失效，请重新登录」。
+
+---
+
 ## 认证说明
 
 需要认证的接口需要在请求头中包含 JWT token：
@@ -351,7 +412,7 @@ Authorization: Bearer <token>
 Authorization: Bearer <your_token>
 ```
 
-token 可以通过登录接口获取，有效期为 24 小时（可在配置文件中修改）。
+token 可以通过登录接口获取，默认有效期 24 小时（可在配置文件中修改）。服务端会校验 token 版本号，账号被禁用、改密、重置密码或强制下线后旧 token 立即失效。
 
 ## 限流说明
 

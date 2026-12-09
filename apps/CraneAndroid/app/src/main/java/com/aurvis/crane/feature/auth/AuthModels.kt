@@ -27,6 +27,7 @@ internal data class RegisterPayload(
     val username: String,
     val email: String,
     val password: String,
+    val code: String,
     val nickname: String = "",
     val agree: Boolean = true,
 )

@@ -19,8 +19,8 @@ type UserRepository interface {
 	Update(ctx context.Context, user *model.User) error
 	Delete(ctx context.Context, id string) error
 	List(ctx context.Context, offset, limit int) ([]*model.User, error)
-	Search(ctx context.Context, keyword string, offset, limit int) ([]*model.User, error)
-	CountSearch(ctx context.Context, keyword string) (int64, error)
+	Search(ctx context.Context, q ListFilter) ([]*model.User, error)
+	CountSearch(ctx context.Context, q ListFilter) (int64, error)
 	CountByRole(ctx context.Context, role string) (int64, error)
 }
 
@@ -96,21 +96,51 @@ func (r *userRepository) List(ctx context.Context, offset, limit int) ([]*model.
 	return users, err
 }
 
-// Search 按用户名 / 昵称 / 邮箱模糊搜索，keyword 为空时返回全部
-func (r *userRepository) Search(ctx context.Context, keyword string, offset, limit int) ([]*model.User, error) {
+// ListFilter 用户列表查询条件
+type ListFilter struct {
+	Keyword string
+	Role    string
+	Sort    string
+	Order   string
+	Offset  int
+	Limit   int
+}
+
+// Search 按条件查用户列表（关键词 / 角色 / 排序）
+func (r *userRepository) Search(ctx context.Context, q ListFilter) ([]*model.User, error) {
 	var users []*model.User
-	err := r.searchQuery(ctx, keyword).
-		Order("created_at ASC").
-		Offset(offset).
-		Limit(limit).
+	err := r.filterQuery(ctx, q).
+		Order(orderClause(q.Sort, q.Order)).
+		Offset(q.Offset).
+		Limit(q.Limit).
 		Find(&users).Error
 	return users, err
 }
 
-func (r *userRepository) CountSearch(ctx context.Context, keyword string) (int64, error) {
+func (r *userRepository) CountSearch(ctx context.Context, q ListFilter) (int64, error) {
 	var count int64
-	err := r.searchQuery(ctx, keyword).Model(&model.User{}).Count(&count).Error
+	err := r.filterQuery(ctx, q).Model(&model.User{}).Count(&count).Error
 	return count, err
+}
+
+// orderClause 白名单排序，避免把前端传值直接拼进 SQL
+func orderClause(sort, order string) string {
+	column := "created_at"
+	switch sort {
+	case "last_login_at":
+		column = "last_login_at"
+	case "username":
+		column = "username"
+	}
+	direction := "DESC"
+	if order == "asc" {
+		direction = "ASC"
+	}
+	if sort == "last_login_at" {
+		// 从未登录的排在最后，避免 NULL 抢占最前面
+		return "last_login_at " + direction + " NULLS LAST"
+	}
+	return column + " " + direction
 }
 
 func (r *userRepository) CountByRole(ctx context.Context, role string) (int64, error) {
@@ -119,9 +149,12 @@ func (r *userRepository) CountByRole(ctx context.Context, role string) (int64, e
 	return count, err
 }
 
-func (r *userRepository) searchQuery(ctx context.Context, keyword string) *gorm.DB {
+func (r *userRepository) filterQuery(ctx context.Context, q ListFilter) *gorm.DB {
 	query := r.db.WithContext(ctx).Model(&model.User{})
-	keyword = strings.TrimSpace(keyword)
+	if role := strings.TrimSpace(q.Role); role != "" {
+		query = query.Where("role = ?", role)
+	}
+	keyword := strings.TrimSpace(q.Keyword)
 	if keyword == "" {
 		return query
 	}

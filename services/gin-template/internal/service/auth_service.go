@@ -25,16 +25,18 @@ import (
 
 // 验证码相关常量
 const (
-	EmailCodeSceneReset  = "reset"
-	EmailCodeTTL         = 10 * time.Minute
-	EmailCodeCooldown    = 60 * time.Second
-	EmailCodeHourlyLimit = 5
-	EmailCodeMaxAttempts = 5
-	passwordMinLength    = 8
-	passwordMaxLength    = 64
+	EmailCodeSceneReset    = "reset"
+	EmailCodeSceneRegister = "register"
+	EmailCodeTTL           = 10 * time.Minute
+	EmailCodeCooldown      = 60 * time.Second
+	EmailCodeHourlyLimit   = 5
+	EmailCodeMaxAttempts   = 5
+	passwordMinLength      = 8
+	passwordMaxLength      = 64
 )
 
 var (
+	ErrEmailTaken        = errors.New("email already registered")
 	ErrAgreementRequired = errors.New("agreement required")
 	ErrWeakPassword      = errors.New("password too weak")
 	ErrCodeTooFrequent   = errors.New("verify code too frequent")
@@ -46,7 +48,8 @@ var (
 // AuthService 官网账号能力：注册、找回密码
 type AuthService interface {
 	Register(ctx context.Context, req *dto.RegisterRequest, ip string) (*dto.LoginResponse, error)
-	SendResetCode(ctx context.Context, req *dto.SendEmailCodeRequest, ip string) (*dto.SendEmailCodeResponse, error)
+	// SendCode 发送邮箱验证码，scene 区分找回密码（reset）与注册（register）
+	SendCode(ctx context.Context, req *dto.SendEmailCodeRequest, ip string) (*dto.SendEmailCodeResponse, error)
 	ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) error
 }
 
@@ -86,6 +89,11 @@ func (s *authService) Register(ctx context.Context, req *dto.RegisterRequest, ip
 
 	if !isStrongPassword(req.Password) {
 		return nil, ErrWeakPassword
+	}
+
+	// 注册必须带上邮箱验证码，确认邮箱真实可用，顺便挡住脚本批量注册
+	if err := s.consumeEmailCode(ctx, email, EmailCodeSceneRegister, req.Code); err != nil {
+		return nil, err
 	}
 
 	existing, err := s.userRepo.GetByUsername(ctx, username)
@@ -132,24 +140,33 @@ func (s *authService) Register(ctx context.Context, req *dto.RegisterRequest, ip
 	return issueLoginToken(ctx, s.userRepo, s.cfg, user, ip)
 }
 
-func (s *authService) SendResetCode(
+func (s *authService) SendCode(
 	ctx context.Context,
 	req *dto.SendEmailCodeRequest,
 	ip string,
 ) (*dto.SendEmailCodeResponse, error) {
 	email := normalizeEmail(req.Email)
+	scene := req.Scene
+	if scene == "" {
+		scene = EmailCodeSceneReset
+	}
 	resp := &dto.SendEmailCodeResponse{
 		ExpiresIn: int(EmailCodeTTL.Seconds()),
 		Cooldown:  int(EmailCodeCooldown.Seconds()),
 	}
 
-	// 未注册邮箱不提示，避免账号枚举；但同样受频率限制
 	user, err := s.userRepo.GetByEmail(ctx, email)
 	if err != nil {
 		return nil, err
 	}
 
-	latest, err := s.codeRepo.Latest(ctx, email, EmailCodeSceneReset)
+	// 注册场景要说清「已注册」，否则用户填了验证码才被告知重名，体验太差；
+	// 找回密码场景仍然不提示未注册，避免账号枚举。
+	if scene == EmailCodeSceneRegister && user != nil {
+		return nil, ErrEmailTaken
+	}
+
+	latest, err := s.codeRepo.Latest(ctx, email, scene)
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +181,7 @@ func (s *authService) SendResetCode(
 		return nil, ErrCodeTooMany
 	}
 
-	if user == nil {
+	if scene == EmailCodeSceneReset && user == nil {
 		// 未注册：不生成、不发信，返回同样的成功结构
 		return resp, nil
 	}
@@ -180,7 +197,7 @@ func (s *authService) SendResetCode(
 
 	record := &model.EmailVerifyCode{
 		Email:     email,
-		Scene:     EmailCodeSceneReset,
+		Scene:     scene,
 		CodeHash:  hashCode(s.cfg.JWT.Secret, code),
 		IP:        ip,
 		ExpiresAt: time.Now().Add(EmailCodeTTL),
@@ -189,14 +206,19 @@ func (s *authService) SendResetCode(
 		return nil, err
 	}
 
+	subject := "CraneStarter 找回密码验证码"
+	if scene == EmailCodeSceneRegister {
+		subject = "CraneStarter 注册验证码"
+	}
 	if s.mailer.Enabled() {
-		if err := s.mailer.Send(email, "CraneStarter 找回密码验证码", resetCodeEmailHTML(code, int(EmailCodeTTL.Minutes()))); err != nil {
+		if err := s.mailer.Send(email, subject, resetCodeEmailHTML(code, int(EmailCodeTTL.Minutes()), scene)); err != nil {
 			logger.Error("send reset code mail failed", zap.String("email", email), zap.Error(err))
 			return nil, err
 		}
 	} else {
 		// 开发环境没有 SMTP：把验证码打到日志并回显，方便本机联调
-		logger.Info("reset code generated (dev)",
+		logger.Info("email code generated (dev)",
+			zap.String("scene", scene),
 			zap.String("email", email),
 			zap.String("code", code),
 		)
@@ -204,6 +226,22 @@ func (s *authService) SendResetCode(
 	}
 
 	return resp, nil
+}
+
+// consumeEmailCode 校验并消费一次性邮箱验证码（注册场景）
+func (s *authService) consumeEmailCode(ctx context.Context, email, scene, code string) error {
+	record, err := s.codeRepo.Latest(ctx, email, scene)
+	if err != nil {
+		return err
+	}
+	if record == nil || record.Used || time.Now().After(record.ExpiresAt) || record.Attempts >= EmailCodeMaxAttempts {
+		return ErrCodeInvalid
+	}
+	if record.CodeHash != hashCode(s.cfg.JWT.Secret, code) {
+		_ = s.codeRepo.IncreaseAttempts(ctx, record.ID)
+		return ErrCodeInvalid
+	}
+	return s.codeRepo.MarkUsed(ctx, record.ID)
 }
 
 func (s *authService) ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) error {
@@ -239,6 +277,8 @@ func (s *authService) ResetPassword(ctx context.Context, req *dto.ResetPasswordR
 	}
 	user.Password = hashed // pragma: allowlist secret
 	user.PasswordStrength = "strong"
+	// 重置密码后让旧登录态全部失效
+	user.TokenVersion++
 	if err := s.userRepo.Update(ctx, user); err != nil {
 		return err
 	}
@@ -286,15 +326,21 @@ func hashCode(secret, code string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func resetCodeEmailHTML(code string, ttlMinutes int) string {
+func resetCodeEmailHTML(code string, ttlMinutes int, scene string) string {
+	title := "找回密码验证码"
+	desc := "你正在重置 CraneStarter 账号密码"
+	if scene == EmailCodeSceneRegister {
+		title = "注册验证码"
+		desc = "你正在注册 CraneStarter 账号"
+	}
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html lang="zh-CN"><body style="margin:0;padding:32px;background:#f5f0e6;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#151917;">
   <div style="max-width:520px;margin:0 auto;background:#fbf8f1;border:1px solid rgba(21,25,23,0.13);border-radius:16px;padding:32px;">
     <div style="font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#66665e;">CraneStarter</div>
-    <h1 style="font-size:22px;margin:12px 0 8px;">找回密码验证码</h1>
-    <p style="margin:0 0 20px;color:#66665e;font-size:14px;line-height:1.7;">你正在重置 CraneStarter 账号密码，验证码 %d 分钟内有效。如果不是你本人操作，请忽略这封邮件。</p>
+    <h1 style="font-size:22px;margin:12px 0 8px;">%s</h1>
+    <p style="margin:0 0 20px;color:#66665e;font-size:14px;line-height:1.7;">%s，验证码 %d 分钟内有效。如果不是你本人操作，请忽略这封邮件。</p>
     <div style="font-size:34px;letter-spacing:12px;font-weight:600;padding:16px 0;border-top:1px solid rgba(21,25,23,0.13);border-bottom:1px solid rgba(21,25,23,0.13);text-align:center;">%s</div>
     <p style="margin:20px 0 0;color:#66665e;font-size:12px;">为保障账号安全，验证码请勿转发给他人。</p>
   </div>
-</body></html>`, ttlMinutes, code)
+</body></html>`, title, desc, ttlMinutes, code)
 }

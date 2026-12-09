@@ -30,11 +30,13 @@ class AuthRepository(
         username: String,
         email: String,
         password: String,
+        code: String,
     ): AuthUser {
         val payload = RegisterPayload(
             username = username.trim(),
             email = email.trim(),
             password = password,
+            code = code.trim(),
         )
         val user = api.post(
             path = "/api/v1/auth/register",
@@ -46,14 +48,17 @@ class AuthRepository(
         return user
     }
 
-    suspend fun sendResetCode(email: String): ResetCodeTicket {
-        val payload = ResetCodePayload(email = email.trim())
+    /** 发送邮箱验证码；scene=register 用于注册验证，scene=reset 用于找回密码。 */
+    suspend fun sendCode(email: String, scene: String): ResetCodeTicket {
+        val payload = ResetCodePayload(email = email.trim(), scene = scene)
         return api.post(
             path = "/api/v1/auth/password/code",
             body = json.encodeToString(ResetCodePayload.serializer(), payload),
             deserializer = ResetCodeTicket.serializer(),
         )
     }
+
+    suspend fun sendResetCode(email: String): ResetCodeTicket = sendCode(email, "reset")
 
     suspend fun resetPassword(email: String, code: String, password: String) {
         val payload = ResetPasswordPayload(email = email.trim(), code = code.trim(), password = password)

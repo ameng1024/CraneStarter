@@ -82,8 +82,8 @@ func (m *MockUserService) Login(ctx context.Context, req *dto.LoginRequest, ip s
 	return nil, args.Error(1)
 }
 
-func (m *MockUserService) List(ctx context.Context, page, pageSize int, keyword string) (*dto.UserListResponse, error) {
-	args := m.Called(ctx, page, pageSize, keyword)
+func (m *MockUserService) List(ctx context.Context, req *dto.ListUsersRequest) (*dto.UserListResponse, error) {
+	args := m.Called(ctx, req)
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
@@ -91,6 +91,26 @@ func (m *MockUserService) List(ctx context.Context, page, pageSize int, keyword 
 		return v, args.Error(1)
 	}
 	return nil, args.Error(1)
+}
+
+func (m *MockUserService) ValidateSession(ctx context.Context, userID string, tokenVersion int) error {
+	args := m.Called(ctx, userID, tokenVersion)
+	return args.Error(0)
+}
+
+func (m *MockUserService) ResetPasswordByAdmin(ctx context.Context, id, password string) error {
+	args := m.Called(ctx, id, password)
+	return args.Error(0)
+}
+
+func (m *MockUserService) SetDisabled(ctx context.Context, id string, disabled bool) error {
+	args := m.Called(ctx, id, disabled)
+	return args.Error(0)
+}
+
+func (m *MockUserService) RevokeSessions(ctx context.Context, id string) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
 }
 
 func TestGetUser(t *testing.T) {

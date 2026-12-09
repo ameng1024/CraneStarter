@@ -138,8 +138,9 @@ export default defineConfig({
     // default zh-CN
     default: 'zh-CN',
     antd: true,
-    // default true, when it is true, will use `navigator.language` overwrite default
-    baseNavigator: true,
+    // 关掉「按浏览器语言覆盖」：后台面向国内团队，进来就该是中文，
+    // 需要英文时用右上角语言切换
+    baseNavigator: false,
   },
   /**
    * @name antd 插件

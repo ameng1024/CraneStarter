@@ -285,6 +285,10 @@
     <string name="auth_register_subtitle">One account works in the app and on the website. Use at least 8 characters with letters and digits.</string>
     <string name="auth_username_label">Username</string>
     <string name="auth_username_hint">6–20 characters, no spaces</string>
+    <string name="auth_register_code_label">Email code</string>
+    <string name="auth_register_code_send">Send code</string>
+    <string name="auth_register_code_sending">Sending…</string>
+    <string name="auth_register_code_resend">Resend in %1$ds</string>
     <string name="auth_email_label">Email</string>
     <string name="auth_confirm_password">Confirm password</string>
     <string name="auth_register_action">Create account</string>

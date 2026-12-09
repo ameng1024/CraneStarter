@@ -50,12 +50,20 @@ const useStyles = createStyles(({ token }) => {
         },
       },
     },
+    // 注册时间 / 最近登录两列固定宽度，避免「从未登录」把标签挤歪
+    listContent: {
+      display: 'flex',
+      alignItems: 'flex-start',
+      gap: '32px',
+      [`@media screen and (max-width: ${token.screenMD}px)`]: {
+        flexDirection: 'column',
+        gap: '8px',
+      },
+    },
     listContentItem: {
-      display: 'inline-block',
-      marginLeft: '40px',
+      minWidth: '190px',
       color: token.colorTextSecondary,
       fontSize: token.fontSize,
-      verticalAlign: 'middle',
       '> span': { lineHeight: '20px' },
       '> p': { marginTop: '4px', marginBottom: '0', lineHeight: '22px' },
     },

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -213,6 +214,73 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 	response.Success(c, nil)
 }
 
+// ResetUserPassword 管理员重置指定用户的密码
+// 重置后该用户所有已签发的 token 立即失效，需要用新密码重新登录。
+func (h *Handler) ResetUserPassword(c *gin.Context) {
+	req := middleware.MustGetRequest[dto.ResetUserPasswordRequest](c)
+
+	if err := h.userService.ResetPasswordByAdmin(c.Request.Context(), req.ID, req.Password); err != nil {
+		switch {
+		case err == service.ErrUserNotFound:
+			response.NotFound(c, "用户不存在")
+		case err == service.ErrWeakPassword:
+			response.BadRequest(c, "密码至少 8 位，且需同时包含字母和数字")
+		default:
+			response.InternalError(c, err)
+		}
+		return
+	}
+	response.Success(c, nil)
+}
+
+// SetUserStatus 启用 / 禁用账号
+func (h *Handler) SetUserStatus(c *gin.Context) {
+	req := middleware.MustGetRequest[dto.SetUserStatusRequest](c)
+
+	if currentUserID, ok := c.Get("userID"); ok && req.ID == currentUserID && req.Disabled {
+		response.BadRequest(c, "不能禁用当前登录账号")
+		return
+	}
+
+	if err := h.userService.SetDisabled(c.Request.Context(), req.ID, req.Disabled); err != nil {
+		switch {
+		case err == service.ErrUserNotFound:
+			response.NotFound(c, "用户不存在")
+		case err == service.ErrLastAdmin:
+			response.BadRequest(c, "至少需要保留一个可登录的系统管理员")
+		default:
+			response.InternalError(c, err)
+		}
+		return
+	}
+	response.Success(c, nil)
+}
+
+// LogoutUser 强制下线：让该用户已签发的 token 全部失效
+func (h *Handler) LogoutUser(c *gin.Context) {
+	req := middleware.MustGetRequest[dto.LogoutAllRequest](c)
+
+	if currentUserID, ok := c.Get("userID"); ok && req.ID == currentUserID {
+		response.BadRequest(c, "不能强制下线当前登录账号")
+		return
+	}
+
+	if err := h.userService.RevokeSessions(c.Request.Context(), req.ID); err != nil {
+		if err == service.ErrUserNotFound {
+			response.NotFound(c, "用户不存在")
+			return
+		}
+		response.InternalError(c, err)
+		return
+	}
+	response.Success(c, nil)
+}
+
+// CheckSession 供认证中间件回调：校验账号状态与 token 版本
+func (h *Handler) CheckSession(ctx context.Context, userID string, tokenVersion int) error {
+	return h.userService.ValidateSession(ctx, userID, tokenVersion)
+}
+
 // Login 用户登录
 // @Summary 用户登录
 // @Description 用户登录并获取JWT token
@@ -252,6 +320,8 @@ func (h *Handler) Login(c *gin.Context) {
 			response.BadRequest(c, "用户名或密码错误")
 		case errors.Is(err, service.ErrNotSystemAccount):
 			response.Forbidden(c, "仅系统账号可登录后台")
+		case errors.Is(err, service.ErrAccountDisabled):
+			response.Forbidden(c, "账号已被禁用，请联系管理员")
 		case errors.Is(err, service.ErrVerifyCodeInvalid):
 			response.BadRequest(c, "验证码错误或已过期")
 		case errors.Is(err, service.ErrInvalidPhone):
@@ -320,9 +390,8 @@ func (h *Handler) Logout(c *gin.Context) {
 // @Router /api/v1/users [get]
 func (h *Handler) ListUsers(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.ListUsersRequest](c)
-	req.SetDefaults()
 
-	users, err := h.userService.List(c.Request.Context(), req.Page, req.PageSize, req.Keyword)
+	users, err := h.userService.List(c.Request.Context(), req)
 	if err != nil {
 		response.InternalError(c, err)
 		return

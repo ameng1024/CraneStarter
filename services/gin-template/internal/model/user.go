@@ -33,6 +33,10 @@ type User struct {
 	Tags      string `json:"-" gorm:"type:text;not null;default:''"` // 英文逗号分隔
 
 	// 安全相关
+	// Disabled 为 true 时禁止登录，且已签发的 token 立即失效（middleware 会校验）
+	Disabled bool `json:"disabled" gorm:"not null;default:false"`
+	// TokenVersion 用于吊销已签发的 JWT：改密、重置、注销、禁用、强制下线时 +1
+	TokenVersion     int        `json:"-" gorm:"not null;default:0"`
 	PasswordStrength string     `json:"-" gorm:"type:varchar(10);not null;default:'strong'"`
 	LastLoginAt      *time.Time `json:"last_login_at"`
 	LastLoginIP      string     `json:"last_login_ip" gorm:"type:varchar(64);not null;default:''"`

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"reflect"
 
 	"github.com/gin-gonic/gin"
@@ -38,7 +39,8 @@ func Validation(req interface{}) gin.HandlerFunc {
 		// 4. 对于有 body 的请求，绑定 JSON
 		if c.Request.Method == "POST" || c.Request.Method == "PUT" || c.Request.Method == "PATCH" {
 			if c.Request.ContentLength > 0 || c.Request.Method == "POST" {
-				if err := c.ShouldBindJSON(newReq); err != nil {
+				if err := c.ShouldBindJSON(newReq); err != nil && !errors.Is(err, io.EOF) {
+					// io.EOF 表示请求没有 body（例如「强制下线」这类只靠路径参数的动作），放行
 					response.BadRequest(c, processError(err).Error())
 					c.Abort()
 					return

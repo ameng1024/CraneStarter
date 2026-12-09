@@ -2,12 +2,14 @@ package handler
 
 import (
 	"errors"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/d60-Lab/gin-template/internal/api/middleware"
 	"github.com/d60-Lab/gin-template/internal/dto"
 	"github.com/d60-Lab/gin-template/internal/service"
+	"github.com/d60-Lab/gin-template/pkg/ratelimit"
 	"github.com/d60-Lab/gin-template/pkg/response"
 )
 
@@ -20,6 +22,10 @@ import (
 // @Success 200 {object} response.Response{data=dto.LoginResponse}
 // @Router /api/v1/auth/register [post]
 func (h *Handler) Register(c *gin.Context) {
+	if !authWriteLimiter.Allow("register:" + c.ClientIP()) {
+		response.Error(c, 429, "注册请求过于频繁，请稍后再试")
+		return
+	}
 	req := middleware.MustGetRequest[dto.RegisterRequest](c)
 
 	resp, err := h.authService.Register(c.Request.Context(), req, c.ClientIP())
@@ -31,6 +37,10 @@ func (h *Handler) Register(c *gin.Context) {
 			response.BadRequest(c, "密码至少 8 位，且需同时包含字母和数字")
 		case errors.Is(err, service.ErrUserExists):
 			response.BadRequest(c, "用户名或邮箱已被注册")
+		case errors.Is(err, service.ErrCodeInvalid):
+			response.BadRequest(c, "验证码错误或已过期，请重新获取")
+		case errors.Is(err, service.ErrAgreementRequired):
+			response.BadRequest(c, "请先阅读并同意用户协议与隐私政策")
 		default:
 			response.InternalError(c, err)
 		}
@@ -38,6 +48,9 @@ func (h *Handler) Register(c *gin.Context) {
 	}
 	response.Success(c, resp)
 }
+
+// 发码与注册按 IP 限流：同一 IP 一小时内最多 20 次，挡掉脚本刷验证码 / 批量注册
+var authWriteLimiter = ratelimit.New(20, time.Hour, time.Hour)
 
 // SendResetCode 发送找回密码验证码
 // @Summary 发送找回密码验证码
@@ -48,12 +61,16 @@ func (h *Handler) Register(c *gin.Context) {
 // @Success 200 {object} response.Response{data=dto.SendEmailCodeResponse}
 // @Router /api/v1/auth/password/code [post]
 func (h *Handler) SendResetCode(c *gin.Context) {
+	if !authWriteLimiter.Allow("code:" + c.ClientIP()) {
+		response.Error(c, 429, "请求过于频繁，请稍后再试")
+		return
+	}
 	req := middleware.MustGetRequest[dto.SendEmailCodeRequest](c)
 	if req.Scene == "" {
 		req.Scene = service.EmailCodeSceneReset
 	}
 
-	resp, err := h.authService.SendResetCode(c.Request.Context(), req, c.ClientIP())
+	resp, err := h.authService.SendCode(c.Request.Context(), req, c.ClientIP())
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrCodeTooFrequent):
@@ -62,6 +79,8 @@ func (h *Handler) SendResetCode(c *gin.Context) {
 			response.BadRequest(c, "该邮箱今日验证码发送次数过多，请稍后再试")
 		case errors.Is(err, service.ErrMailNotConfigured):
 			response.Error(c, 503, "邮件服务未配置，暂时无法发送验证码")
+		case errors.Is(err, service.ErrEmailTaken):
+			response.BadRequest(c, "该邮箱已注册，请直接登录或找回密码")
 		default:
 			response.InternalError(c, err)
 		}

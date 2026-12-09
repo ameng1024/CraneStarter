@@ -69,6 +69,28 @@ func (l *Limiter) Fail(key string) {
 	l.gc(now)
 }
 
+// Allow 纯计数限流：同一个 key 在窗口内最多调用 limit 次。
+// 与 Fail/Blocked 的区别是每次调用都计数（不区分成功失败），用于「发验证码」「注册」这类要压总量的接口。
+func (l *Limiter) Allow(key string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	now := time.Now()
+	entry, ok := l.entries[key]
+	if !ok || now.Sub(entry.windowStart) > l.window {
+		entry = &record{windowStart: now}
+		l.entries[key] = entry
+	}
+
+	entry.count++
+	if entry.count > l.limit {
+		l.gc(now)
+		return false
+	}
+	l.gc(now)
+	return true
+}
+
 // Reset 成功后清空计数
 func (l *Limiter) Reset(key string) {
 	l.mu.Lock()

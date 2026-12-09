@@ -20,15 +20,19 @@ type Claims struct {
 	UserID   string `json:"user_id"`
 	Username string `json:"username"`
 	Role     string `json:"role"`
+	// Version 与 users.token_version 对齐；不相等说明 token 已被吊销
+	Version int `json:"ver"`
 	jwt.RegisteredClaims
 }
 
 // GenerateToken 生成 JWT token
-func GenerateToken(userID, username, role, secret string, expireSeconds int) (string, error) {
+// tokenVersion 来自 users.token_version，服务端改一次版本号就能让旧 token 失效
+func GenerateToken(userID, username, role string, tokenVersion int, secret string, expireSeconds int) (string, error) {
 	claims := Claims{
 		UserID:   userID,
 		Username: username,
 		Role:     role,
+		Version:  tokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(expireSeconds) * time.Second)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

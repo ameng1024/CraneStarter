@@ -421,6 +421,8 @@ func (s *accountService) ChangePassword(ctx context.Context, userID string, req 
 	}
 	user.Password = hashed
 	user.PasswordStrength = passwordStrength(req.NewPassword)
+	// 改密后让其它设备上的旧 token 失效；当前请求本身也已经作废，前端需要重新登录
+	user.TokenVersion++
 	if err := s.userRepo.Update(ctx, user); err != nil {
 		return nil, err
 	}

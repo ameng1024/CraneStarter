@@ -58,11 +58,11 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 			auth.POST("/register", middleware.Validation(&dto.RegisterRequest{}), h.Register)
 			auth.POST("/password/code", middleware.Validation(&dto.SendEmailCodeRequest{}), h.SendResetCode)
 			auth.POST("/password/reset", middleware.Validation(&dto.ResetPasswordRequest{}), h.ResetPassword)
-			auth.POST("/logout", middleware.Auth(cfg), h.Logout)
+			auth.POST("/logout", middleware.Auth(cfg, h.CheckSession), h.Logout)
 		}
 
 		// 文件上传（对象存储）
-		v1.POST("/upload", middleware.Auth(cfg), middleware.AdminOnly(), h.UploadFile)
+		v1.POST("/upload", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), h.UploadFile)
 
 		// App 版本检查（公开，启动时调用）
 		v1.GET("/app/version/check", middleware.Validation(&dto.CheckAppVersionRequest{}), h.CheckAppVersion)
@@ -71,21 +71,25 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		v1.GET("/site/placements/:position", middleware.Validation(&dto.SitePlacementRequest{}), h.GetSitePlacement)
 
 		// 意见反馈（游客可提交；登录用户自动关联账号）
-		v1.POST("/feedback", middleware.OptionalAuth(cfg), middleware.Validation(&dto.CreateFeedbackRequest{}), h.CreateFeedback)
+		v1.POST("/feedback", middleware.OptionalAuth(cfg, h.CheckSession), middleware.Validation(&dto.CreateFeedbackRequest{}), h.CreateFeedback)
 
 		// 用户模块（后台管理能力，仅系统账号可操作）
 		users := v1.Group("/users")
 		{
-			users.POST("", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.CreateUserRequest{}), h.CreateUser)
-			users.GET("", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.ListUsersRequest{}), h.ListUsers)
+			users.POST("", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.CreateUserRequest{}), h.CreateUser)
+			users.GET("", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.ListUsersRequest{}), h.ListUsers)
 			// 用户详情与资料修改都只允许系统账号，避免普通用户查看他人资料或改写他人邮箱（配合找回密码可劫持账号）
-			users.GET("/:id", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.GetUserRequest{}), h.GetUser)
-			users.PUT("/:id", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.UpdateUserRequest{}), h.UpdateUser)
-			users.DELETE("/:id", middleware.Auth(cfg), middleware.AdminOnly(), middleware.Validation(&dto.DeleteUserRequest{}), h.DeleteUser)
+			users.GET("/:id", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.GetUserRequest{}), h.GetUser)
+			users.PUT("/:id", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.UpdateUserRequest{}), h.UpdateUser)
+			users.DELETE("/:id", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.DeleteUserRequest{}), h.DeleteUser)
+			// 运维动作：重置密码 / 启停账号 / 强制下线，均要求系统账号
+			users.POST("/:id/password", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.ResetUserPasswordRequest{}), h.ResetUserPassword)
+			users.PATCH("/:id/status", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.SetUserStatusRequest{}), h.SetUserStatus)
+			users.POST("/:id/logout-all", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.LogoutAllRequest{}), h.LogoutUser)
 		}
 
 		// 账户中心（管理端个人中心 / 个人设置）
-		account := v1.Group("/account", middleware.Auth(cfg))
+		account := v1.Group("/account", middleware.Auth(cfg, h.CheckSession))
 		{
 			account.GET("/profile", h.GetProfile)
 			account.PUT("/profile", middleware.Validation(&dto.UpdateProfileRequest{}), h.UpdateProfile)
@@ -108,7 +112,7 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		}
 
 		// 内容管理（CMS 文章 / 分类，仅系统账号）
-		content := v1.Group("/content", middleware.Auth(cfg), middleware.AdminOnly())
+		content := v1.Group("/content", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
 		{
 			content.GET("/articles", middleware.Validation(&dto.ListArticlesRequest{}), h.ListArticles)
 			content.POST("/articles", middleware.Validation(&dto.CreateArticleRequest{}), h.CreateArticle)
@@ -124,7 +128,7 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 
 		// 站点管理（Banner / UG 运营位，仅系统账号）
 		// 系统配置（App 版本与强制更新）
-		system := v1.Group("/system", middleware.Auth(cfg), middleware.AdminOnly())
+		system := v1.Group("/system", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
 		{
 			system.GET("/app-versions", h.ListAppVersionPolicies)
 			system.PUT("/app-versions/:platform", middleware.Validation(&dto.UpdateAppVersionPolicyRequest{}), h.UpdateAppVersionPolicy)
@@ -134,7 +138,7 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 			system.PATCH("/feedbacks/:id", middleware.Validation(&dto.HandleFeedbackRequest{}), h.HandleFeedback)
 		}
 
-		site := v1.Group("/site", middleware.Auth(cfg), middleware.AdminOnly())
+		site := v1.Group("/site", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
 		{
 			site.GET("/assets", middleware.Validation(&dto.ListSiteAssetsRequest{}), h.ListSiteAssets)
 			site.POST("/assets", middleware.Validation(&dto.CreateSiteAssetRequest{}), h.CreateSiteAsset)
@@ -143,7 +147,7 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		}
 
 		// AI 能力（试点：自然语言生成后台界面，仅系统账号）
-		aiGroup := v1.Group("/ai", middleware.Auth(cfg), middleware.AdminOnly())
+		aiGroup := v1.Group("/ai", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
 		{
 			aiGroup.POST("/chat", middleware.Validation(&dto.AIChatRequest{}), h.AIChat)
 		}

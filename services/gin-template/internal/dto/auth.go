@@ -5,15 +5,17 @@ type RegisterRequest struct {
 	Username string `json:"username" binding:"required,min=6,max=20,username"`
 	Email    string `json:"email" binding:"required,email,max=100"`
 	Password string `json:"password" binding:"required,min=8,max=64"`
+	// Code 邮箱验证码，注册前必须先调 /auth/password/code（scene=register）拿到
+	Code     string `json:"code" binding:"required,len=6,numeric"`
 	Nickname string `json:"nickname" binding:"omitempty,max=24"`
 	Agree    bool   `json:"agree"`
 }
 
 // SendEmailCodeRequest 发送邮箱验证码请求
-// Scene 目前只有 reset（找回密码），保留字段方便以后扩展注册验证、改邮箱等场景。
+// Scene：reset 找回密码、register 注册验证。
 type SendEmailCodeRequest struct {
 	Email string `json:"email" binding:"required,email,max=100"`
-	Scene string `json:"scene" binding:"omitempty,oneof=reset"`
+	Scene string `json:"scene" binding:"omitempty,oneof=reset register"`
 }
 
 // SendEmailCodeResponse 发送结果

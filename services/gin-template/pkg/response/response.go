@@ -40,6 +40,11 @@ func Unauthorized(c *gin.Context) {
 	Error(c, http.StatusUnauthorized, "unauthorized")
 }
 
+// UnauthorizedWith 自定义提示的 401，用于「登录已失效」这类需要告诉用户的场景
+func UnauthorizedWith(c *gin.Context, message string) {
+	Error(c, http.StatusUnauthorized, message)
+}
+
 // Forbidden 403 禁止访问
 func Forbidden(c *gin.Context, message string) {
 	Error(c, http.StatusForbidden, message)

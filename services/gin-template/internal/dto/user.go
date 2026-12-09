@@ -35,6 +35,11 @@ type ListUsersRequest struct {
 	Page     int    `form:"page" binding:"omitempty,gte=1"`
 	PageSize int    `form:"page_size" binding:"omitempty,gte=1,lte=100"`
 	Keyword  string `form:"keyword" binding:"omitempty,max=50"`
+	// Role 按角色筛选；空表示全部
+	Role string `form:"role" binding:"omitempty,oneof=admin user"`
+	// Sort 排序字段，默认 created_at；last_login_at 会把从未登录的排在最后
+	Sort  string `form:"sort" binding:"omitempty,oneof=created_at last_login_at username"`
+	Order string `form:"order" binding:"omitempty,oneof=asc desc"`
 }
 
 // SetDefaults 设置默认值
@@ -44,6 +49,12 @@ func (r *ListUsersRequest) SetDefaults() {
 	}
 	if r.PageSize < 1 || r.PageSize > 100 {
 		r.PageSize = 10
+	}
+	if r.Sort == "" {
+		r.Sort = "created_at"
+	}
+	if r.Order == "" {
+		r.Order = "desc"
 	}
 }
 
@@ -76,9 +87,28 @@ type UserResponse struct {
 	Avatar      string `json:"avatar"`
 	Role        string `json:"role"`
 	Age         int    `json:"age"`
+	Disabled    bool   `json:"disabled"`
 	LastLoginAt string `json:"last_login_at"`
+	LastLoginIP string `json:"last_login_ip"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
+}
+
+// ResetUserPasswordRequest 管理员重置某个用户的密码
+type ResetUserPasswordRequest struct {
+	ID       string `uri:"id" binding:"required"`
+	Password string `json:"password" binding:"required,min=8,max=64"`
+}
+
+// SetUserStatusRequest 启用 / 禁用账号
+type SetUserStatusRequest struct {
+	ID       string `uri:"id" binding:"required"`
+	Disabled bool   `json:"disabled"`
+}
+
+// LogoutAllRequest 强制下线：让该用户已签发的 token 全部失效
+type LogoutAllRequest struct {
+	ID string `uri:"id" binding:"required"`
 }
 
 // UserListResponse 用户列表（含分页与角色统计）

@@ -14,6 +14,7 @@ import (
 	"github.com/d60-Lab/gin-template/internal/repository"
 	"github.com/d60-Lab/gin-template/pkg/config"
 	"github.com/d60-Lab/gin-template/pkg/jwt"
+	"github.com/d60-Lab/gin-template/pkg/session"
 	"github.com/d60-Lab/gin-template/pkg/validator"
 )
 
@@ -24,6 +25,7 @@ var (
 	ErrInvalidPassword  = errors.New("invalid password")
 	ErrNotSystemAccount = errors.New("system account required")
 	ErrLastAdmin        = errors.New("last admin account")
+	ErrAccountDisabled  = errors.New("account disabled")
 	ErrInvalidPhone     = errors.New("invalid phone number")
 )
 
@@ -34,7 +36,16 @@ type UserService interface {
 	Update(ctx context.Context, id string, req *dto.UpdateUserRequest) (*dto.UserResponse, error)
 	Delete(ctx context.Context, id string) error
 	Login(ctx context.Context, req *dto.LoginRequest, ip string) (*dto.LoginResponse, error)
-	List(ctx context.Context, page, pageSize int, keyword string) (*dto.UserListResponse, error)
+	List(ctx context.Context, req *dto.ListUsersRequest) (*dto.UserListResponse, error)
+
+	// ValidateSession 校验 token 是否仍然可用；disabled / 版本号不一致都会拒绝
+	ValidateSession(ctx context.Context, userID string, tokenVersion int) error
+	// ResetPasswordByAdmin 管理员重置用户密码，同时吊销该用户已登录的会话
+	ResetPasswordByAdmin(ctx context.Context, id, password string) error
+	// SetDisabled 启用 / 禁用账号，禁用时吊销已登录会话
+	SetDisabled(ctx context.Context, id string, disabled bool) error
+	// RevokeSessions 强制下线：token 版本号 +1
+	RevokeSessions(ctx context.Context, id string) error
 }
 
 type userService struct {
@@ -223,6 +234,10 @@ func (s *userService) Login(ctx context.Context, req *dto.LoginRequest, ip strin
 		return nil, ErrInvalidPassword
 	}
 
+	if user.Disabled {
+		return nil, ErrAccountDisabled
+	}
+
 	// 后台只允许系统账号登录；官网（audience=web）允许普通用户
 	if req.Audience != "web" && user.Role != model.RoleSystem {
 		return nil, ErrNotSystemAccount
@@ -246,7 +261,7 @@ func issueLoginToken(
 		return nil, err
 	}
 
-	token, err := jwt.GenerateToken(user.ID, user.Username, user.Role, cfg.JWT.Secret, cfg.JWT.Expire) // pragma: allowlist secret
+	token, err := jwt.GenerateToken(user.ID, user.Username, user.Role, user.TokenVersion, cfg.JWT.Secret, cfg.JWT.Expire) // pragma: allowlist secret
 	if err != nil {
 		return nil, err
 	}
@@ -259,13 +274,21 @@ func issueLoginToken(
 	}, nil
 }
 
-func (s *userService) List(ctx context.Context, page, pageSize int, keyword string) (*dto.UserListResponse, error) {
-	offset := (page - 1) * pageSize
-	users, err := s.userRepo.Search(ctx, keyword, offset, pageSize)
+func (s *userService) List(ctx context.Context, req *dto.ListUsersRequest) (*dto.UserListResponse, error) {
+	req.SetDefaults()
+	filter := repository.ListFilter{
+		Keyword: req.Keyword,
+		Role:    req.Role,
+		Sort:    req.Sort,
+		Order:   req.Order,
+		Offset:  (req.Page - 1) * req.PageSize,
+		Limit:   req.PageSize,
+	}
+	users, err := s.userRepo.Search(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
-	total, err := s.userRepo.CountSearch(ctx, keyword)
+	total, err := s.userRepo.CountSearch(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -284,13 +307,94 @@ func (s *userService) List(ctx context.Context, page, pageSize int, keyword stri
 	}
 
 	return &dto.UserListResponse{
-		Page:        page,
-		PageSize:    pageSize,
+		Page:        req.Page,
+		PageSize:    req.PageSize,
 		Total:       total,
 		SystemCount: systemCount,
 		NormalCount: normalCount,
 		List:        responses,
 	}, nil
+}
+
+// ValidateSession 校验登录态：账号存在、未禁用、token 版本一致
+func (s *userService) ValidateSession(ctx context.Context, userID string, tokenVersion int) error {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return session.ErrNotFound
+	}
+	if user.Disabled {
+		return session.ErrDisabled
+	}
+	if user.TokenVersion != tokenVersion {
+		return session.ErrRevoked
+	}
+	return nil
+}
+
+// ResetPasswordByAdmin 管理员重置密码：按官网口径校验强度，并让该用户所有旧 token 失效
+func (s *userService) ResetPasswordByAdmin(ctx context.Context, id, password string) error {
+	user, err := s.userRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return ErrUserNotFound
+	}
+	if !isStrongPassword(password) {
+		return ErrWeakPassword
+	}
+
+	hashed, err := hashPassword(password)
+	if err != nil {
+		return err
+	}
+	user.Password = hashed // pragma: allowlist secret
+	user.PasswordStrength = "strong"
+	user.TokenVersion++
+	return s.userRepo.Update(ctx, user)
+}
+
+// SetDisabled 启停账号；禁用时同时吊销登录态，避免旧 token 还能继续用
+func (s *userService) SetDisabled(ctx context.Context, id string, disabled bool) error {
+	user, err := s.userRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return ErrUserNotFound
+	}
+	if disabled && user.Role == model.RoleSystem {
+		adminCount, err := s.userRepo.CountByRole(ctx, model.RoleSystem)
+		if err != nil {
+			return err
+		}
+		// 允许停用超管，但必须还剩一个能登录的，避免后台彻底锁死
+		if adminCount <= 1 {
+			return ErrLastAdmin
+		}
+	}
+
+	user.Disabled = disabled
+	if disabled {
+		user.TokenVersion++
+	}
+	return s.userRepo.Update(ctx, user)
+}
+
+// RevokeSessions 强制下线
+func (s *userService) RevokeSessions(ctx context.Context, id string) error {
+	user, err := s.userRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return ErrUserNotFound
+	}
+	user.TokenVersion++
+	return s.userRepo.Update(ctx, user)
 }
 
 func (s *userService) toUserResponse(user *model.User) *dto.UserResponse {
@@ -306,7 +410,9 @@ func (s *userService) toUserResponse(user *model.User) *dto.UserResponse {
 		Avatar:      user.Avatar,
 		Role:        user.Role,
 		Age:         user.Age,
+		Disabled:    user.Disabled,
 		LastLoginAt: lastLoginAt,
+		LastLoginIP: user.LastLoginIP,
 		CreatedAt:   user.CreatedAt.Format("2006-01-02 15:04:05"),
 		UpdatedAt:   user.UpdatedAt.Format("2006-01-02 15:04:05"),
 	}

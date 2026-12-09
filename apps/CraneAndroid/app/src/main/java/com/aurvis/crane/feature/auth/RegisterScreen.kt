@@ -30,9 +30,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aurvis.crane.R
 import com.aurvis.crane.core.design.CraneCard
 import com.aurvis.crane.core.design.PrimaryButton
+import com.aurvis.crane.core.design.SecondaryButton
 
 /**
- * 注册页：用户名 + 邮箱 + 密码，必须勾选协议（后端 `agree` 校验）。
+ * 注册页：用户名 + 邮箱 + 邮箱验证码 + 密码，必须勾选协议（后端 `agree` 校验）。
  * 注册成功即登录，切成成功面板，点「开始使用」回到调用方。
  */
 @Composable
@@ -49,10 +50,15 @@ fun RegisterScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var agreed by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(state.debugCode) {
+        state.debugCode?.let { code = it }
+    }
 
     AuthScaffold(
         title = stringResource(
@@ -101,6 +107,32 @@ fun RegisterScreen(
                 keyboardType = KeyboardType.Email,
             )
             Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AuthField(
+                    value = code,
+                    onValueChange = { input -> code = input.filter { it.isDigit() }.take(6) },
+                    label = stringResource(R.string.auth_register_code_label),
+                    keyboardType = KeyboardType.Number,
+                    modifier = Modifier.weight(1f),
+                )
+                SecondaryButton(
+                    text = when {
+                        state.cooldown > 0 -> stringResource(R.string.auth_register_code_resend, state.cooldown)
+                        state.sendingCode -> stringResource(R.string.auth_register_code_sending)
+                        else -> stringResource(R.string.auth_register_code_send)
+                    },
+                    onClick = {
+                        keyboard?.hide()
+                        viewModel.sendCode(email)
+                    },
+                    enabled = state.cooldown == 0 && !state.sendingCode,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             AuthField(
                 value = password,
                 onValueChange = { password = it },
@@ -123,6 +155,11 @@ fun RegisterScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
 
+            if (state.notice != null && state.error == null) {
+                Spacer(Modifier.height(8.dp))
+                AuthNoticeBanner(state.notice)
+            }
+
             if (state.error != null) {
                 Spacer(Modifier.height(8.dp))
                 AuthErrorBanner(state.error)
@@ -132,7 +169,7 @@ fun RegisterScreen(
                 text = stringResource(R.string.auth_register_action),
                 onClick = {
                     keyboard?.hide()
-                    viewModel.submit(username, email, password, confirm, agreed)
+                    viewModel.submit(username, email, code, password, confirm, agreed)
                 },
                 modifier = Modifier.padding(top = 10.dp),
                 loading = state.submitting,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   emailIssue,
@@ -18,11 +18,53 @@ export default function RegisterForm() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // 验证码倒计时，和邮箱找回密码保持同一套 60 秒节奏
+  useEffect(() => {
+    if (cooldown <= 0) {
+      if (timer.current) clearInterval(timer.current);
+      timer.current = null;
+      return;
+    }
+    timer.current = setInterval(() => {
+      setCooldown((value) => (value <= 1 ? 0 : value - 1));
+    }, 1000);
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, [cooldown]);
+
+  async function onSendCode() {
+    setError("");
+    setNotice("");
+    const issue = emailIssue(email);
+    if (issue) {
+      setError(issue);
+      return;
+    }
+    setSending(true);
+    const result = await postApi<{ expires_in: number; cooldown: number }>(
+      "/api/v1/auth/password/code",
+      { email: email.trim(), scene: "register" },
+    );
+    setSending(false);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setCooldown(result.data.cooldown || 60);
+    setNotice(`验证码已发送到 ${email.trim()}，10 分钟内有效`);
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +80,10 @@ export default function RegisterForm() {
       setError("两次输入的密码不一致");
       return;
     }
+    if (!/^\d{6}$/.test(code)) {
+      setError("请输入邮箱收到的 6 位验证码");
+      return;
+    }
     if (!agree) {
       setError("请先阅读并同意用户协议与隐私政策");
       return;
@@ -48,6 +94,7 @@ export default function RegisterForm() {
       username: username.trim(),
       email: email.trim(),
       password,
+      code,
       agree: true,
     });
     setSubmitting(false);
@@ -68,10 +115,15 @@ export default function RegisterForm() {
       <div className="auth-card-head">
         <p className="auth-kicker">Create account</p>
         <h2>注册</h2>
-        <p className="auth-sub">创建账号后会自动登录，之后可以在账户页查看资料。</p>
+        <p className="auth-sub">
+          先验证邮箱，创建账号后会自动登录，之后可以在账户页查看资料。
+        </p>
       </div>
 
       {error && <p className="auth-alert auth-alert-error">{error}</p>}
+      {notice && (
+        <p className="auth-alert auth-alert-ok">{notice}</p>
+      )}
 
       <form className="auth-form" onSubmit={onSubmit} noValidate>
         <label className="auth-field">
@@ -93,6 +145,28 @@ export default function RegisterForm() {
             type="email"
             value={email}
           />
+        </label>
+
+        <label className="auth-field">
+          <span>邮箱验证码</span>
+          <div className="auth-inline">
+            <input
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              maxLength={6}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              placeholder="6 位数字"
+              value={code}
+            />
+            <button
+              className="auth-inline-btn"
+              disabled={sending || cooldown > 0}
+              onClick={onSendCode}
+              type="button"
+            >
+              {cooldown > 0 ? `${cooldown}s 后重发` : sending ? "发送中…" : "发送验证码"}
+            </button>
+          </div>
         </label>
 
         <label className="auth-field">

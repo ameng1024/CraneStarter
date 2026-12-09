@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"context"
+	"errors"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -8,10 +10,16 @@ import (
 	"github.com/d60-Lab/gin-template/pkg/config"
 	"github.com/d60-Lab/gin-template/pkg/jwt"
 	"github.com/d60-Lab/gin-template/pkg/response"
+	"github.com/d60-Lab/gin-template/pkg/session"
 )
 
+// SessionValidator 校验 token 是否仍然可用（账号存在、未禁用、版本号一致）。
+// 传 nil 表示只验签名与过期时间，不做服务端吊销校验。
+type SessionValidator func(ctx context.Context, userID string, tokenVersion int) error
+
 // Auth JWT 认证中间件
-func Auth(cfg *config.Config) gin.HandlerFunc {
+// validate 非空时会查库确认账号状态和 token 版本，用来支持禁用账号与登录态吊销
+func Auth(cfg *config.Config, validate SessionValidator) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := c.GetHeader("Authorization")
 		if token == "" {
@@ -30,6 +38,10 @@ func Auth(cfg *config.Config) gin.HandlerFunc {
 			return
 		}
 
+		if !checkSession(c, validate, claims) {
+			return
+		}
+
 		// 将用户信息存入上下文
 		c.Set("userID", claims.UserID)
 		c.Set("username", claims.Username)
@@ -38,9 +50,31 @@ func Auth(cfg *config.Config) gin.HandlerFunc {
 	}
 }
 
+// checkSession 统一处理吊销 / 禁用 / 账号不存在三种情况；返回 false 表示已写响应并中断
+func checkSession(c *gin.Context, validate SessionValidator, claims *jwt.Claims) bool {
+	if validate == nil {
+		return true
+	}
+	err := validate(c.Request.Context(), claims.UserID, claims.Version)
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, session.ErrDisabled):
+		response.Forbidden(c, "账号已被禁用，请联系管理员")
+	case errors.Is(err, session.ErrRevoked):
+		response.UnauthorizedWith(c, "登录已失效，请重新登录")
+	case errors.Is(err, session.ErrNotFound):
+		response.UnauthorizedWith(c, "账号不存在或已注销")
+	default:
+		response.InternalError(c, err)
+	}
+	c.Abort()
+	return false
+}
+
 // OptionalAuth 可选认证中间件。
 // 未带 token 时按游客放行；带了 token 但无效时仍返回 401，避免用户以为自己已登录。
-func OptionalAuth(cfg *config.Config) gin.HandlerFunc {
+func OptionalAuth(cfg *config.Config, validate SessionValidator) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := c.GetHeader("Authorization")
 		if token == "" {
@@ -53,6 +87,10 @@ func OptionalAuth(cfg *config.Config) gin.HandlerFunc {
 		if err != nil {
 			response.Unauthorized(c)
 			c.Abort()
+			return
+		}
+
+		if !checkSession(c, validate, claims) {
 			return
 		}
 
