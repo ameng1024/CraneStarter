@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,22 +75,14 @@ fun AuthScaffold(
             .padding(horizontal = CraneSpacing.screen)
             .padding(top = 4.dp, bottom = 32.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
-                )
-            }
-            Spacer(Modifier.width(2.dp))
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        IconButton(onClick = onBack, modifier = Modifier.padding(start = 0.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
             )
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.displaySmall,
@@ -251,7 +244,7 @@ fun AuthAgreement(modifier: Modifier = Modifier) {
     val linkStyles = TextLinkStyles(
         style = SpanStyle(
             color = MaterialTheme.colorScheme.secondary,
-            textDecoration = TextDecoration.Underline,
+            textDecoration = TextDecoration.None,
         ),
     )
 
@@ -290,6 +283,23 @@ fun AuthAgreement(modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,
     )
+}
+
+/** 协议勾选行：方框 + 可点协议文案，登录、注册共用。 */
+@Composable
+fun AuthAgreementRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+    ) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        AuthAgreement(modifier = Modifier.weight(1f))
+    }
 }
 
 /** 一行可点的说明文字，比如「已有账号？去登录」。 */

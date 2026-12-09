@@ -117,16 +117,11 @@ fun RegisterScreen(
                 imeAction = ImeAction.Done,
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Checkbox(checked = agreed, onCheckedChange = { agreed = it })
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    AuthAgreement()
-                }
-            }
+            AuthAgreementRow(
+                checked = agreed,
+                onCheckedChange = { agreed = it },
+                modifier = Modifier.padding(top = 8.dp),
+            )
 
             if (state.error != null) {
                 Spacer(Modifier.height(8.dp))

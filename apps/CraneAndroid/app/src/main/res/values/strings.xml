@@ -275,7 +275,6 @@
     <!-- 账号：登录 / 注册 / 找回密码 -->
     <string name="auth_login_title">登录</string>
     <string name="auth_login_subtitle">用账号或邮箱登录，和官网、后台是同一套账号。</string>
-    <string name="auth_login_sync_hint">登录后可在「我的」查看账号资料，登录态有效期 24 小时。</string>
     <string name="auth_account_label">账号或邮箱</string>
     <string name="auth_account_hint">3–20 个字符的用户名，或注册邮箱</string>
     <string name="auth_password_label">密码</string>
@@ -312,6 +311,9 @@
     <string name="auth_reset_done_body">用新密码重新登录即可。</string>
     <string name="auth_reset_done_notice">密码已重置，旧密码已失效。</string>
     <string name="auth_debug_code">本地调试验证码：%1$s</string>
+    <string name="auth_agree_dialog_title">请先勾选协议</string>
+    <string name="auth_agree_dialog_body">登录前需要勾选并同意《用户协议》与《隐私政策》。</string>
+    <string name="auth_agree_dialog_confirm">同意并继续</string>
     <string name="auth_agreement_prefix">我已阅读并同意</string>
     <string name="auth_agreement_connector">与</string>
     <string name="auth_agreement_terms">《用户协议》</string>

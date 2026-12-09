@@ -2,8 +2,10 @@ package com.aurvis.crane.feature.auth
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +45,8 @@ fun LoginScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var account by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var agreed by remember { mutableStateOf(false) }
+    var showAgreeDialog by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(state.signedIn) {
@@ -77,12 +81,22 @@ fun LoginScreen(
                 AuthErrorBanner(state.error)
             }
 
-            Spacer(Modifier.height(14.dp))
+            AuthAgreementRow(
+                checked = agreed,
+                onCheckedChange = { agreed = it },
+                modifier = Modifier.padding(top = 4.dp),
+            )
+
+            Spacer(Modifier.height(10.dp))
             PrimaryButton(
                 text = stringResource(R.string.auth_login_action),
                 onClick = {
-                    keyboard?.hide()
-                    viewModel.submit(account, password)
+                    if (!agreed) {
+                        showAgreeDialog = true
+                    } else {
+                        keyboard?.hide()
+                        viewModel.submit(account, password)
+                    }
                 },
                 modifier = Modifier.height(50.dp),
                 loading = state.submitting,
@@ -96,12 +110,30 @@ fun LoginScreen(
             onEnd = onOpenRegister,
         )
 
-        AuthAgreement()
+    }
 
-        Text(
-            text = stringResource(R.string.auth_login_sync_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+    if (showAgreeDialog) {
+        AlertDialog(
+            onDismissRequest = { showAgreeDialog = false },
+            title = { Text(stringResource(R.string.auth_agree_dialog_title)) },
+            text = { Text(stringResource(R.string.auth_agree_dialog_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        agreed = true
+                        showAgreeDialog = false
+                        keyboard?.hide()
+                        viewModel.submit(account, password)
+                    },
+                ) {
+                    Text(stringResource(R.string.auth_agree_dialog_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAgreeDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
 }
