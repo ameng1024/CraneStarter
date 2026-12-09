@@ -19,6 +19,8 @@ type Store interface {
 	Count(ctx context.Context, platform Platform, version string) (int, error)
 	Stats(ctx context.Context) (Stats, error)
 	Cleanup(ctx context.Context) (int, error)
+	AppendSnapshot(ctx context.Context, snap Snapshot) error
+	History(ctx context.Context, since time.Time) ([]Snapshot, error)
 }
 
 // RateLimiter 心跳限流抽象，RedisStore 已实现。
@@ -281,6 +283,69 @@ func stripControl(s string) string {
 
 // IsNotFound 便于路由层区分 404 与其他错误。
 func IsNotFound(err error) bool { return errors.Is(err, ErrNotFound) }
+
+// Sample 计算当前在线快照并写入历史。供定时采样和接口手动触发使用。
+func (s *Service) Sample(ctx context.Context) (Snapshot, error) {
+	opCtx, cancel := context.WithTimeout(ctx, s.cfg.OpTimeout)
+	defer cancel()
+
+	stats, err := s.store.Stats(opCtx)
+	if err != nil {
+		return Snapshot{}, ErrUnavailable
+	}
+	snap := Snapshot{At: time.Now().UTC(), Total: stats.Total, ByPlatform: stats.ByPlatform}
+	if err := s.store.AppendSnapshot(opCtx, snap); err != nil {
+		s.cfg.Logger.Error("presence snapshot failed", "err", err)
+		return Snapshot{}, ErrUnavailable
+	}
+	return snap, nil
+}
+
+// History 返回最近 hours 小时的采样点（升序）。hours 上限 7 天，防止一次拉太多。
+func (s *Service) History(ctx context.Context, hours int) ([]Snapshot, error) {
+	if hours <= 0 {
+		hours = 24
+	}
+	if hours > 24*7 {
+		hours = 24 * 7
+	}
+	opCtx, cancel := context.WithTimeout(ctx, 2*s.cfg.OpTimeout)
+	defer cancel()
+
+	points, err := s.store.History(opCtx, time.Now().UTC().Add(-time.Duration(hours)*time.Hour))
+	if err != nil {
+		s.cfg.Logger.Error("presence history failed", "err", err)
+		return nil, ErrUnavailable
+	}
+	if points == nil {
+		points = []Snapshot{}
+	}
+	return points, nil
+}
+
+// RunSamplerLoop 每 interval 采一个点，ctx 取消时退出。
+// 启动先补一个点，服务重启后曲线上不会出现一段空洞。
+func (s *Service) RunSamplerLoop(ctx context.Context, interval time.Duration) {
+	if interval <= 0 {
+		interval = 5 * time.Minute
+	}
+	if _, err := s.Sample(ctx); err != nil {
+		s.cfg.Logger.Warn("presence initial snapshot skipped", "err", err)
+	}
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if _, err := s.Sample(ctx); err != nil {
+				s.cfg.Logger.Warn("presence snapshot skipped", "err", err)
+			}
+		}
+	}
+}
 
 // TTL 返回在线保持时长，供调用方计算心跳间隔（建议 TTL/3）。
 func (s *Service) TTL() time.Duration { return s.cfg.TTL }

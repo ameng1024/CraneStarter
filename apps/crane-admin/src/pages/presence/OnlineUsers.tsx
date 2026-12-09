@@ -7,6 +7,7 @@ import {
   ReloadOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
+import { Area } from '@ant-design/plots';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -35,6 +36,7 @@ import type { FC } from 'react';
 import { useState } from 'react';
 import {
   cleanupPresence,
+  getPresenceHistory,
   getPresenceStats,
   kickDevice,
   listOnline,
@@ -101,6 +103,14 @@ const OnlineUsers: FC = () => {
     refetchIntervalInBackground: false,
   });
 
+  const historyQuery = useQuery({
+    queryKey: ['presence-history', 24],
+    queryFn: () => getPresenceHistory(24),
+    // 服务端每 5 分钟采一个点，这里 1 分钟拉一次足够，不必跟着 15 秒轮询
+    refetchInterval: autoRefresh ? 60_000 : false,
+    refetchIntervalInBackground: false,
+  });
+
   const statsQuery = useQuery({
     queryKey: ['presence-stats'],
     queryFn: getPresenceStats,
@@ -135,6 +145,34 @@ const OnlineUsers: FC = () => {
 
   const rows = listQuery.data?.items ?? [];
   const stats = statsQuery.data;
+
+  const history = historyQuery.data?.points ?? [];
+  const historyChart = history.map((point) => ({
+    time: dayjs(point.at).format('MM-DD HH:mm'),
+    online: point.total,
+  }));
+  const peak = history.reduce((max, point) => Math.max(max, point.total), 0);
+  const latest = history.length ? history[history.length - 1].total : 0;
+
+  const areaConfig = {
+    data: historyChart,
+    xField: 'time',
+    yField: 'online',
+    height: 240,
+    shapeField: 'smooth',
+    style: {
+      fill: 'linear-gradient(-90deg, rgba(22,119,255,0.32) 0%, rgba(22,119,255,0.02) 100%)',
+    },
+    line: { style: { stroke: '#1677ff', lineWidth: 2 } },
+    axis: {
+      x: {
+        tickCount: 6,
+        labelFormatter: (value: string) => String(value).slice(-5),
+      },
+      y: { tickCount: 4 },
+    },
+    animate: false,
+  };
 
   const exportCsv = () => {
     const header = [
@@ -324,6 +362,32 @@ const OnlineUsers: FC = () => {
           </Card>
         </Col>
       </Row>
+
+      <Card
+        variant="borderless"
+        style={{ marginBottom: 16 }}
+        title="24 小时在线人数"
+        extra={
+          <Space size={16}>
+            <Text type="secondary">每 5 分钟采样</Text>
+            <Text type="secondary">峰值 {peak}</Text>
+            <Text type="secondary">最近 {latest}</Text>
+          </Space>
+        }
+      >
+        {historyChart.length >= 2 ? (
+          <Area {...areaConfig} />
+        ) : (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              historyQuery.isFetching
+                ? '正在加载曲线…'
+                : '采样刚启动，曲线会随每 5 分钟一个点逐步成形'
+            }
+          />
+        )}
+      </Card>
 
       {stats && stats.by_version.length > 0 && (
         <Card variant="borderless" style={{ marginBottom: 16 }}>

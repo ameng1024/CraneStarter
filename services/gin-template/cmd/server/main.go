@@ -104,6 +104,8 @@ func main() {
 
 	// 在线状态：后台清理 Redis 索引里已过期会话的残留（每 5 分钟）
 	app.Handler.StartPresenceCleanup(context.Background(), 5*time.Minute)
+	// 在线人数历史：5 分钟一个采样点，24 小时 = 288 个点
+	app.Handler.StartPresenceSampler(context.Background(), 5*time.Minute)
 
 	// 设置 Gin 模式
 	gin.SetMode(cfg.Server.Mode)

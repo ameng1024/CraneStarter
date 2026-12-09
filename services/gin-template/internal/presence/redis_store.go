@@ -15,6 +15,13 @@ const (
 	idxAllKey    = "presence:idx:all"
 	idxPlatFmt   = "presence:idx:p:%s"
 	rateLimitFmt = "presence:rl:%s:%s"
+	historyKey   = "presence:history"
+)
+
+const (
+	// 采样点保留 25 小时：够 24 小时曲线，又不会无限增长。
+	historyRetention = 25 * time.Hour
+	historyTTL       = 48 * time.Hour
 )
 
 // RedisStore 基于 Redis 的在线状态存储。
@@ -404,4 +411,47 @@ func toInterfaces(ss []string) []interface{} {
 		out[i] = s
 	}
 	return out
+}
+
+// AppendSnapshot 落一个历史采样点。写入同时裁掉窗口外的旧点，
+// 不依赖后台任务，即使清理协程挂了 zset 也不会无限长。
+func (s *RedisStore) AppendSnapshot(ctx context.Context, snap Snapshot) error {
+	if snap.At.IsZero() {
+		snap.At = s.now()
+	}
+	payload, err := jsonMarshal(snap)
+	if err != nil {
+		return fmt.Errorf("presence: marshal snapshot: %w", err)
+	}
+
+	pipe := s.rdb.TxPipeline()
+	pipe.ZAdd(ctx, historyKey, redis.Z{Score: scoreOf(snap.At), Member: string(payload)})
+	pipe.ZRemRangeByScore(ctx, historyKey, "-inf", scoreStr(snap.At.Add(-historyRetention)))
+	pipe.Expire(ctx, historyKey, historyTTL)
+	if _, err := pipe.Exec(ctx); err != nil {
+		return fmt.Errorf("presence: append snapshot: %w", err)
+	}
+	return nil
+}
+
+// History 返回 since 之后的采样点，按时间升序。损坏的单条会被跳过，
+// 不影响整条曲线。
+func (s *RedisStore) History(ctx context.Context, since time.Time) ([]Snapshot, error) {
+	raw, err := s.rdb.ZRangeByScore(ctx, historyKey, &redis.ZRangeBy{
+		Min: scoreStr(since),
+		Max: "+inf",
+	}).Result()
+	if err != nil {
+		return nil, fmt.Errorf("presence: read history: %w", err)
+	}
+
+	points := make([]Snapshot, 0, len(raw))
+	for _, item := range raw {
+		var snap Snapshot
+		if err := jsonUnmarshal([]byte(item), &snap); err != nil {
+			continue
+		}
+		points = append(points, snap)
+	}
+	return points, nil
 }

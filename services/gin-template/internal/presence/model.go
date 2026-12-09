@@ -90,6 +90,14 @@ type VersionCount struct {
 	Count    int      `json:"count"`
 }
 
+// Snapshot 是「在线人数历史」的一个采样点。
+// 采样由服务端每 5 分钟落一次，只保留最近 25 小时，够画 24 小时曲线。
+type Snapshot struct {
+	At         time.Time      `json:"at"`
+	Total      int            `json:"total"`
+	ByPlatform map[string]int `json:"by_platform"`
+}
+
 // Stats 在线总览。
 type Stats struct {
 	Total       int            `json:"total"`

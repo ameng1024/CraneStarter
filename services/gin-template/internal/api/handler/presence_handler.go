@@ -34,6 +34,14 @@ func (h *Handler) Presence() *presence.Handler {
 	return h.presence
 }
 
+// StartPresenceSampler 启动在线人数历史采样：每 interval 落一个点，供后台画 24 小时曲线。
+func (h *Handler) StartPresenceSampler(ctx context.Context, interval time.Duration) {
+	if h.presence == nil {
+		return
+	}
+	go h.presence.Service().RunSamplerLoop(ctx, interval)
+}
+
 // StartPresenceCleanup 启动索引清理协程（清理 Redis 里已过期会话的索引残留）。
 func (h *Handler) StartPresenceCleanup(ctx context.Context, interval time.Duration) {
 	if h.presence == nil {

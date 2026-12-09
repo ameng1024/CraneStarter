@@ -260,3 +260,73 @@ func TestServiceOnlineSummary(t *testing.T) {
 		t.Fatalf("unexpected summary: %+v", byPlatform)
 	}
 }
+
+func TestSnapshotHistoryTrimsOldPoints(t *testing.T) {
+	st, _ := newTestStore(t, 90*time.Second)
+	ctx := context.Background()
+	base := time.Now().UTC()
+	st.SetClock(func() time.Time { return base })
+
+	// 窗口外的点先写入，随后被新点的裁剪顺带清掉
+	if err := st.AppendSnapshot(ctx, Snapshot{At: base.Add(-48 * time.Hour), Total: 99}); err != nil {
+		t.Fatalf("append old: %v", err)
+	}
+	if err := st.AppendSnapshot(ctx, Snapshot{
+		At:         base.Add(-time.Hour),
+		Total:      3,
+		ByPlatform: map[string]int{"ios": 3},
+	}); err != nil {
+		t.Fatalf("append: %v", err)
+	}
+
+	points, err := st.History(ctx, base.Add(-24*time.Hour))
+	if err != nil {
+		t.Fatalf("history: %v", err)
+	}
+	if len(points) != 1 {
+		t.Fatalf("want 1 point in window, got %d", len(points))
+	}
+	if points[0].Total != 3 || points[0].ByPlatform["ios"] != 3 {
+		t.Fatalf("unexpected point: %+v", points[0])
+	}
+
+	// 24 小时窗口外的查询能看到被保留的旧点，用来验证裁剪时机
+	all, err := st.History(ctx, base.Add(-72*time.Hour))
+	if err != nil {
+		t.Fatalf("history all: %v", err)
+	}
+	if len(all) != 1 {
+		t.Fatalf("want 1 point after trim, got %d", len(all))
+	}
+}
+
+func TestServiceSampleAndHistory(t *testing.T) {
+	st, _ := newTestStore(t, 90*time.Second)
+	svc := NewService(st, Config{}, nil)
+	ctx := context.Background()
+
+	if _, err := svc.Heartbeat(ctx, "u1", Heartbeat{DeviceID: "d1", Platform: PlatformIOS}, ""); err != nil {
+		t.Fatalf("heartbeat: %v", err)
+	}
+
+	snap, err := svc.Sample(ctx)
+	if err != nil {
+		t.Fatalf("sample: %v", err)
+	}
+	if snap.Total != 1 || snap.ByPlatform["ios"] != 1 {
+		t.Fatalf("unexpected snapshot: %+v", snap)
+	}
+
+	points, err := svc.History(ctx, 24)
+	if err != nil {
+		t.Fatalf("history: %v", err)
+	}
+	if len(points) != 1 || points[0].Total != 1 {
+		t.Fatalf("unexpected history: %+v", points)
+	}
+
+	// 超出上限的 hours 会被钳到 7 天，不应报错
+	if _, err := svc.History(ctx, 10000); err != nil {
+		t.Fatalf("history clamped: %v", err)
+	}
+}

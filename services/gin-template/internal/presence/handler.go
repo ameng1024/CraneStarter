@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -55,10 +56,33 @@ func (h *Handler) Register(userGroup, adminGroup gin.IRouter) {
 		g.GET("/online", h.AdminList)
 		g.GET("/count", h.AdminCount)
 		g.GET("/stats", h.AdminStats)
+		g.GET("/history", h.AdminHistory)
 		g.GET("/users/:id/online", h.AdminUserStatus)
 		g.DELETE("/users/:id/devices/:device", h.AdminKick)
 		g.POST("/cleanup", h.AdminCleanup)
 	}
+}
+
+// AdminHistory 在线人数历史曲线。?hours=24，默认 24 小时，最多 7 天。
+func (h *Handler) AdminHistory(c *gin.Context) {
+	hours := 24
+	if raw := strings.TrimSpace(c.Query("hours")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			hours = n
+		}
+	}
+
+	points, err := h.svc.History(c.Request.Context(), hours)
+	if err != nil {
+		fail(c, http.StatusServiceUnavailable, "在线历史暂时不可用")
+		return
+	}
+	ok200(c, gin.H{
+		"points":           points,
+		"hours":            hours,
+		"interval_seconds": 300,
+		"generated_at":     time.Now().UTC(),
+	})
 }
 
 func (h *Handler) Heartbeat(c *gin.Context) {

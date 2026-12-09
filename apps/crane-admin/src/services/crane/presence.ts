@@ -48,6 +48,19 @@ export type PresenceStats = {
   generated_at: string;
 };
 
+export type PresenceHistoryPoint = {
+  at: string;
+  total: number;
+  by_platform: Record<string, number>;
+};
+
+export type PresenceHistory = {
+  points: PresenceHistoryPoint[];
+  hours: number;
+  interval_seconds: number;
+  generated_at: string;
+};
+
 export type OnlineCount = {
   total: number;
   by_platform: Record<string, number>;
@@ -84,6 +97,9 @@ export const listOnline = ({
 
 export const getPresenceStats = () =>
   api<PresenceStats>(`${BASE}/stats`, { method: 'GET' });
+
+export const getPresenceHistory = (hours = 24) =>
+  api<PresenceHistory>(`${BASE}/history`, { method: 'GET', params: { hours } });
 
 export const getOnlineCount = () =>
   api<OnlineCount>(`${BASE}/count`, { method: 'GET' });
