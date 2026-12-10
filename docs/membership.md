@@ -167,6 +167,7 @@ CREATE TABLE membership_apple_notifications (
 | GET/POST | `/entitlements` | 权益定义列表 / 新建 |
 | PUT/DELETE | `/entitlements/:id` | 更新 / 停用 |
 | GET | `/orders`、`/orders/:order_no` | 订单查询 |
+| POST | `/orders/:order_no/refund` | 登记退款（商户后台发起后同步本地并回收权益） |
 | GET | `/users/:user_id/entitlements` | 用户权益 |
 | POST | `/users/:user_id/entitlements/grant` | 手动发放（记录操作人） |
 | POST | `/users/:user_id/entitlements/revoke` | 收回权益 |
@@ -182,10 +183,12 @@ CREATE TABLE membership_apple_notifications (
 2. **回调幂等**：订单行锁 + 状态判断 + 渠道交易号唯一索引，重复回调不会重复发放；金额不一致直接拒绝。
 3. **叠加策略**：`append` 在剩余有效期上累加，`replace` 覆盖；永久权益叠加后仍为永久；苹果交易以 `expiresDate` 为权威到期时间。
 4. **苹果校验是权威源**：客户端只上报 `transaction_id`，服务端调 App Store Server API 查询，并用 JWS 证书链验签到 Apple Root CA G3；根证书不可用时拒绝校验，不降级放行。
-5. **退款回收**：微信 / 支付宝退款后按套餐时长从到期时间扣减（不低于当前时间）；苹果退款按 `revoke_on_refund` 配置决定是否立即回收。
+5. **退款回收**：按「这笔订单实际发放过的权益」逐项扣减套餐时长（不早于当前时间），叠加购买时也能扣对；永久权益不自动缩短，需人工处理。微信 / 支付宝退款不会主动回调本站，需在商户后台发起后用 `POST /orders/:order_no/refund` 登记；苹果退款走服务端通知，`revoke_on_refund=false` 时只记日志不回收。
 6. **到期与关单**：每分钟关闭超时未支付订单，每 10 分钟扫描到期权益并写 `expire` 流水。
-7. **苹果通知不丢**：先验签落库再入内存队列，失败按指数退避重试 6 次，重启后自动恢复 `pending` 通知；另有每日对账兜底。
+7. **苹果通知不丢**：先验签落库再入内存队列，失败按指数退避重试 6 次，重启后自动恢复 `pending` 通知；队列满或进程中断时，每 2 分钟补偿扫描 `pending/failed` 重新入队；另有每日对账兜底。
 8. **管理端审计**：手动发放 / 收回 / 冻结都必须写 `operator_id`，返回给客户端的 `customer-info` 不含订单与渠道流水。
+9. **宽限期不误回收**：`DID_FAIL_TO_RENEW` 只有不在 `GRACE_PERIOD` 且交易已过期时才失效权益，扣款重试期内用户仍可用；`EXPIRED` / `GRACE_PERIOD_EXPIRED` 立即失效。
+10. **交易归属校验**：客户端上报的交易号若已绑定其他账号直接拒绝；无本地订单且没带 `appAccountToken` 的交易一律拒绝，避免他人交易号被认领。
 
 ## 配置
 
@@ -221,9 +224,13 @@ apple:
 
 回调地址需与外网网关一致：
 
-- `https://<API 域名>/api/v1/membership/callbacks/wechat`
-- `https://<API 域名>/api/v1/membership/callbacks/alipay`
-- `https://<API 域名>/api/v1/membership/callbacks/apple`（填入 App Store Connect 的 App Store Server Notifications V2）
+生产环境 nginx 把 `/admin/api/` 反代到后端 `/api/`，因此对外地址带 `/admin` 前缀（与 `.env.example` 一致）：
+
+- `https://crane.aurvis.com.cn/admin/api/v1/membership/callbacks/wechat`
+- `https://crane.aurvis.com.cn/admin/api/v1/membership/callbacks/alipay`
+- `https://crane.aurvis.com.cn/admin/api/v1/membership/callbacks/apple`（填入 App Store Connect 的 App Store Server Notifications V2）
+
+自建其他环境时按同样规则拼：`https://<域名>/<网关前缀>/api/v1/membership/callbacks/*`，前缀不一致会导致渠道回调 404、订单永远停在「待支付」。
 
 ## 客户端接入顺序
 
@@ -252,3 +259,9 @@ apple:
 - 消耗型资产（积分、次数）不进入 `membership_user_entitlements`，应走独立资产流水表。
 - 国内安卓商店内购（华为 / 小米 / OPPO / vivo）尚未接入，模型已预留 `channel`，新增适配器即可。
 - 苹果退款按「扣减套餐时长」回收；永久权益不自动缩短，需人工确认。
+- 微信 / 支付宝目前只做 Native 扫码与电脑网站支付，移动端 APP 支付（`V3TransactionApp` / `alipay.trade.app.pay`）未实现，App 内安卓走网页支付需自行评估。
+- 微信 / 支付宝退款无回调通知，需运营在商户后台退款后到管理端登记，否则权益不会回收；建议后续接退款查询任务做自动核对。
+- 敏感配置（支付宝应用私钥、微信 API v3 密钥、Apple `.p8`）目前走环境变量，能出现在 `docker inspect` 输出里；长期应改为只挂载文件（微信私钥与 Apple 密钥已是文件挂载）。
+- 生产容器以 root 运行，建议后续加非 root 用户与只读根文件系统。
+- `membership_apple_notifications` 无清理策略，量大后需按 `created_at` 归档（保留 90 天即可）。
+- 管理端只有角色级 `canAdmin`，没有细分权限，也没有套餐增删改的独立审计表（权益变更已有流水）。

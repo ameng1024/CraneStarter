@@ -187,8 +187,16 @@ type GrantInput struct {
 
 // AdminGrant 管理员手动发放权益，必须落操作人与变更流水。
 func (s *Service) AdminGrant(ctx context.Context, userID string, in GrantInput, operatorID string) error {
-	if strings.TrimSpace(userID) == "" {
+	userID = strings.TrimSpace(userID)
+	if userID == "" {
 		return fmt.Errorf("%w: 用户 ID 不能为空", ErrInvalidParam)
+	}
+	var userCount int64
+	if err := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", userID).Count(&userCount).Error; err != nil {
+		return err
+	}
+	if userCount == 0 {
+		return fmt.Errorf("%w: 用户不存在", ErrInvalidParam)
 	}
 
 	var plan *model.Plan

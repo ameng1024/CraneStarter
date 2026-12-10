@@ -173,8 +173,18 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 		default:
 			return ErrOrderNotPayable
 		}
-		if in.Amount > 0 && in.Amount != order.Amount {
-			return fmt.Errorf("%w: 订单金额 %d，回调金额 %d", ErrAmountMismatch, order.Amount, in.Amount)
+		// 苹果交易金额以交易信息为准（渠道不保证回传），微信 / 支付宝必须带金额并逐分比对
+		if order.Channel == model.ChannelApple {
+			if in.Amount > 0 && in.Amount != order.Amount {
+				return fmt.Errorf("%w: 订单金额 %d，交易金额 %d", ErrAmountMismatch, order.Amount, in.Amount)
+			}
+		} else {
+			if in.Amount <= 0 {
+				return fmt.Errorf("%w: 回调缺少支付金额", ErrAmountMismatch)
+			}
+			if in.Amount != order.Amount {
+				return fmt.Errorf("%w: 订单金额 %d，回调金额 %d", ErrAmountMismatch, order.Amount, in.Amount)
+			}
 		}
 
 		var plan model.Plan
@@ -249,15 +259,27 @@ func (s *Service) RefundOrder(ctx context.Context, orderNo, channel, reason stri
 			return err
 		}
 
-		// 退款回收：只处理当前仍由该订单供给的权益，避免误伤后来购买的权益
-		var items []model.UserEntitlement
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("source_order_id = ?", order.ID).Find(&items).Error; err != nil {
+		// 退款回收：以这笔订单实际发放过的权益为准（叠加购买时也能扣对），
+		// 且只在权益当前仍有效时扣减，避免误伤已过期或后来单独购买的部分。
+		var grantedKeys []string
+		if err := tx.Model(&model.EntitlementLog{}).
+			Where("source_order_id = ? AND action IN ?", order.ID,
+				[]string{model.EntitlementActionGrant, model.EntitlementActionExtend}).
+			Distinct().Pluck("entitlement_key", &grantedKeys).Error; err != nil {
 			return err
 		}
 		deduct := time.Duration(plan.DurationDays) * 24 * time.Hour
-		for i := range items {
-			item := &items[i]
+		for _, key := range grantedKeys {
+			var item model.UserEntitlement
+			err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+				Where("user_id = ? AND entitlement_key = ?", order.UserID, key).
+				First(&item).Error
+			if err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					continue
+				}
+				return err
+			}
 			if item.ExpireAt == nil {
 				// 永久权益不因单笔退款而整体失效，转交由人工处理
 				continue
@@ -269,7 +291,7 @@ func (s *Service) RefundOrder(ctx context.Context, orderNo, channel, reason stri
 			}
 			item.ExpireAt = &next
 			item.Version++
-			if err := tx.Save(item).Error; err != nil {
+			if err := tx.Save(&item).Error; err != nil {
 				return err
 			}
 			if err := tx.Create(&model.EntitlementLog{

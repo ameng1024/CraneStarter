@@ -82,6 +82,8 @@ type appleClient struct {
 	rootPool    *x509.CertPool
 	rootFetched time.Time
 	rootSource  string
+	rootErr     error
+	rootErrAt   time.Time
 }
 
 func newAppleClient(cfg config.AppleConfig) (*appleClient, error) {
@@ -333,12 +335,21 @@ func (c *appleClient) rootPoolCached(ctx context.Context) (*x509.CertPool, error
 		c.rootMu.RUnlock()
 		return pool, nil
 	}
+	// 失败也缓存 5 分钟：否则每个伪造回调都会触发一次对外下载
+	if c.rootErr != nil && time.Since(c.rootErrAt) < 5*time.Minute {
+		err := c.rootErr
+		c.rootMu.RUnlock()
+		return nil, err
+	}
 	c.rootMu.RUnlock()
 
 	c.rootMu.Lock()
 	defer c.rootMu.Unlock()
 	if c.rootPool != nil && time.Since(c.rootFetched) < 24*time.Hour {
 		return c.rootPool, nil
+	}
+	if c.rootErr != nil && time.Since(c.rootErrAt) < 5*time.Minute {
+		return nil, c.rootErr
 	}
 
 	if pool, err := c.loadRootPoolFromFile(); err == nil && pool != nil {
@@ -357,11 +368,15 @@ func (c *appleClient) rootPoolCached(ctx context.Context) (*x509.CertPool, error
 
 	pool, err := c.downloadRootPool(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("无法获取 Apple 根证书，拒绝校验: %w", err)
+		wrapped := fmt.Errorf("无法获取 Apple 根证书，拒绝校验: %w", err)
+		c.rootErr = wrapped
+		c.rootErrAt = time.Now()
+		return nil, wrapped
 	}
 	c.rootPool = pool
 	c.rootFetched = time.Now()
 	c.rootSource = "download"
+	c.rootErr = nil
 	return pool, nil
 }
 

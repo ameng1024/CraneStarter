@@ -120,9 +120,11 @@ func (s *Service) cronLoop(ctx context.Context) {
 	pendingTicker := time.NewTicker(time.Minute)
 	expireTicker := time.NewTicker(10 * time.Minute)
 	reconcileTicker := time.NewTicker(24 * time.Hour)
+	notifyTicker := time.NewTicker(2 * time.Minute)
 	defer pendingTicker.Stop()
 	defer expireTicker.Stop()
 	defer reconcileTicker.Stop()
+	defer notifyTicker.Stop()
 
 	// 启动后先各跑一次
 	s.expirePendingOrders(ctx)
@@ -149,6 +151,9 @@ func (s *Service) cronLoop(ctx context.Context) {
 			s.expirePendingOrders(ctx)
 		case <-expireTicker.C:
 			s.expireEntitlements(ctx)
+		case <-notifyTicker.C:
+			// 内存队列满或进程重启时可能漏掉通知，定期把未完成的重新入队
+			s.requeuePendingNotifications(ctx)
 		case <-reconcileTicker.C:
 			if reconcileEnabled {
 				if err := s.ReconcileApple(ctx); err != nil {
@@ -190,10 +195,16 @@ func (s *Service) expireEntitlements(ctx context.Context) {
 		for i := range batch {
 			item := &batch[i]
 			if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-				if err := tx.Model(&model.UserEntitlement{}).
-					Where("id = ? AND is_active = true", item.ID).
-					Update("is_active", false).Error; err != nil {
-					return err
+				// 条件里再判一次到期时间：扫描到更新之间用户可能刚续费，
+				// 此时 expire_at 已被推到未来，本次更新影响 0 行，不能误冻结。
+				result := tx.Model(&model.UserEntitlement{}).
+					Where("id = ? AND is_active = true AND expire_at IS NOT NULL AND expire_at <= ?", item.ID, time.Now()).
+					Update("is_active", false)
+				if result.Error != nil {
+					return result.Error
+				}
+				if result.RowsAffected == 0 {
+					return nil
 				}
 				return tx.Create(&model.EntitlementLog{
 					UserID:         item.UserID,
@@ -212,5 +223,24 @@ func (s *Service) expireEntitlements(ctx context.Context) {
 		if len(batch) < expireBatchSize {
 			return
 		}
+	}
+}
+
+// requeuePendingNotifications 补偿扫描：队列溢出或异常退出后，未完成的苹果通知重新入队。
+func (s *Service) requeuePendingNotifications(ctx context.Context) {
+	if s.apple == nil {
+		return
+	}
+	var ids []uint64
+	if err := s.db.WithContext(ctx).Model(&model.AppleNotification{}).
+		Where("status IN ? AND attempts < ? AND updated_at < ?",
+			[]string{model.AppleNotificationPending, model.AppleNotificationFailed},
+			appleMaxAttempts, time.Now().Add(-2*time.Minute)).
+		Order("id ASC").Limit(100).Pluck("id", &ids).Error; err != nil {
+		s.logger.Warn("扫描未完成苹果通知失败", "error", err)
+		return
+	}
+	for _, id := range ids {
+		s.enqueueAppleNotification(id)
 	}
 }

@@ -201,8 +201,30 @@ func (s *appleService) syncTransaction(ctx context.Context, tx *appleTransaction
 	return err
 }
 
+// refundByTransaction 退款 / 撤销：按通知类型直接退款，不依赖交易里是否带 revocationDate。
+func (s *appleService) refundByTransaction(ctx context.Context, tx *appleTransaction) error {
+	parent, err := s.resolveOrder(ctx, s.db, tx)
+	if err != nil {
+		if errors.Is(err, ErrOrderNotFound) {
+			s.logger.Warn("苹果退款通知找不到本地订单", "transaction_id", tx.TransactionID)
+			return nil
+		}
+		return err
+	}
+	if !s.revokeOnRefund {
+		s.logger.Info("苹果退款但策略为不回收权益", "order_no", parent.OrderNo)
+		return nil
+	}
+	return s.svc.RefundOrder(ctx, parent.OrderNo, model.ChannelApple, "apple_refund_notification")
+}
+
 // expireByTransaction 订阅到期 / 扣款失败：按商品对应权益置为失效。
-func (s *appleService) expireByTransaction(ctx context.Context, tx *appleTransaction) error {
+func (s *appleService) expireByTransaction(ctx context.Context, tx *appleTransaction, force bool) error {
+	// 未强制过期时，只要交易还在有效期内就不动权益：
+	// 苹果在扣款失败（billing retry）阶段仍允许用户继续使用到 expiresDate。
+	if !force && tx.ExpiresDate > 0 && time.UnixMilli(tx.ExpiresDate).After(time.Now()) {
+		return nil
+	}
 	parent, err := s.resolveOrder(ctx, s.db, tx)
 	if err != nil {
 		return nil
@@ -268,22 +290,24 @@ func (s *Service) VerifyClientTransaction(ctx context.Context, userID, transacti
 		return nil, fmt.Errorf("%w: 该交易已退款或撤销", ErrInvalidParam)
 	}
 
-	// 绑定校验：交易已归属其他账号时拒绝
-	if tx.AppAccountToken != "" {
-		var bound model.MembershipOrder
-		if err := s.db.WithContext(ctx).
-			Where("channel = ? AND app_account_token = ?", model.ChannelApple, tx.AppAccountToken).
-			Order("created_at ASC").First(&bound).Error; err == nil {
-			if bound.UserID != userID {
-				return nil, fmt.Errorf("%w: 该交易已绑定其他账号", ErrInvalidParam)
-			}
-		}
+	// 归属校验：已有本地订单必须属于当前账号
+	existing, resolveErr := s.apple.resolveOrder(ctx, s.db, tx)
+	if resolveErr == nil && existing.UserID != userID {
+		return nil, fmt.Errorf("%w: 该交易已绑定其他账号", ErrInvalidParam)
+	}
+	if resolveErr != nil && !errors.Is(resolveErr, ErrOrderNotFound) {
+		return nil, resolveErr
+	}
+	// 没有本地订单、交易又没带 appAccountToken：无法证明归属，拒绝。
+	// 否则任何人拿到别人的交易号都能把权益记到自己账下。
+	if resolveErr != nil && tx.AppAccountToken == "" {
+		return nil, fmt.Errorf("%w: 该交易无法归属到当前账号，请在 App 内重新购买", ErrInvalidParam)
 	}
 
 	// 没有本地订单时补建，并绑定当前用户
-	if _, err := s.apple.resolveOrder(ctx, s.db, tx); err != nil {
-		if !errors.Is(err, ErrOrderNotFound) {
-			return nil, err
+	if resolveErr != nil {
+		if !errors.Is(resolveErr, ErrOrderNotFound) {
+			return nil, resolveErr
 		}
 		plan, planErr := s.apple.findPlanByProductID(ctx, s.db, tx.ProductID)
 		if planErr != nil {
@@ -342,6 +366,9 @@ func (s *Service) HandleAppleNotification(ctx context.Context, body []byte) erro
 	}
 	if notification.NotificationUUID == "" {
 		return fmt.Errorf("%w: 通知缺少唯一标识", ErrInvalidParam)
+	}
+	if notification.Data.BundleID != "" && notification.Data.BundleID != s.apple.client.bundleID {
+		return fmt.Errorf("%w: 通知 bundleId 与配置不一致", ErrInvalidSignature)
 	}
 
 	row := &model.AppleNotification{
@@ -411,12 +438,21 @@ func (s *Service) handleAppleNotificationRow(ctx context.Context, notificationID
 		if tx == nil {
 			return errors.New("通知缺少交易信息")
 		}
-		return s.apple.syncTransaction(ctx, tx)
-	case "EXPIRED", "GRACE_PERIOD_EXPIRED", "DID_FAIL_TO_RENEW":
+		return s.apple.refundByTransaction(ctx, tx)
+	case "EXPIRED", "GRACE_PERIOD_EXPIRED":
 		if tx == nil {
 			return errors.New("通知缺少交易信息")
 		}
-		return s.apple.expireByTransaction(ctx, tx)
+		return s.apple.expireByTransaction(ctx, tx, true)
+	case "DID_FAIL_TO_RENEW":
+		if tx == nil {
+			return errors.New("通知缺少交易信息")
+		}
+		// GRACE_PERIOD：苹果宽限期内用户仍可使用，等 EXPIRED 再处理
+		if notification.Subtype == "GRACE_PERIOD" {
+			return nil
+		}
+		return s.apple.expireByTransaction(ctx, tx, false)
 	default:
 		// DID_CHANGE_RENEWAL_STATUS / DID_CHANGE_RENEWAL_PREF / CONSUMPTION_REQUEST 等只记录
 		return nil
@@ -456,7 +492,7 @@ func (s *Service) ReconcileApple(ctx context.Context) error {
 			continue
 		}
 		if tx.ExpiresDate > 0 && time.UnixMilli(tx.ExpiresDate).Before(time.Now()) {
-			if err := s.apple.expireByTransaction(ctx, tx); err != nil {
+			if err := s.apple.expireByTransaction(ctx, tx, false); err != nil {
 				s.logger.Warn("对账过期处理失败", "order_no", order.OrderNo, "error", err)
 			}
 		}

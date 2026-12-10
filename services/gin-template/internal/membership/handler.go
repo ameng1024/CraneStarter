@@ -42,6 +42,7 @@ func (s *Service) Register(public, user, admin *gin.RouterGroup) {
 
 	admin.GET("/orders", s.handleAdminListOrders)
 	admin.GET("/orders/:order_no", s.handleAdminGetOrder)
+	admin.POST("/orders/:order_no/refund", s.handleAdminRefund)
 
 	admin.GET("/users/:user_id/entitlements", s.handleAdminUserEntitlements)
 	admin.POST("/users/:user_id/entitlements/grant", s.handleAdminGrant)
@@ -407,6 +408,28 @@ func (s *Service) handleAdminGetOrder(c *gin.Context) {
 		return
 	}
 	response.Success(c, order)
+}
+
+type refundRequest struct {
+	Reason string `json:"reason" binding:"omitempty,max=200"`
+}
+
+// handleAdminRefund 登记退款：微信 / 支付宝退款在商户后台发起后，用它把本地订单与权益同步过来。
+func (s *Service) handleAdminRefund(c *gin.Context) {
+	var req refundRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "参数不合法")
+		return
+	}
+	reason := strings.TrimSpace(req.Reason)
+	if reason == "" {
+		reason = "后台登记退款"
+	}
+	if err := s.RefundOrder(c.Request.Context(), c.Param("order_no"), "", reason); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"ok": true})
 }
 
 func (s *Service) handleAdminUserEntitlements(c *gin.Context) {
