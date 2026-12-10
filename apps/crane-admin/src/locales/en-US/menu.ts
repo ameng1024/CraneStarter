@@ -11,6 +11,7 @@ export default {
   'menu.system.users': 'User Management',
   'menu.system.site': 'Site Management',
   'menu.system.appVersion': 'Version Management',
+  'menu.system.about': 'About System',
   'menu.content': 'Content',
   'menu.content.articles': 'Articles',
   'menu.content.categories': 'Categories',

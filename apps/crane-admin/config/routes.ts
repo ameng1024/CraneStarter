@@ -104,6 +104,13 @@ export default [
         component: './system/app-version',
         access: 'canAdmin',
       },
+      {
+        path: '/system/about',
+        name: 'about',
+        icon: 'dashboard',
+        component: './system/about',
+        access: 'canAdmin',
+      },
     ],
   },
   {

@@ -9,6 +9,7 @@ export default {
   'menu.system.users': '使用者管理',
   'menu.system.site': '站點管理',
   'menu.system.appVersion': '版本管理',
+  'menu.system.about': '關於系統',
   'menu.content': '內容管理',
   'menu.content.articles': '文章管理',
   'menu.content.categories': '分類管理',

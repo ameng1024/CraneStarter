@@ -9,12 +9,14 @@ import (
 	"github.com/d60-Lab/gin-template/internal/api/handler"
 	"github.com/d60-Lab/gin-template/internal/api/middleware"
 	"github.com/d60-Lab/gin-template/internal/dto"
+	"github.com/d60-Lab/gin-template/internal/hostmonitor"
 	_ "github.com/d60-Lab/gin-template/openapi" // swagger docs
 	"github.com/d60-Lab/gin-template/pkg/config"
+	"github.com/d60-Lab/gin-template/pkg/response"
 )
 
 // Setup 设置路由
-func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
+func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostmonitor.Monitor) {
 	// 全局中间件
 	r.Use(middleware.CORS())
 	r.Use(middleware.SecurityHeaders())
@@ -138,6 +140,10 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config) {
 		// 系统配置（App 版本与强制更新）
 		system := v1.Group("/system", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
 		{
+			system.GET("/overview", func(c *gin.Context) {
+				c.Header("Cache-Control", "no-store")
+				response.Success(c, monitor.Overview())
+			})
 			system.GET("/app-versions", h.ListAppVersionPolicies)
 			system.PUT("/app-versions/:platform", middleware.Validation(&dto.UpdateAppVersionPolicyRequest{}), h.UpdateAppVersionPolicy)
 

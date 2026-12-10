@@ -11,6 +11,7 @@ export default {
   'menu.system.users': '用户管理',
   'menu.system.site': '站点管理',
   'menu.system.appVersion': '版本管理',
+  'menu.system.about': '关于系统',
   'menu.content': '内容管理',
   'menu.content.articles': '文章管理',
   'menu.content.categories': '分类管理',
