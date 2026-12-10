@@ -203,6 +203,22 @@ func decode() (*Config, error) {
 	for _, key := range []string{"access_key_id", "access_key_secret", "sign_name", "template_code"} {
 		viper.SetDefault("sms."+key, "")
 	}
+
+	// 会员支付与苹果内购：容器里只通过环境变量注入，必须先声明默认键，
+	// 否则 viper.Unmarshal 拿不到这些 key（AutomaticEnv 只影响 Get，不影响 Unmarshal）。
+	for _, key := range []string{
+		"payment.wechat.app_id", "payment.wechat.mch_id", "payment.wechat.serial_no",
+		"payment.wechat.api_v3_key", "payment.wechat.private_key_path", "payment.wechat.notify_url",
+		"payment.alipay.app_id", "payment.alipay.private_key", "payment.alipay.public_key",
+		"payment.alipay.notify_url", "payment.alipay.return_url",
+		"apple.bundle_id", "apple.issuer_id", "apple.key_id", "apple.private_key_path",
+		"apple.environment", "apple.root_ca_path",
+	} {
+		viper.SetDefault(key, "")
+	}
+	viper.SetDefault("payment.alipay.is_prod", false)
+	viper.SetDefault("apple.revoke_on_refund", true)
+	viper.SetDefault("apple.reconcile_enabled", true)
 	var config Config
 	if err := viper.Unmarshal(&config); err != nil {
 		return nil, err
