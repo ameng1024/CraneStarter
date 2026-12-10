@@ -73,7 +73,11 @@ func (s *Service) handleWechatCallback(c *gin.Context) {
 	err := s.HandleWechatNotify(c.Request.Context(), c.Request)
 	if err != nil {
 		s.logger.Warn("微信回调处理失败", "error", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"code": "FAIL", "message": "处理失败"})
+		status := http.StatusInternalServerError
+		if errors.Is(err, ErrInvalidSignature) || errors.Is(err, ErrInvalidParam) {
+			status = http.StatusUnauthorized
+		}
+		c.JSON(status, gin.H{"code": "FAIL", "message": "处理失败"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": "SUCCESS", "message": "成功"})
@@ -97,6 +101,11 @@ func (s *Service) handleAppleCallback(c *gin.Context) {
 	}
 	if err := s.HandleAppleNotification(c.Request.Context(), body); err != nil {
 		s.logger.Warn("苹果通知处理失败", "error", err)
+		// 验签 / 报文问题直接拒绝，不让苹果反复重试；只有服务端故障才返回 500 触发重试
+		if errors.Is(err, ErrInvalidSignature) || errors.Is(err, ErrInvalidParam) {
+			response.BadRequest(c, "通知校验失败")
+			return
+		}
 		c.Status(http.StatusInternalServerError)
 		return
 	}
