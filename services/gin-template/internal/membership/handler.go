@@ -73,11 +73,17 @@ func (s *Service) handleWechatCallback(c *gin.Context) {
 	err := s.HandleWechatNotify(c.Request.Context(), c.Request)
 	if err != nil {
 		s.logger.Warn("微信回调处理失败", "error", err)
-		status := http.StatusInternalServerError
-		if errors.Is(err, ErrInvalidSignature) || errors.Is(err, ErrInvalidParam) {
-			status = http.StatusUnauthorized
+		status := callbackErrorStatus(err)
+		switch status {
+		case http.StatusUnauthorized:
+			c.JSON(status, gin.H{"code": "FAIL", "message": "验签失败"})
+		case http.StatusServiceUnavailable:
+			c.JSON(status, gin.H{"code": "FAIL", "message": "渠道未配置"})
+		case http.StatusBadRequest:
+			c.JSON(status, gin.H{"code": "FAIL", "message": "报文不合法"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"code": "FAIL", "message": "处理失败"})
 		}
-		c.JSON(status, gin.H{"code": "FAIL", "message": "处理失败"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"code": "SUCCESS", "message": "成功"})
@@ -102,11 +108,14 @@ func (s *Service) handleAppleCallback(c *gin.Context) {
 	if err := s.HandleAppleNotification(c.Request.Context(), body); err != nil {
 		s.logger.Warn("苹果通知处理失败", "error", err)
 		// 验签 / 报文问题直接拒绝，不让苹果反复重试；只有服务端故障才返回 500 触发重试
-		if errors.Is(err, ErrInvalidSignature) || errors.Is(err, ErrInvalidParam) {
+		switch callbackErrorStatus(err) {
+		case http.StatusBadRequest:
 			response.BadRequest(c, "通知校验失败")
-			return
+		case http.StatusServiceUnavailable:
+			c.JSON(http.StatusServiceUnavailable, gin.H{"code": http.StatusServiceUnavailable, "message": "渠道未配置"})
+		default:
+			c.Status(http.StatusInternalServerError)
 		}
-		c.Status(http.StatusInternalServerError)
 		return
 	}
 	c.Status(http.StatusOK)
@@ -615,6 +624,21 @@ func toOrderView(order *model.MembershipOrder) OrderView {
 		Status:    order.Status,
 		ExpireAt:  order.ExpireAt,
 		CreatedAt: order.CreatedAt,
+	}
+}
+
+// callbackErrorStatus 把渠道回调的错误翻译成对渠道有意义的状态码：
+// 报文 / 验签问题 → 400（不重试），未配置 → 503，其他 → 500（让渠道重试）。
+func callbackErrorStatus(err error) int {
+	switch {
+	case errors.Is(err, ErrInvalidSignature):
+		return http.StatusUnauthorized
+	case errors.Is(err, ErrInvalidParam):
+		return http.StatusBadRequest
+	case errors.Is(err, ErrAppleNotConfigured), errors.Is(err, ErrPaymentNotConfigured):
+		return http.StatusServiceUnavailable
+	default:
+		return http.StatusInternalServerError
 	}
 }
 
