@@ -59,6 +59,7 @@ export default function MembershipOrdersPage() {
     {
       title: '订单号',
       dataIndex: 'order_no',
+      width: 230,
       render: (_, order) => (
         <Space direction="vertical" size={0}>
           <Typography.Text copyable>{order.order_no}</Typography.Text>
@@ -71,9 +72,13 @@ export default function MembershipOrdersPage() {
     {
       title: '用户',
       dataIndex: 'user_id',
-      width: 180,
+      width: 300,
       render: (value: string) => (
-        <Typography.Text copyable style={{ fontSize: 12 }}>
+        <Typography.Text
+          copyable={{ text: value }}
+          ellipsis={{ tooltip: value }}
+          style={{ fontSize: 12 }}
+        >
           {value}
         </Typography.Text>
       ),
@@ -101,10 +106,14 @@ export default function MembershipOrdersPage() {
     {
       title: '渠道交易号',
       dataIndex: 'channel_trade_no',
-      width: 220,
+      width: 300,
       render: (value: string) =>
         value ? (
-          <Typography.Text copyable style={{ fontSize: 12 }}>
+          <Typography.Text
+            copyable={{ text: value }}
+            ellipsis={{ tooltip: value }}
+            style={{ fontSize: 12 }}
+          >
             {value}
           </Typography.Text>
         ) : (
@@ -211,6 +220,7 @@ export default function MembershipOrdersPage() {
           loading={ordersQuery.isLoading}
           columns={columns}
           dataSource={ordersQuery.data?.list ?? []}
+          scroll={{ x: 1300 }}
           pagination={{
             current: page,
             pageSize: 20,
