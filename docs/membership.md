@@ -285,4 +285,6 @@ go test ./internal/membership -run TestChannelSmoke -v
 - 支付宝：生成电脑网站支付链接后真实请求网关，网关接受签名（不出现「验签错误」）即通。
 - 苹果：用不存在的交易号探测，返回 404 / `Invalid transaction id` 说明 JWT 鉴权通过；返回 401 说明 issuer / key id / 私钥不匹配。
 
+微信回调有两种验签模式：商户平台申请了「平台证书」时走证书下载；只申请了「微信支付公钥」时，必须配 `PAYMENT_WECHAT_PUBLIC_KEY_ID` + `PAYMENT_WECHAT_PUBLIC_KEY`，否则下载证书会返回 `RESOURCE_NOT_EXISTS`、回调永远 500、订单停在待支付（2026-12-10 生产实测踩到）。
+
 生产（2026-12-10）现用泡泡题库同一微信商户号与支付宝应用调通：`APPLE_*` 暂不启用，避免别的 App 的交易被认领成本站权益；CraneStarter 有自己的 App 与商品后再填。
