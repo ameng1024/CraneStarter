@@ -8,12 +8,12 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
-	"github.com/d60-Lab/gin-template/internal/presence"
-	"github.com/d60-Lab/gin-template/pkg/cache"
-	"github.com/d60-Lab/gin-template/pkg/config"
-	"github.com/d60-Lab/gin-template/pkg/database"
-	"github.com/d60-Lab/gin-template/pkg/mail"
-	"github.com/d60-Lab/gin-template/pkg/storage"
+	"aurvis.cn/crane-starter/gin-template/internal/presence"
+	"aurvis.cn/crane-starter/gin-template/pkg/cache"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/database"
+	"aurvis.cn/crane-starter/gin-template/pkg/mail"
+	"aurvis.cn/crane-starter/gin-template/pkg/storage"
 )
 
 // 在线状态参数：客户端 30s 一次心跳，TTL 90s（3 倍）容忍两次丢包。

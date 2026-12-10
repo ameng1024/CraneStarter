@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/d60-Lab/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
 )
 
 // FeedbackFilter 反馈列表筛选条件

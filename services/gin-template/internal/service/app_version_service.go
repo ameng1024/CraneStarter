@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/d60-Lab/gin-template/internal/dto"
-	"github.com/d60-Lab/gin-template/internal/model"
-	"github.com/d60-Lab/gin-template/internal/repository"
+	"aurvis.cn/crane-starter/gin-template/internal/dto"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/repository"
 )
 
 var (

@@ -20,11 +20,9 @@ echo -e "${BLUE}║                                                             
 echo -e "${BLUE}╚═══════════════════════════════════════════════════════════════════╝${NC}"
 echo ""
 
-# 检测当前 module 名称
-CURRENT_MODULE=$(go list -m 2>/dev/null || echo "")
-if [ -z "$CURRENT_MODULE" ]; then
-    CURRENT_MODULE="github.com/d60-Lab/gin-template"
-fi
+# 从模板的 go.mod 获取当前模块名
+CURRENT_MODULE=$(go list -m)
+CURRENT_MODULE_PATTERN=${CURRENT_MODULE//./\\.}
 
 echo -e "${YELLOW}当前模块名称: ${CURRENT_MODULE}${NC}"
 echo ""
@@ -76,24 +74,22 @@ echo ""
 # 1. 更新 go.mod
 echo -e "${BLUE}[1/9]${NC} 更新 go.mod..."
 if [ "$CURRENT_MODULE" != "$NEW_MODULE" ]; then
-    sed -i.bak "s|module $CURRENT_MODULE|module $NEW_MODULE|g" go.mod
-    rm -f go.mod.bak
+    go mod edit -module "$NEW_MODULE"
     echo -e "${GREEN}✓${NC} go.mod 已更新"
 else
     echo -e "${YELLOW}⊙${NC} go.mod 无需更新"
 fi
 
-# 2. 更新所有 Go 文件中的 import 路径
-echo -e "${BLUE}[2/9]${NC} 更新导入路径..."
+# 2. 更新 Go 导入路径和开发工具中的模块前缀
+echo -e "${BLUE}[2/9]${NC} 更新导入路径和开发工具配置..."
 if [ "$CURRENT_MODULE" != "$NEW_MODULE" ]; then
-    # macOS 和 Linux 兼容的 sed 命令
+    SED_IN_PLACE=(-i)
     if [[ "$OSTYPE" == "darwin"* ]]; then
-        # macOS
-        find . -type f -name "*.go" -not -path "*/vendor/*" -not -path "*/.git/*" -exec sed -i '' "s|$CURRENT_MODULE|$NEW_MODULE|g" {} +
-    else
-        # Linux
-        find . -type f -name "*.go" -not -path "*/vendor/*" -not -path "*/.git/*" -exec sed -i "s|$CURRENT_MODULE|$NEW_MODULE|g" {} +
+        SED_IN_PLACE=(-i '')
     fi
+    find . -type f \( -name "*.go" -o -path "./.golangci.yml" -o -path "./.vscode/settings.json" \) \
+        -not -path "*/vendor/*" -not -path "*/.git/*" \
+        -exec sed "${SED_IN_PLACE[@]}" "s|$CURRENT_MODULE_PATTERN|$NEW_MODULE|g" {} +
     echo -e "${GREEN}✓${NC} 导入路径已更新"
 else
     echo -e "${YELLOW}⊙${NC} 导入路径无需更新"
@@ -103,10 +99,8 @@ fi
 echo -e "${BLUE}[3/9]${NC} 更新 README.md..."
 if [[ "$OSTYPE" == "darwin"* ]]; then
     sed -i '' "s|gin-template|$PROJECT_NAME|g" README.md
-    sed -i '' "s|d60-Lab/gin-template|$NEW_MODULE|g" README.md
 else
     sed -i "s|gin-template|$PROJECT_NAME|g" README.md
-    sed -i "s|d60-Lab/gin-template|$NEW_MODULE|g" README.md
 fi
 echo -e "${GREEN}✓${NC} README.md 已更新"
 

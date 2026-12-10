@@ -6,7 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/d60-Lab/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
 )
 
 // AppVersionRepository App 版本策略仓储接口

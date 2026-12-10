@@ -10,7 +10,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 
-	"github.com/d60-Lab/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
 )
 
 // isDuplicateKey 判断是否为唯一键冲突，用于「并发/历史脏数据」时把插入当作已完成

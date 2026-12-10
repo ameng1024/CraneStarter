@@ -12,14 +12,14 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/d60-Lab/gin-template/internal/api/middleware"
-	"github.com/d60-Lab/gin-template/internal/api/router"
-	"github.com/d60-Lab/gin-template/internal/hostmonitor"
-	"github.com/d60-Lab/gin-template/internal/presence"
-	"github.com/d60-Lab/gin-template/internal/wire"
-	"github.com/d60-Lab/gin-template/pkg/config"
-	"github.com/d60-Lab/gin-template/pkg/logger"
-	"github.com/d60-Lab/gin-template/pkg/validator"
+	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
+	"aurvis.cn/crane-starter/gin-template/internal/api/router"
+	"aurvis.cn/crane-starter/gin-template/internal/hostmonitor"
+	"aurvis.cn/crane-starter/gin-template/internal/presence"
+	"aurvis.cn/crane-starter/gin-template/internal/wire"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/logger"
+	"aurvis.cn/crane-starter/gin-template/pkg/validator"
 )
 
 // @title Gin Template API

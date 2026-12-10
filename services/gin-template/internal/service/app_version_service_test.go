@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/d60-Lab/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
 )
 
 type fakeAppVersionRepository struct {

@@ -17,17 +17,17 @@
 
 ```bash
 git clone https://github.com/your-username/your-new-project.git
-cd your-new-project
+cd your-new-project/services/gin-template
 ```
 
 ### 4. 运行初始化脚本
 
 ```bash
 # 自动替换项目信息
-./scripts/init-project.sh your-new-project github.com/your-username/your-new-project
+bash scripts/init-project.sh
 
 # 或者手动替换
-go mod init github.com/your-username/your-new-project
+go mod edit -module github.com/your-username/your-new-project
 # 然后批量替换代码中的导入路径
 ```
 
@@ -61,20 +61,15 @@ make run
 
 ## 方式二：命令行操作
 
-### 使用 gh CLI（GitHub 官方命令行工具）
+### 创建独立的后端项目
 
 ```bash
-# 1. 从模板创建新仓库
-gh repo create your-new-project --template d60-Lab/gin-template --public
-
-# 2. 克隆到本地
-gh repo clone your-username/your-new-project
+# 从 CraneStarter 提取后端模板，并按提示输入新 Go 模块路径
+git clone https://github.com/ameng1024/CraneStarter.git
+bash CraneStarter/services/gin-template/scripts/create-project.sh your-new-project
 cd your-new-project
 
-# 3. 初始化项目
-./scripts/init-project.sh your-new-project github.com/your-username/your-new-project
-
-# 4. 安装依赖并运行
+# 安装依赖并运行
 go mod tidy
 make install-tools
 make swagger
@@ -87,29 +82,17 @@ make run
 
 `scripts/init-project.sh` 脚本会自动完成以下操作：
 
-1. ✅ 替换 `go.mod` 中的模块路径
-2. ✅ 更新所有 Go 文件中的导入路径
-3. ✅ 更新 Swagger 文档中的包路径
-4. ✅ 更新 README.md 中的项目信息
-5. ✅ 删除模板相关的文件（如本文件）
-6. ✅ 初始化 Git 提交
+1. 替换 `go.mod` 中的模块路径，并更新 Go 导入和开发工具配置
+2. 更新 README 中的项目名以及 Swagger 标题和联系人
+3. 准备 `.env`、下载 Go 依赖，并按提示选择是否初始化数据库
 
 ### 脚本用法
 
 ```bash
-./scripts/init-project.sh <project-name> <module-path>
+bash scripts/init-project.sh
 ```
 
-**参数说明：**
-
-- `<project-name>`: 你的项目名称（用于文档）
-- `<module-path>`: Go 模块路径（如 `github.com/username/project`）
-
-**示例：**
-
-```bash
-./scripts/init-project.sh my-api github.com/mycompany/my-api
-```
+按提示输入 Go 模块路径（如 `github.com/mycompany/my-api`）和项目显示名称。
 
 ---
 

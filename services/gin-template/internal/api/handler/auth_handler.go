@@ -6,11 +6,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/d60-Lab/gin-template/internal/api/middleware"
-	"github.com/d60-Lab/gin-template/internal/dto"
-	"github.com/d60-Lab/gin-template/internal/service"
-	"github.com/d60-Lab/gin-template/pkg/ratelimit"
-	"github.com/d60-Lab/gin-template/pkg/response"
+	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
+	"aurvis.cn/crane-starter/gin-template/internal/dto"
+	"aurvis.cn/crane-starter/gin-template/internal/service"
+	"aurvis.cn/crane-starter/gin-template/pkg/ratelimit"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
 // Register 官网注册

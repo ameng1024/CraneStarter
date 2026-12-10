@@ -3,10 +3,10 @@ package wire
 import (
 	"github.com/google/wire"
 
-	"github.com/d60-Lab/gin-template/internal/api/handler"
-	"github.com/d60-Lab/gin-template/internal/presence"
-	"github.com/d60-Lab/gin-template/internal/service"
-	"github.com/d60-Lab/gin-template/pkg/storage"
+	"aurvis.cn/crane-starter/gin-template/internal/api/handler"
+	"aurvis.cn/crane-starter/gin-template/internal/presence"
+	"aurvis.cn/crane-starter/gin-template/internal/service"
+	"aurvis.cn/crane-starter/gin-template/pkg/storage"
 )
 
 // HandlerSet Handler 层 Provider 集合

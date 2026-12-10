@@ -6,7 +6,7 @@ package wire
 import (
 	"github.com/google/wire"
 
-	"github.com/d60-Lab/gin-template/internal/api/handler"
+	"aurvis.cn/crane-starter/gin-template/internal/api/handler"
 )
 
 // InitializeApp 初始化整个应用

@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
-	"github.com/d60-Lab/gin-template/pkg/logger"
+	"aurvis.cn/crane-starter/gin-template/pkg/logger"
 )
 
 // Logger 日志中间件

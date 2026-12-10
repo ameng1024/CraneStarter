@@ -9,10 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/d60-Lab/gin-template/internal/api/middleware"
-	"github.com/d60-Lab/gin-template/internal/dto"
-	"github.com/d60-Lab/gin-template/pkg/ai"
-	"github.com/d60-Lab/gin-template/pkg/response"
+	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
+	"aurvis.cn/crane-starter/gin-template/internal/dto"
+	"aurvis.cn/crane-starter/gin-template/pkg/ai"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
 // uiScenarioPrompt 让模型只产出界面描述，前端拿 schema 直接渲染。

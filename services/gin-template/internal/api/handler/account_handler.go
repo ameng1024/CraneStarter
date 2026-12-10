@@ -11,10 +11,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/d60-Lab/gin-template/internal/api/middleware"
-	"github.com/d60-Lab/gin-template/internal/dto"
-	"github.com/d60-Lab/gin-template/internal/service"
-	"github.com/d60-Lab/gin-template/pkg/response"
+	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
+	"aurvis.cn/crane-starter/gin-template/internal/dto"
+	"aurvis.cn/crane-starter/gin-template/internal/service"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
 // currentUserID 从鉴权中间件写入的上下文里取当前用户

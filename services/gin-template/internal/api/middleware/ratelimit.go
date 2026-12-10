@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/time/rate"
 
-	"github.com/d60-Lab/gin-template/pkg/response"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
 // RateLimit 限流中间件

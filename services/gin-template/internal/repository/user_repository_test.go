@@ -9,7 +9,7 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
-	"github.com/d60-Lab/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
 )
 
 // UserRepositoryTestSuite 用户仓储测试套件

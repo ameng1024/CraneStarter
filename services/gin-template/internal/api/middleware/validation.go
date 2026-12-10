@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 
-	"github.com/d60-Lab/gin-template/pkg/response"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
 const ValidatedRequestKey = "validatedRequest"

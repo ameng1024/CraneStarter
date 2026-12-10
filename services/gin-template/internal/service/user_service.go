@@ -9,13 +9,13 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/d60-Lab/gin-template/internal/dto"
-	"github.com/d60-Lab/gin-template/internal/model"
-	"github.com/d60-Lab/gin-template/internal/repository"
-	"github.com/d60-Lab/gin-template/pkg/config"
-	"github.com/d60-Lab/gin-template/pkg/jwt"
-	"github.com/d60-Lab/gin-template/pkg/session"
-	"github.com/d60-Lab/gin-template/pkg/validator"
+	"aurvis.cn/crane-starter/gin-template/internal/dto"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/repository"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/jwt"
+	"aurvis.cn/crane-starter/gin-template/pkg/session"
+	"aurvis.cn/crane-starter/gin-template/pkg/validator"
 )
 
 var (

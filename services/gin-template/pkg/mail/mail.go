@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/d60-Lab/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
 )
 
 // Sender 邮件发送接口

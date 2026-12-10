@@ -319,9 +319,8 @@ git pull origin main
 
 如有问题或建议，请：
 
-1. 提交 [Issue](https://github.com/d60-Lab/gin-template/issues)
-2. 发起 [Pull Request](https://github.com/d60-Lab/gin-template/pulls)
-3. 参与 [Discussions](https://github.com/d60-Lab/gin-template/discussions)
+1. 提交 [Issue](https://github.com/ameng1024/CraneStarter/issues)
+2. 发起 [Pull Request](https://github.com/ameng1024/CraneStarter/pulls)
 
 ---
 

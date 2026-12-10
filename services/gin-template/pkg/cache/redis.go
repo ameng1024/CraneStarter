@@ -10,7 +10,7 @@ import (
 
 	"github.com/redis/go-redis/v9"
 
-	"github.com/d60-Lab/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
 )
 
 // NewRedis 创建 Redis 客户端。

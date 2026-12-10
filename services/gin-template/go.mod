@@ -1,4 +1,4 @@
-module github.com/d60-Lab/gin-template
+module aurvis.cn/crane-starter/gin-template
 
 go 1.24.0
 

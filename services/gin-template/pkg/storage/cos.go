@@ -10,7 +10,7 @@ import (
 
 	"github.com/tencentyun/cos-go-sdk-v5"
 
-	"github.com/d60-Lab/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
 )
 
 // COSStorage 腾讯云对象存储

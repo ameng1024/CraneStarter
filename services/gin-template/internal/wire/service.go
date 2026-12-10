@@ -3,10 +3,10 @@ package wire
 import (
 	"github.com/google/wire"
 
-	"github.com/d60-Lab/gin-template/internal/repository"
-	"github.com/d60-Lab/gin-template/internal/service"
-	"github.com/d60-Lab/gin-template/pkg/config"
-	"github.com/d60-Lab/gin-template/pkg/mail"
+	"aurvis.cn/crane-starter/gin-template/internal/repository"
+	"aurvis.cn/crane-starter/gin-template/internal/service"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/mail"
 )
 
 // ServiceSet 服务层 Provider 集合

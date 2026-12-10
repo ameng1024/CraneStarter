@@ -26,7 +26,7 @@ formatters:
       simplify: true
     goimports:
       local-prefixes:
-        - github.com/d60-Lab/gin-template
+        - aurvis.cn/crane-starter/gin-template
 
 # 启用的 linters
 linters:

@@ -10,9 +10,9 @@ import (
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
 
-	"github.com/d60-Lab/gin-template/internal/model"
-	"github.com/d60-Lab/gin-template/pkg/config"
-	applogger "github.com/d60-Lab/gin-template/pkg/logger"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
+	applogger "aurvis.cn/crane-starter/gin-template/pkg/logger"
 )
 
 // InitDB 初始化数据库连接

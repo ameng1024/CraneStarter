@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/d60-Lab/gin-template/internal/presence"
+	"aurvis.cn/crane-starter/gin-template/internal/presence"
 )
 
 // newPresenceHandler 把在线状态的 HTTP 层组装起来。

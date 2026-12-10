@@ -7,10 +7,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/d60-Lab/gin-template/pkg/config"
-	"github.com/d60-Lab/gin-template/pkg/jwt"
-	"github.com/d60-Lab/gin-template/pkg/response"
-	"github.com/d60-Lab/gin-template/pkg/session"
+	"aurvis.cn/crane-starter/gin-template/pkg/config"
+	"aurvis.cn/crane-starter/gin-template/pkg/jwt"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
+	"aurvis.cn/crane-starter/gin-template/pkg/session"
 )
 
 // SessionValidator 校验 token 是否仍然可用（账号存在、未禁用、版本号一致）。
