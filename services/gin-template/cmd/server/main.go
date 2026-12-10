@@ -15,6 +15,7 @@ import (
 
 	"github.com/d60-Lab/gin-template/internal/api/middleware"
 	"github.com/d60-Lab/gin-template/internal/api/router"
+	"github.com/d60-Lab/gin-template/internal/presence"
 	"github.com/d60-Lab/gin-template/internal/wire"
 	"github.com/d60-Lab/gin-template/pkg/config"
 	"github.com/d60-Lab/gin-template/pkg/logger"
@@ -105,7 +106,7 @@ func main() {
 	// 在线状态：后台清理 Redis 索引里已过期会话的残留（每 5 分钟）
 	app.Handler.StartPresenceCleanup(context.Background(), 5*time.Minute)
 	// 在线人数历史：5 分钟一个采样点，24 小时 = 288 个点
-	app.Handler.StartPresenceSampler(context.Background(), 5*time.Minute)
+	app.Handler.StartPresenceSampler(context.Background(), presence.SampleInterval)
 
 	// 设置 Gin 模式
 	gin.SetMode(cfg.Server.Mode)

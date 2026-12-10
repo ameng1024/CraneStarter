@@ -284,7 +284,11 @@ func stripControl(s string) string {
 // IsNotFound 便于路由层区分 404 与其他错误。
 func IsNotFound(err error) bool { return errors.Is(err, ErrNotFound) }
 
+// SampleInterval 是历史曲线的采样间隔：每半小时整点（:00 / :30）落一个点。
+const SampleInterval = 30 * time.Minute
+
 // Sample 计算当前在线快照并写入历史。供定时采样和接口手动触发使用。
+// At 会向下取整到采样间隔边界，保证点落在整点/半点上。
 func (s *Service) Sample(ctx context.Context) (Snapshot, error) {
 	opCtx, cancel := context.WithTimeout(ctx, s.cfg.OpTimeout)
 	defer cancel()
@@ -293,7 +297,8 @@ func (s *Service) Sample(ctx context.Context) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, ErrUnavailable
 	}
-	snap := Snapshot{At: time.Now().UTC(), Total: stats.Total, ByPlatform: stats.ByPlatform}
+	at := time.Now().UTC().Truncate(SampleInterval)
+	snap := Snapshot{At: at, Total: stats.Total, ByPlatform: stats.ByPlatform}
 	if err := s.store.AppendSnapshot(opCtx, snap); err != nil {
 		s.cfg.Logger.Error("presence snapshot failed", "err", err)
 		return Snapshot{}, ErrUnavailable
@@ -323,28 +328,29 @@ func (s *Service) History(ctx context.Context, hours int) ([]Snapshot, error) {
 	return points, nil
 }
 
-// RunSamplerLoop 每 interval 采一个点，ctx 取消时退出。
-// 启动先补一个点，服务重启后曲线上不会出现一段空洞。
+// RunSamplerLoop 在每个采样边界（默认整点与半点）采一个点，ctx 取消时退出。
+// 启动时不立即补点，而是等到下一个整点/半点，保证曲线上的点都对齐在 :00 / :30。
 func (s *Service) RunSamplerLoop(ctx context.Context, interval time.Duration) {
 	if interval <= 0 {
-		interval = 5 * time.Minute
+		interval = SampleInterval
 	}
-	if _, err := s.Sample(ctx); err != nil {
-		s.cfg.Logger.Warn("presence initial snapshot skipped", "err", err)
-	}
-
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
 	for {
+		timer := time.NewTimer(time.Until(nextSampleAt(time.Now(), interval)))
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			return
-		case <-ticker.C:
-			if _, err := s.Sample(ctx); err != nil {
-				s.cfg.Logger.Warn("presence snapshot skipped", "err", err)
-			}
+		case <-timer.C:
+		}
+		if _, err := s.Sample(ctx); err != nil {
+			s.cfg.Logger.Warn("presence snapshot skipped", "err", err)
 		}
 	}
+}
+
+// nextSampleAt 返回严格晚于 now 的下一个采样边界，按 UTC 纪元对齐（30 分钟整除一天）。
+func nextSampleAt(now time.Time, interval time.Duration) time.Time {
+	return now.UTC().Truncate(interval).Add(interval)
 }
 
 // TTL 返回在线保持时长，供调用方计算心跳间隔（建议 TTL/3）。

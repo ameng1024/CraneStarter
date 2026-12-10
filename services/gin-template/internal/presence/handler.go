@@ -80,7 +80,7 @@ func (h *Handler) AdminHistory(c *gin.Context) {
 	ok200(c, gin.H{
 		"points":           points,
 		"hours":            hours,
-		"interval_seconds": 300,
+		"interval_seconds": int(SampleInterval / time.Second),
 		"generated_at":     time.Now().UTC(),
 	})
 }

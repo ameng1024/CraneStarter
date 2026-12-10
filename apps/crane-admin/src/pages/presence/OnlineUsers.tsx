@@ -369,7 +369,7 @@ const OnlineUsers: FC = () => {
         title="24 小时在线人数"
         extra={
           <Space size={16}>
-            <Text type="secondary">每 5 分钟采样</Text>
+            <Text type="secondary">每半小时整点采样</Text>
             <Text type="secondary">峰值 {peak}</Text>
             <Text type="secondary">最近 {latest}</Text>
           </Space>
@@ -383,7 +383,7 @@ const OnlineUsers: FC = () => {
             description={
               historyQuery.isFetching
                 ? '正在加载曲线…'
-                : '采样刚启动，曲线会随每 5 分钟一个点逐步成形'
+                : '采样在整点与半点落点，曲线会随采样逐步成形'
             }
           />
         )}

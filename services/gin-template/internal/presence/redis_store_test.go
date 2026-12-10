@@ -330,3 +330,35 @@ func TestServiceSampleAndHistory(t *testing.T) {
 		t.Fatalf("history clamped: %v", err)
 	}
 }
+
+func TestNextSampleAtAlignsToHalfHour(t *testing.T) {
+	cases := []struct{ now, want string }{
+		{"2026-12-10T02:38:16Z", "2026-12-10T03:00:00Z"},
+		{"2026-12-10T03:00:00Z", "2026-12-10T03:30:00Z"},
+		{"2026-12-10T03:29:59Z", "2026-12-10T03:30:00Z"},
+		{"2026-12-10T23:45:00+08:00", "2026-12-10T16:00:00Z"},
+	}
+	for _, tc := range cases {
+		now, err := time.Parse(time.RFC3339, tc.now)
+		if err != nil {
+			t.Fatalf("parse %s: %v", tc.now, err)
+		}
+		got := nextSampleAt(now, SampleInterval).UTC().Format(time.RFC3339)
+		if got != tc.want {
+			t.Errorf("nextSampleAt(%s) = %s, want %s", tc.now, got, tc.want)
+		}
+	}
+}
+
+func TestSampleSnapsToHalfHourBoundary(t *testing.T) {
+	st, _ := newTestStore(t, 90*time.Second)
+	svc := NewService(st, Config{}, nil)
+
+	snap, err := svc.Sample(context.Background())
+	if err != nil {
+		t.Fatalf("sample: %v", err)
+	}
+	if snap.At.Second() != 0 || snap.At.Nanosecond() != 0 || snap.At.Minute()%30 != 0 {
+		t.Fatalf("snapshot not aligned to half hour: %s", snap.At)
+	}
+}
