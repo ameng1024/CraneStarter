@@ -98,6 +98,13 @@ export default [
         access: 'canAdmin',
       },
       {
+        path: '/membership/entitlements',
+        name: 'entitlements',
+        icon: 'key',
+        component: './membership/entitlements',
+        access: 'canAdmin',
+      },
+      {
         path: '/membership/orders',
         name: 'orders',
         icon: 'profile',

@@ -13,6 +13,7 @@ export default {
   'menu.system.about': '關於系統',
   'menu.membership': '會員管理',
   'menu.membership.plans': '會員套餐',
+  'menu.membership.entitlements': '權益定義',
   'menu.membership.orders': '會員訂單',
   'menu.membership.users': '用戶權益',
   'menu.content': '內容管理',

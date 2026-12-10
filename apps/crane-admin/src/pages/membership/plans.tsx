@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Checkbox,
+  Empty,
   Form,
   Input,
   InputNumber,
@@ -161,24 +162,33 @@ export default function MembershipPlansPage() {
     {
       title: '套餐',
       dataIndex: 'name',
+      width: 200,
       render: (_, plan) => (
-        <Space direction="vertical" size={0}>
-          <Space>
-            <Typography.Text strong>{plan.name}</Typography.Text>
-            {plan.is_active ? <Tag color="green">在售</Tag> : <Tag>已下架</Tag>}
-          </Space>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {plan.plan_key}
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong style={{ whiteSpace: 'nowrap' }}>
+            {plan.name}
           </Typography.Text>
+          <Space size={4}>
+            {plan.is_active ? (
+              <Tag color="green" style={{ marginInlineEnd: 0 }}>
+                在售
+              </Tag>
+            ) : (
+              <Tag style={{ marginInlineEnd: 0 }}>已下架</Tag>
+            )}
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {plan.plan_key}
+            </Typography.Text>
+          </Space>
         </Space>
       ),
     },
     {
       title: '价格',
       dataIndex: 'sale_price',
-      width: 140,
+      width: 95,
       render: (_, plan) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <Typography.Text strong>{yuan(plan.sale_price)}</Typography.Text>
           {plan.original_price > plan.sale_price ? (
             <Typography.Text delete type="secondary" style={{ fontSize: 12 }}>
@@ -191,29 +201,54 @@ export default function MembershipPlansPage() {
     {
       title: '类型',
       dataIndex: 'type',
-      width: 120,
+      width: 92,
       render: (value: Plan['type']) => planTypeLabels[value] ?? value,
     },
     {
       title: '时长',
       dataIndex: 'duration_days',
-      width: 100,
+      width: 72,
       render: (days: number) => (days >= 9999 ? '永久' : `${days} 天`),
     },
     {
-      title: '渠道',
+      title: '渠道 / 商品 ID',
       dataIndex: 'available_channels',
-      render: (channels: string[]) => (
-        <Space wrap size={[0, 4]}>
-          {(channels ?? []).map((channel) => (
-            <Tag key={channel}>{channelLabels[channel] ?? channel}</Tag>
-          ))}
-        </Space>
-      ),
+      width: 210,
+      render: (channels: string[], plan) => {
+        const list = channels ?? [];
+        if (list.length === 0) {
+          return <Typography.Text type="secondary">未配置</Typography.Text>;
+        }
+        const skuText = list
+          .map((channel) => `${channelLabels[channel] ?? channel} ${plan.channel_skus?.[channel] || '未填'}`)
+          .join('  ·  ');
+        return (
+          <Space orientation="vertical" size={2}>
+            <Space wrap size={[0, 4]}>
+              {list.map((channel) => (
+                <Tag
+                  key={channel}
+                  color={plan.channel_skus?.[channel] ? undefined : 'warning'}
+                >
+                  {channelLabels[channel] ?? channel}
+                </Tag>
+              ))}
+            </Space>
+            <Typography.Text
+              type="secondary"
+              style={{ fontSize: 12, fontFamily: 'ui-monospace, Menlo, monospace' }}
+              ellipsis={{ tooltip: skuText }}
+            >
+              {skuText}
+            </Typography.Text>
+          </Space>
+        );
+      },
     },
     {
       title: '权益',
       dataIndex: 'entitlement_keys',
+      width: 98,
       render: (keys: string[]) => (
         <Space wrap size={[0, 4]}>
           {(keys ?? []).map((key) => (
@@ -226,14 +261,15 @@ export default function MembershipPlansPage() {
     },
     {
       title: '操作',
-      width: 160,
+      width: 130,
       render: (_, plan) => (
-        <Space>
-          <Button size="small" onClick={() => openEdit(plan)}>
+        <Space size={4}>
+          <Button type="link" size="small" onClick={() => openEdit(plan)}>
             编辑
           </Button>
           {plan.is_active ? (
             <Button
+              type="link"
               size="small"
               danger
               onClick={() =>
@@ -276,6 +312,8 @@ export default function MembershipPlansPage() {
           columns={columns}
           dataSource={plansQuery.data?.list ?? []}
           pagination={false}
+          tableLayout="fixed"
+          locale={{ emptyText: <Empty description="还没有套餐，点右上角新建" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
         />
       </Card>
 
@@ -283,10 +321,11 @@ export default function MembershipPlansPage() {
         open={open}
         title={editing ? '编辑套餐' : '新建套餐'}
         width={640}
+        styles={{ body: { maxHeight: '66vh', overflowY: 'auto', paddingRight: 8 } }}
         onCancel={() => setOpen(false)}
         onOk={() => form.submit()}
         confirmLoading={saveMutation.isPending}
-        destroyOnClose
+        forceRender
       >
         <Form
           form={form}

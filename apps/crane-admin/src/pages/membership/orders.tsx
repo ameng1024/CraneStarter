@@ -1,10 +1,11 @@
-import { ReloadOutlined } from '@ant-design/icons';
+import { IdcardOutlined, ReloadOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
 import { useQuery } from '@tanstack/react-query';
 import {
   Button,
   Card,
   Col,
+  Empty,
   Input,
   Row,
   Select,
@@ -15,6 +16,7 @@ import {
   Tag,
   Typography,
 } from 'antd';
+import { Link, useSearchParams } from '@umijs/max';
 import dayjs from 'dayjs';
 import { useState } from 'react';
 import {
@@ -34,14 +36,23 @@ const statusColors: Record<string, string> = {
   expired: 'default',
 };
 
+const monoFont = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+
+// UUID 太长会挤掉别的列，列表里只露头尾，完整值放 tooltip 和复制
+function shortUUID(value: string) {
+  return value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+}
+
 export default function MembershipOrdersPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const userId = searchParams.get('user_id') ?? '';
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string | undefined>();
   const [channel, setChannel] = useState<string | undefined>();
   const [orderNo, setOrderNo] = useState('');
 
   const ordersQuery = useQuery({
-    queryKey: ['membership', 'orders', page, status, channel, orderNo],
+    queryKey: ['membership', 'orders', page, status, channel, orderNo, userId],
     queryFn: () =>
       listOrders({
         page,
@@ -49,6 +60,7 @@ export default function MembershipOrdersPage() {
         status,
         channel,
         order_no: orderNo.trim() || undefined,
+        user_id: userId || undefined,
       }),
   });
 
@@ -59,11 +71,16 @@ export default function MembershipOrdersPage() {
     {
       title: '订单号',
       dataIndex: 'order_no',
-      width: 230,
+      width: 210,
       render: (_, order) => (
-        <Space direction="vertical" size={0}>
-          <Typography.Text copyable>{order.order_no}</Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        <Space orientation="vertical" size={0}>
+          <Typography.Text
+            copyable={{ text: order.order_no }}
+            style={{ fontFamily: monoFont, whiteSpace: 'nowrap', fontSize: 13 }}
+          >
+            {order.order_no}
+          </Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }} ellipsis={{ tooltip: order.title }}>
             {order.title}
           </Typography.Text>
         </Space>
@@ -72,33 +89,43 @@ export default function MembershipOrdersPage() {
     {
       title: '用户',
       dataIndex: 'user_id',
-      width: 300,
+      width: 140,
       render: (value: string) => (
-        <Typography.Text
-          copyable={{ text: value }}
-          ellipsis={{ tooltip: value }}
-          style={{ fontSize: 12 }}
-        >
-          {value}
-        </Typography.Text>
+        <Space size={4}>
+          <Typography.Text
+            title={value}
+            style={{ fontSize: 12, fontFamily: monoFont, whiteSpace: 'nowrap' }}
+          >
+            {shortUUID(value)}
+          </Typography.Text>
+          <Link
+            to={`/membership/users?user_id=${encodeURIComponent(value)}`}
+            title="查看该用户权益"
+          >
+            <IdcardOutlined />
+          </Link>
+        </Space>
       ),
     },
     {
       title: '渠道',
       dataIndex: 'channel',
-      width: 110,
-      render: (value: string) => channelLabels[value] ?? value,
+      width: 92,
+      render: (value: string) => (
+        <span style={{ whiteSpace: 'nowrap' }}>{channelLabels[value] ?? value}</span>
+      ),
     },
     {
       title: '金额',
       dataIndex: 'amount',
-      width: 100,
+      width: 78,
+      align: 'right',
       render: (value: number) => yuan(value),
     },
     {
       title: '状态',
       dataIndex: 'status',
-      width: 100,
+      width: 84,
       render: (value: string) => (
         <Tag color={statusColors[value]}>{orderStatusLabels[value] ?? value}</Tag>
       ),
@@ -106,13 +133,13 @@ export default function MembershipOrdersPage() {
     {
       title: '渠道交易号',
       dataIndex: 'channel_trade_no',
-      width: 300,
+      width: 150,
       render: (value: string) =>
         value ? (
           <Typography.Text
             copyable={{ text: value }}
             ellipsis={{ tooltip: value }}
-            style={{ fontSize: 12 }}
+            style={{ fontSize: 12, fontFamily: monoFont }}
           >
             {value}
           </Typography.Text>
@@ -123,7 +150,7 @@ export default function MembershipOrdersPage() {
     {
       title: '时间',
       dataIndex: 'created_at',
-      width: 160,
+      width: 115,
       render: (value: string) => dayjs(value).format('MM-DD HH:mm'),
     },
   ];
@@ -175,6 +202,20 @@ export default function MembershipOrdersPage() {
 
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
+          {userId ? (
+            <Tag
+              closable
+              color="blue"
+              onClose={() => {
+                const next = new URLSearchParams(searchParams);
+                next.delete('user_id');
+                setSearchParams(next);
+                setPage(1);
+              }}
+            >
+              仅看用户 {shortUUID(userId)}
+            </Tag>
+          ) : null}
           <Input
             allowClear
             placeholder="订单号"
@@ -220,7 +261,9 @@ export default function MembershipOrdersPage() {
           loading={ordersQuery.isLoading}
           columns={columns}
           dataSource={ordersQuery.data?.list ?? []}
-          scroll={{ x: 1300 }}
+          tableLayout="fixed"
+          scroll={{ x: 869 }}
+          locale={{ emptyText: <Empty description="暂无订单" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
           pagination={{
             current: page,
             pageSize: 20,

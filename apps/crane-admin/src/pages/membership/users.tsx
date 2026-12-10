@@ -18,8 +18,10 @@ import {
   Tag,
   Typography,
 } from 'antd';
+import { useSearchParams } from '@umijs/max';
 import dayjs from 'dayjs';
 import { useState } from 'react';
+import { listUsers } from '@/services/crane/user';
 import {
   channelLabels,
   grantEntitlement,
@@ -45,11 +47,16 @@ function statusTag(item: UserEntitlement) {
   return <Tag color="green">生效中</Tag>;
 }
 
+const monoFont = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+
 export default function MembershipUsersPage() {
   const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
-  const [userId, setUserId] = useState('');
-  const [queryId, setQueryId] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialId = searchParams.get('user_id') ?? '';
+  const [userId, setUserId] = useState(initialId);
+  const [queryId, setQueryId] = useState(initialId);
+  const [keyword, setKeyword] = useState('');
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm<GrantValues>();
   const mode = Form.useWatch('mode', form);
@@ -59,11 +66,28 @@ export default function MembershipUsersPage() {
     queryFn: listEntitlements,
   });
   const plansQuery = useQuery({ queryKey: ['membership', 'plans'], queryFn: listPlans });
+  const userSearchQuery = useQuery({
+    queryKey: ['membership', 'user-search', keyword],
+    queryFn: () => listUsers({ page: 1, pageSize: 10, keyword: keyword.trim() }),
+    enabled: keyword.trim().length >= 2,
+  });
   const userQuery = useQuery({
     queryKey: ['membership', 'user', queryId],
     queryFn: () => listUserEntitlements(queryId),
     enabled: Boolean(queryId),
   });
+
+  const submitQuery = (id: string) => {
+    const next = id.trim();
+    setQueryId(next);
+    const params = new URLSearchParams(searchParams);
+    if (next) {
+      params.set('user_id', next);
+    } else {
+      params.delete('user_id');
+    }
+    setSearchParams(params, { replace: true });
+  };
 
   const refresh = () => {
     void userQuery.refetch();
@@ -171,23 +195,44 @@ export default function MembershipUsersPage() {
   return (
     <PageContainer
       title="用户权益"
-      subTitle="按用户 ID 查询权益，可手动发放、冻结与收回，全部操作留痕"
+      subTitle="按用户名或用户 ID 查询，可手动发放、冻结与收回，全部操作留痕"
     >
       <Card>
-        <Space style={{ marginBottom: 16 }}>
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Select
+            showSearch
+            allowClear
+            placeholder="按用户名 / 邮箱查用户"
+            style={{ width: 280 }}
+            popupMatchSelectWidth={430}
+            value={undefined}
+            filterOption={false}
+            onSearch={setKeyword}
+            loading={userSearchQuery.isFetching}
+            notFoundContent={
+              keyword.trim().length < 2 ? '至少输入 2 个字符' : '没有匹配的用户'
+            }
+            options={(userSearchQuery.data?.list ?? []).map((user) => ({
+              value: user.id,
+              label: `${user.username}${user.email ? `（${user.email}）` : ''}`,
+            }))}
+            onChange={(value?: string) => {
+              if (!value) return;
+              setUserId(value);
+              submitQuery(value);
+              setKeyword('');
+            }}
+          />
           <Input
             allowClear
-            placeholder="用户 ID"
-            style={{ width: 320 }}
+            placeholder="或直接粘贴用户 ID"
+            title={userId}
+            style={{ width: 400, fontSize: 12, fontFamily: monoFont }}
             value={userId}
             onChange={(event) => setUserId(event.target.value)}
-            onPressEnter={() => setQueryId(userId.trim())}
+            onPressEnter={() => submitQuery(userId)}
           />
-          <Button
-            type="primary"
-            icon={<SearchOutlined />}
-            onClick={() => setQueryId(userId.trim())}
-          >
+          <Button type="primary" icon={<SearchOutlined />} onClick={() => submitQuery(userId)}>
             查询
           </Button>
           <Button
@@ -203,18 +248,34 @@ export default function MembershipUsersPage() {
         </Space>
 
         {queryId ? (
-          <Table
-            rowKey="id"
-            loading={userQuery.isLoading}
-            columns={columns}
-            dataSource={userQuery.data?.list ?? []}
-            pagination={false}
-            locale={{ emptyText: <Empty description="该用户暂无权益" /> }}
-          />
+          <>
+            <Space size={4} style={{ marginBottom: 12 }}>
+              <Typography.Text type="secondary">当前用户</Typography.Text>
+              <Typography.Text copyable={{ text: queryId }} style={{ fontFamily: monoFont }}>
+                {queryId}
+              </Typography.Text>
+            </Space>
+            <Table
+              rowKey="id"
+              loading={userQuery.isLoading}
+              columns={columns}
+              dataSource={userQuery.data?.list ?? []}
+              pagination={false}
+              locale={{
+                emptyText: (
+                  <Empty
+                    description="该用户暂无权益，可用「发放权益」手动补偿"
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  />
+                ),
+              }}
+            />
+          </>
         ) : (
-          <Typography.Text type="secondary">
-            输入用户 ID 后查询，支持后台补偿发放与异常权益处理。
-          </Typography.Text>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description="先搜索或粘贴用户 ID，再查看与调整权益"
+          />
         )}
       </Card>
 
@@ -224,7 +285,7 @@ export default function MembershipUsersPage() {
         onCancel={() => setOpen(false)}
         onOk={() => form.submit()}
         confirmLoading={grantMutation.isPending}
-        destroyOnClose
+        forceRender
       >
         <Form
           form={form}

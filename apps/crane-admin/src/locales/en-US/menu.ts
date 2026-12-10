@@ -15,6 +15,7 @@ export default {
   'menu.system.about': 'About System',
   'menu.membership': 'Membership',
   'menu.membership.plans': 'Plans',
+  'menu.membership.entitlements': 'Entitlements',
   'menu.membership.orders': 'Orders',
   'menu.membership.users': 'User Entitlements',
   'menu.content': 'Content',

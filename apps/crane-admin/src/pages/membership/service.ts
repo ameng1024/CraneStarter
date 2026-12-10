@@ -156,11 +156,21 @@ export const createEntitlement = (data: {
   key: string;
   name: string;
   description?: string;
+  is_active?: boolean;
 }) =>
   api<Entitlement>(`${BASE}/entitlements`, {
     method: 'POST',
     data,
   });
+
+export const updateEntitlement = (
+  id: number,
+  data: { name: string; description?: string; is_active?: boolean },
+) =>
+  api<Entitlement>(`${BASE}/entitlements/${id}`, { method: 'PUT', data });
+
+export const deleteEntitlement = (id: number) =>
+  api<{ id: number }>(`${BASE}/entitlements/${id}`, { method: 'DELETE' });
 
 export const listOrders = (params: {
   page?: number;

@@ -15,6 +15,7 @@ export default {
   'menu.system.about': '关于系统',
   'menu.membership': '会员管理',
   'menu.membership.plans': '会员套餐',
+  'menu.membership.entitlements': '权益定义',
   'menu.membership.orders': '会员订单',
   'menu.membership.users': '用户权益',
   'menu.content': '内容管理',

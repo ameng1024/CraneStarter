@@ -335,6 +335,14 @@ type entitlementRequest struct {
 	IsActive    *bool  `json:"is_active"`
 }
 
+// entitlementUpdateRequest 更新时 key 不可改，仅为兼容旧客户端允许传入
+type entitlementUpdateRequest struct {
+	Key         string `json:"key" binding:"omitempty,max=64"`
+	Name        string `json:"name" binding:"omitempty,max=128"`
+	Description string `json:"description" binding:"max=1000"`
+	IsActive    *bool  `json:"is_active"`
+}
+
 func (s *Service) handleAdminListEntitlements(c *gin.Context) {
 	items, err := s.ListEntitlements(c.Request.Context())
 	if err != nil {
@@ -369,7 +377,7 @@ func (s *Service) handleAdminUpdateEntitlement(c *gin.Context) {
 		response.BadRequest(c, "权益 ID 不合法")
 		return
 	}
-	var req entitlementRequest
+	var req entitlementUpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "权益参数不合法")
 		return
