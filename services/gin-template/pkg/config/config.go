@@ -37,6 +37,10 @@ type WechatPayConfig struct {
 	APIv3Key       string `mapstructure:"api_v3_key"`
 	PrivateKeyPath string `mapstructure:"private_key_path"`
 	NotifyURL      string `mapstructure:"notify_url"`
+	// PublicKeyID / PublicKey 用于「微信支付公钥」模式的回调验签（商户平台未使用平台证书时）。
+	// 两个都填才启用，留空则回落到下载平台证书。
+	PublicKeyID string `mapstructure:"public_key_id"`
+	PublicKey   string `mapstructure:"public_key"`
 }
 
 // AlipayPayConfig 支付宝配置
@@ -209,6 +213,7 @@ func decode() (*Config, error) {
 	for _, key := range []string{
 		"payment.wechat.app_id", "payment.wechat.mch_id", "payment.wechat.serial_no",
 		"payment.wechat.api_v3_key", "payment.wechat.private_key_path", "payment.wechat.notify_url",
+		"payment.wechat.public_key_id", "payment.wechat.public_key",
 		"payment.alipay.app_id", "payment.alipay.private_key", "payment.alipay.public_key",
 		"payment.alipay.notify_url", "payment.alipay.return_url",
 		"apple.bundle_id", "apple.issuer_id", "apple.key_id", "apple.private_key_path",

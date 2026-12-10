@@ -246,7 +246,8 @@ Authorization: Bearer <token>
 
 | 接口 | 用途 |
 | --- | --- |
-| `GET /api/v1/messages` | 我的消息、未读数量，可按 `status=read` 或 `status=unread` 筛选 |
+| `GET /api/v1/messages` | 我的消息和未读数量，支持已读状态筛选，`summary=true` 时省略正文内容 |
+| `GET /api/v1/messages/:id` | 查看自己的单条消息详情 |
 | `PATCH /api/v1/messages/:id/read` | 将一条消息标记为已读 |
 | `PATCH /api/v1/messages/read-all` | 将自己的收件箱全部标记为已读 |
 | `GET /api/v1/system/messages` | 管理员查看发布记录 |

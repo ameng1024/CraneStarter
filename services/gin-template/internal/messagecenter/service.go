@@ -169,7 +169,8 @@ func (p pagination) apply(query *gorm.DB) *gorm.DB {
 
 type inboxQuery struct {
 	pagination
-	Status string `form:"status" binding:"omitempty,oneof=read unread"`
+	Status  string `form:"status" binding:"omitempty,oneof=read unread"`
+	Summary bool   `form:"summary"`
 }
 
 type inboxMessage struct {
@@ -189,7 +190,7 @@ func (s *Service) inbox(ctx context.Context, userID string, req inboxQuery) (inb
 	if err := db.Model(&model.MessageReceipt{}).Where("user_id = ? AND read_at IS NULL", userID).Count(&result.Unread).Error; err != nil {
 		return result, err
 	}
-	query := db.Model(&model.Message{}).Joins("JOIN message_receipts AS r ON r.message_id = messages.id AND r.user_id = ?", userID)
+	query := s.receivedMessages(ctx, userID)
 	switch req.Status {
 	case "read":
 		query = query.Where("r.read_at IS NOT NULL")
@@ -199,8 +200,24 @@ func (s *Service) inbox(ctx context.Context, userID string, req inboxQuery) (inb
 	if err := query.Count(&result.Total).Error; err != nil {
 		return result, err
 	}
-	err := req.apply(query).Select("messages.*, r.read_at").Scan(&result.Items).Error
+	fields := "messages.*, r.read_at"
+	if req.Summary {
+		fields = "messages.id, messages.title, messages.created_at, r.read_at"
+	}
+	err := req.apply(query).Select(fields).Scan(&result.Items).Error
 	return result, err
+}
+
+func (s *Service) receivedMessages(ctx context.Context, userID string) *gorm.DB {
+	return s.db.WithContext(ctx).Model(&model.Message{}).
+		Joins("JOIN message_receipts AS r ON r.message_id = messages.id AND r.user_id = ?", userID)
+}
+
+func (s *Service) inboxDetail(ctx context.Context, userID, messageID string) (inboxMessage, error) {
+	var message inboxMessage
+	err := s.receivedMessages(ctx, userID).Where("messages.id = ?", messageID).
+		Select("messages.*, r.read_at").Take(&message).Error
+	return message, err
 }
 
 func (s *Service) markRead(ctx context.Context, userID, messageID string) error {

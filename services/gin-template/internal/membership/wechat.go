@@ -5,9 +5,11 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -27,6 +29,8 @@ type wechatPay struct {
 	mu         sync.Mutex
 	publicKeys map[string]*rsa.PublicKey
 	fetchedAt  time.Time
+	// payPubKey 非空表示商户启用了「微信支付公钥」模式：回调直接用公钥验签，不再下载平台证书
+	payPubKey *rsa.PublicKey
 }
 
 func newWechatPay(cfg config.WechatPayConfig) (*wechatPay, error) {
@@ -41,8 +45,16 @@ func newWechatPay(cfg config.WechatPayConfig) (*wechatPay, error) {
 	if err != nil {
 		return nil, fmt.Errorf("初始化微信支付客户端失败: %w", err)
 	}
+	var payPub *rsa.PublicKey
+	if cfg.PublicKeyID != "" && cfg.PublicKey != "" {
+		pub, err := parseWechatPayPublicKey(cfg.PublicKey)
+		if err != nil {
+			return nil, fmt.Errorf("解析微信支付公钥失败: %w", err)
+		}
+		payPub = pub
+	}
 	// 平台证书在这里不预加载，回调时按需拉取并缓存，避免启动依赖外网
-	return &wechatPay{client: client, cfg: cfg, privateKey: string(keyBytes)}, nil
+	return &wechatPay{client: client, cfg: cfg, privateKey: string(keyBytes), payPubKey: payPub}, nil
 }
 
 // createNative 生成 Native 扫码支付二维码链接
@@ -76,6 +88,11 @@ func (w *wechatPay) createNative(ctx context.Context, orderNo string, amount int
 
 // publicKeyMap 获取并缓存微信平台证书公钥（回调验签用），6 小时刷新一次。
 func (w *wechatPay) publicKeyMap(ctx context.Context) (map[string]*rsa.PublicKey, error) {
+	// 公钥模式：商户后台申请的是「微信支付公钥」而不是平台证书，
+	// 此时下载平台证书会返回 RESOURCE_NOT_EXISTS，必须直接用公钥验签。
+	if w.payPubKey != nil {
+		return map[string]*rsa.PublicKey{w.cfg.PublicKeyID: w.payPubKey}, nil
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.publicKeys != nil && time.Since(w.fetchedAt) < 6*time.Hour {
@@ -182,4 +199,34 @@ func truncateRunes(value string, max int) string {
 		return value
 	}
 	return string(runes[:max])
+}
+
+// parseWechatPayPublicKey 兼容三种写法：裸 base64、带 \n 转义的单行 PEM、正常 PEM。
+func parseWechatPayPublicKey(raw string) (*rsa.PublicKey, error) {
+	key := strings.TrimSpace(strings.ReplaceAll(raw, "\\n", "\n"))
+	if !strings.Contains(key, "BEGIN") {
+		var b strings.Builder
+		b.WriteString("-----BEGIN PUBLIC KEY-----\n")
+		for len(key) > 64 {
+			b.WriteString(key[:64])
+			b.WriteString("\n")
+			key = key[64:]
+		}
+		b.WriteString(key)
+		b.WriteString("\n-----END PUBLIC KEY-----\n")
+		key = b.String()
+	}
+	block, _ := pem.Decode([]byte(key))
+	if block == nil {
+		return nil, errors.New("公钥不是有效的 PEM 格式")
+	}
+	pub, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	rsaPub, ok := pub.(*rsa.PublicKey)
+	if !ok {
+		return nil, errors.New("公钥不是 RSA 类型")
+	}
+	return rsaPub, nil
 }

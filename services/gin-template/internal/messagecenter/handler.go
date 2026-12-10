@@ -14,6 +14,7 @@ import (
 // Register expects an authenticated group and a separate administrator group.
 func (s *Service) Register(inbox, admin *gin.RouterGroup) {
 	inbox.GET("", s.getInbox)
+	inbox.GET("/:id", s.getMessage)
 	inbox.PATCH("/read-all", s.readAll)
 	inbox.PATCH("/:id/read", s.readMessage)
 	admin.GET("/channels", func(c *gin.Context) { response.Success(c, s.availableChannels()) })
@@ -34,6 +35,25 @@ func (s *Service) getInbox(c *gin.Context) {
 		return
 	}
 	response.Success(c, result)
+}
+
+func (s *Service) getMessage(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.BadRequest(c, "消息 ID 无效")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	message, err := s.inboxDetail(c.Request.Context(), c.GetString("userID"), id.String())
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		response.NotFound(c, "消息不存在")
+		return
+	}
+	if err != nil {
+		response.InternalError(c, err)
+		return
+	}
+	response.Success(c, message)
 }
 
 func (s *Service) readMessage(c *gin.Context) {
