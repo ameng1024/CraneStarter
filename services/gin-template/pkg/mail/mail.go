@@ -66,44 +66,54 @@ func (s *smtpSender) Send(to, subject, htmlBody string) error {
 	addr := net.JoinHostPort(s.cfg.Host, fmt.Sprint(s.cfg.Port))
 	auth := smtp.PlainAuth("", s.cfg.Username, s.cfg.Password, s.cfg.Host) // pragma: allowlist secret
 
-	// 465：先建 TLS 再握手；其余端口交给 smtp.SendMail 自动 STARTTLS
+	deadline := time.Now().Add(15 * time.Second)
+	dialer := &net.Dialer{Deadline: deadline}
+	var conn net.Conn
+	var err error
 	if s.cfg.Port == 465 {
-		conn, err := tls.Dial("tcp", addr, &tls.Config{ServerName: s.cfg.Host, MinVersion: tls.VersionTLS12})
-		if err != nil {
-			return fmt.Errorf("mail: dial tls %s: %w", addr, err)
-		}
-		defer conn.Close()
-
-		client, err := smtp.NewClient(conn, s.cfg.Host)
-		if err != nil {
-			return fmt.Errorf("mail: new client: %w", err)
-		}
-		defer client.Close()
-
-		if err := client.Auth(auth); err != nil {
-			return fmt.Errorf("mail: auth: %w", err)
-		}
-		if err := client.Mail(from); err != nil {
-			return fmt.Errorf("mail: mail from: %w", err)
-		}
-		if err := client.Rcpt(to); err != nil {
-			return fmt.Errorf("mail: rcpt: %w", err)
-		}
-		w, err := client.Data()
-		if err != nil {
-			return fmt.Errorf("mail: data: %w", err)
-		}
-		if _, err := w.Write([]byte(msg)); err != nil {
-			return fmt.Errorf("mail: write: %w", err)
-		}
-		if err := w.Close(); err != nil {
-			return fmt.Errorf("mail: close: %w", err)
-		}
-		return client.Quit()
+		conn, err = tls.DialWithDialer(dialer, "tcp", addr, &tls.Config{ServerName: s.cfg.Host, MinVersion: tls.VersionTLS12})
+	} else {
+		conn, err = dialer.Dial("tcp", addr)
+	}
+	if err != nil {
+		return fmt.Errorf("mail: dial: %w", err)
+	}
+	defer conn.Close()
+	if err := conn.SetDeadline(deadline); err != nil {
+		return fmt.Errorf("mail: set deadline: %w", err)
 	}
 
-	if err := smtp.SendMail(addr, auth, from, []string{to}, []byte(msg)); err != nil {
-		return fmt.Errorf("mail: send: %w", err)
+	client, err := smtp.NewClient(conn, s.cfg.Host)
+	if err != nil {
+		return fmt.Errorf("mail: new client: %w", err)
 	}
+	defer client.Close()
+	if s.cfg.Port != 465 {
+		if ok, _ := client.Extension("STARTTLS"); ok {
+			if err := client.StartTLS(&tls.Config{ServerName: s.cfg.Host, MinVersion: tls.VersionTLS12}); err != nil {
+				return fmt.Errorf("mail: start TLS: %w", err)
+			}
+		}
+	}
+	if err := client.Auth(auth); err != nil {
+		return fmt.Errorf("mail: auth: %w", err)
+	}
+	if err := client.Mail(from); err != nil {
+		return fmt.Errorf("mail: mail from: %w", err)
+	}
+	if err := client.Rcpt(to); err != nil {
+		return fmt.Errorf("mail: rcpt: %w", err)
+	}
+	w, err := client.Data()
+	if err != nil {
+		return fmt.Errorf("mail: data: %w", err)
+	}
+	if _, err := w.Write([]byte(msg)); err != nil {
+		return fmt.Errorf("mail: write: %w", err)
+	}
+	if err := w.Close(); err != nil {
+		return fmt.Errorf("mail: close: %w", err)
+	}
+	_ = client.Quit()
 	return nil
 }

@@ -8,6 +8,8 @@ package wire
 
 import (
 	"aurvis.cn/crane-starter/gin-template/internal/api/handler"
+	"aurvis.cn/crane-starter/gin-template/internal/membership"
+	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
 )
 
 // Injectors from wire.go:
@@ -40,8 +42,10 @@ func InitializeApp() (*App, error) {
 	uploader := ProvideStorage(config)
 	client := ProvideRedis(config)
 	service := ProvidePresenceService(client)
-	handler := ProvideHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service)
-	app := NewApp(handler)
+	membershipService := ProvideMembership(db, config)
+	handler := ProvideHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service, membershipService)
+	messagecenterService := ProvideMessageCenter(db, sender, config)
+	app := NewApp(handler, messagecenterService, membershipService)
 	return app, nil
 }
 
@@ -49,10 +53,12 @@ func InitializeApp() (*App, error) {
 
 // App 应用容器
 type App struct {
-	Handler *handler.Handler
+	Handler       *handler.Handler
+	MessageCenter *messagecenter.Service
+	Membership    *membership.Service
 }
 
 // NewApp 创建 App 实例
-func NewApp(h *handler.Handler) *App {
-	return &App{Handler: h}
+func NewApp(h *handler.Handler, messages *messagecenter.Service, membershipService *membership.Service) *App {
+	return &App{Handler: h, MessageCenter: messages, Membership: membershipService}
 }

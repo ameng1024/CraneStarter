@@ -240,6 +240,23 @@ DELETE /api/v1/users/:id
 Authorization: Bearer <token>
 ```
 
+### 消息中心
+
+后台「消息中心」支持向指定用户发站内信、向全员或指定用户发公告，并查看发布记录、已读人数和外部提醒状态。全员公告以发布时可用的账号为准。已登录用户只能读取和标记自己的站内消息。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/v1/messages` | 我的消息、未读数量，可按 `status=read` 或 `status=unread` 筛选 |
+| `PATCH /api/v1/messages/:id/read` | 将一条消息标记为已读 |
+| `PATCH /api/v1/messages/read-all` | 将自己的收件箱全部标记为已读 |
+| `GET /api/v1/system/messages` | 管理员查看发布记录 |
+| `POST /api/v1/system/messages` | 管理员发布消息，请求的 `id` 使用 UUID，同一个 ID 最多发布一次 |
+| `GET /api/v1/system/messages/channels` | 查询管理员可用的外部提醒渠道 |
+
+邮件沿用 `MAIL_*` SMTP 配置。短信使用阿里云通知模板，配置 `SMS_ACCESS_KEY_ID`、`SMS_ACCESS_KEY_SECRET`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE`，或填写配置文件的 `sms` 小节。短信模板使用固定提醒文案，无需变量。短信只发给有绑定验证记录的手机号。
+
+外部提醒尊重用户的消息通知设置，正文保留在站内。「已提交」表示服务商接受了请求。发送进程中断后，无法确认结果的任务会显示为「待确认」。
+
 ## 开发指南
 
 ### 添加新的模块

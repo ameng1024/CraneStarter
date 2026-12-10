@@ -7,6 +7,8 @@ import (
 	"github.com/google/wire"
 
 	"aurvis.cn/crane-starter/gin-template/internal/api/handler"
+	"aurvis.cn/crane-starter/gin-template/internal/membership"
+	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
 )
 
 // InitializeApp 初始化整个应用
@@ -32,10 +34,12 @@ func InitializeApp() (*App, error) {
 
 // App 应用容器
 type App struct {
-	Handler *handler.Handler
+	Handler       *handler.Handler
+	MessageCenter *messagecenter.Service
+	Membership    *membership.Service
 }
 
 // NewApp 创建 App 实例
-func NewApp(h *handler.Handler) *App {
-	return &App{Handler: h}
+func NewApp(h *handler.Handler, messages *messagecenter.Service, membershipService *membership.Service) *App {
+	return &App{Handler: h, MessageCenter: messages, Membership: membershipService}
 }

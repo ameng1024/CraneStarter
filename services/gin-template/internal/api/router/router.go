@@ -10,13 +10,14 @@ import (
 	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
 	"aurvis.cn/crane-starter/gin-template/internal/dto"
 	"aurvis.cn/crane-starter/gin-template/internal/hostmonitor"
+	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
 	_ "aurvis.cn/crane-starter/gin-template/openapi" // swagger docs
 	"aurvis.cn/crane-starter/gin-template/pkg/config"
 	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
 // Setup 设置路由
-func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostmonitor.Monitor) {
+func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostmonitor.Monitor, messages *messagecenter.Service) {
 	// 全局中间件
 	r.Use(middleware.CORS())
 	r.Use(middleware.SecurityHeaders())
@@ -96,6 +97,20 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 		presenceAdmin := v1.Group("/presence/admin", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
 		if p := h.Presence(); p != nil {
 			p.Register(presenceUser, presenceAdmin)
+		}
+
+		messages.Register(
+			v1.Group("/messages", middleware.Auth(cfg, h.CheckSession)),
+			v1.Group("/system/messages", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly()),
+		)
+
+		// 会员权益：公开付费墙与支付回调 + 登录用户 + 管理端
+		if m := h.Membership(); m != nil {
+			m.Register(
+				v1.Group("/membership"),
+				v1.Group("/membership", middleware.Auth(cfg, h.CheckSession)),
+				v1.Group("/system/membership", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly()),
+			)
 		}
 
 		// 账户中心（管理端个人中心 / 个人设置）

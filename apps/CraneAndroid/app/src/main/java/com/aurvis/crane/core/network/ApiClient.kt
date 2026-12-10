@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * 最小网络客户端：OkHttp + kotlinx.serialization，统一拆信封、注入 Token、映射错误。
- * 业务层只需要 `get` / `post`，不直接接触 OkHttp。
+ * 业务层通过 `get`、`post` 或仅检查成功状态的请求更新数据。
  */
 class ApiClient(
     baseUrl: String,
@@ -50,8 +50,12 @@ class ApiClient(
     ): T = request("POST", path, body, emptyMap(), deserializer)
 
     /** 只关心成功与否的 POST：服务端返回 `data` 为空或不关心返回体时用这个。 */
-    suspend fun postAck(path: String, body: String) {
-        val text = fetch("POST", path, body, emptyMap())
+    suspend fun postAck(path: String, body: String) = acknowledge("POST", path, body)
+
+    suspend fun patchAck(path: String) = acknowledge("PATCH", path)
+
+    private suspend fun acknowledge(method: String, path: String, body: String? = null) {
+        val text = fetch(method, path, body, emptyMap())
         try {
             val envelope = json.parseToJsonElement(text).jsonObject
             val code = envelope["code"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
@@ -111,6 +115,7 @@ class ApiClient(
         when (method) {
             "GET" -> builder.get()
             "POST" -> builder.post(body.orEmpty().toRequestBody(JSON_MEDIA))
+            "PATCH" -> builder.patch(body.orEmpty().toRequestBody(JSON_MEDIA))
             "PUT" -> builder.put(body.orEmpty().toRequestBody(JSON_MEDIA))
             "DELETE" -> builder.delete()
             else -> error("Unsupported method: $method")

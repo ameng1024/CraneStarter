@@ -51,3 +51,11 @@ mail:
   password: ""
   from: ""
   from_name: CraneStarter
+
+# 可选的站内消息短信提醒。使用不含变量的阿里云审核通过的通知模板。
+sms:
+  region: cn-hangzhou
+  access_key_id: ""
+  access_key_secret: ""
+  sign_name: ""
+  template_code: ""

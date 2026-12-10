@@ -62,7 +62,25 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		&model.SiteAsset{},
 		&model.AppVersionPolicy{},
 		&model.Feedback{},
+		&model.Message{},
+		&model.MessageReceipt{},
+		&model.MessageDelivery{},
+		&model.Entitlement{},
+		&model.Plan{},
+		&model.UserEntitlement{},
+		&model.MembershipOrder{},
+		&model.EntitlementLog{},
+		&model.VoucherCard{},
+		&model.AppleNotification{},
 	); err != nil {
+		return nil, err
+	}
+
+	// 渠道交易号唯一：同一笔微信 / 支付宝 / 苹果交易只能对应一条订单，防止重复发放权益。
+	// 空交易号（未支付订单）不参与唯一约束，用部分索引。
+	if err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_orders_channel_trade
+		ON membership_orders (channel, channel_trade_no)
+		WHERE channel_trade_no <> ''`).Error; err != nil {
 		return nil, err
 	}
 

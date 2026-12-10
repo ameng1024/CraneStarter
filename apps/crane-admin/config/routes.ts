@@ -67,11 +67,51 @@ export default [
     access: 'canAdmin',
   },
   {
+    path: '/messages',
+    name: 'messages',
+    icon: 'mail',
+    component: './messages',
+    access: 'canAdmin',
+  },
+  {
     path: '/presence/online',
     name: 'presenceOnline',
     icon: 'team',
     component: './presence/OnlineUsers',
     access: 'canAdmin',
+  },
+  {
+    path: '/membership',
+    name: 'membership',
+    icon: 'crown',
+    access: 'canAdmin',
+    routes: [
+      {
+        path: '/membership',
+        redirect: '/membership/plans',
+      },
+      {
+        path: '/membership/plans',
+        name: 'plans',
+        icon: 'shopping',
+        component: './membership/plans',
+        access: 'canAdmin',
+      },
+      {
+        path: '/membership/orders',
+        name: 'orders',
+        icon: 'profile',
+        component: './membership/orders',
+        access: 'canAdmin',
+      },
+      {
+        path: '/membership/users',
+        name: 'users',
+        icon: 'user',
+        component: './membership/users',
+        access: 'canAdmin',
+      },
+    ],
   },
   {
     path: '/system',

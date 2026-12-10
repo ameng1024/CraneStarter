@@ -11,6 +11,7 @@ import (
 
 	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
 	"aurvis.cn/crane-starter/gin-template/internal/dto"
+	"aurvis.cn/crane-starter/gin-template/internal/membership"
 	"aurvis.cn/crane-starter/gin-template/internal/presence"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
 	"aurvis.cn/crane-starter/gin-template/pkg/ratelimit"
@@ -32,6 +33,7 @@ type Handler struct {
 	feedbackService   service.FeedbackService
 	storage           storage.Uploader
 	presence          *presence.Handler
+	membership        *membership.Service
 }
 
 // NewHandler 创建处理器实例
@@ -45,6 +47,7 @@ func NewHandler(
 	feedbackService service.FeedbackService,
 	uploader storage.Uploader,
 	presenceService *presence.Service,
+	membershipService *membership.Service,
 ) *Handler {
 	return &Handler{
 		userService:       userService,
@@ -56,7 +59,13 @@ func NewHandler(
 		feedbackService:   feedbackService,
 		storage:           uploader,
 		presence:          newPresenceHandler(presenceService),
+		membership:        membershipService,
 	}
+}
+
+// Membership 会员权益服务（给路由注册使用）
+func (h *Handler) Membership() *membership.Service {
+	return h.membership
 }
 
 // HealthCheck 健康检查

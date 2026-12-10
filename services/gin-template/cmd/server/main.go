@@ -105,6 +105,13 @@ func main() {
 	appCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	monitor := hostmonitor.Start(appCtx)
+	go app.MessageCenter.Run(appCtx)
+
+	// 会员模块后台任务：苹果通知消费、超时关单、权益到期扫描、每日对账
+	if app.Membership != nil {
+		app.Membership.Start(appCtx)
+		defer app.Membership.Stop()
+	}
 
 	// 在线状态：后台清理 Redis 索引里已过期会话的残留（每 5 分钟）
 	app.Handler.StartPresenceCleanup(appCtx, 5*time.Minute)
@@ -116,7 +123,7 @@ func main() {
 
 	// 创建路由
 	r := gin.New()
-	router.Setup(r, app.Handler, cfg, monitor)
+	router.Setup(r, app.Handler, cfg, monitor, app.MessageCenter)
 
 	// 创建 HTTP 服务器
 	srv := &http.Server{

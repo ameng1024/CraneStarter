@@ -12,6 +12,7 @@ import com.aurvis.crane.core.storage.LocalKeyValueStore
 import com.aurvis.crane.core.storage.SessionStore
 import com.aurvis.crane.feature.auth.AuthRepository
 import com.aurvis.crane.feature.demo.DemoRepository
+import com.aurvis.crane.feature.messages.MessageRepository
 
 /**
  * 应用级依赖容器，只在 Application 里创建一次。
@@ -33,5 +34,6 @@ class AppContainer(context: Context) {
     val notes: DemoNoteDao by lazy { database.demoNoteDao() }
 
     val auth = AuthRepository(api, session, presence)
+    val messages = MessageRepository(api)
     val demo = DemoRepository()
 }

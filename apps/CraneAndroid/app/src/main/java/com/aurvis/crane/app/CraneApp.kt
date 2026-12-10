@@ -55,6 +55,7 @@ import com.aurvis.crane.core.navigation.DatabaseDemoRoute
 import com.aurvis.crane.core.navigation.FeedbackRoute
 import com.aurvis.crane.core.navigation.HelpRoute
 import com.aurvis.crane.core.navigation.MemberDemoRoute
+import com.aurvis.crane.core.navigation.MessagesRoute
 import com.aurvis.crane.core.navigation.NavArgsDemoRoute
 import com.aurvis.crane.core.navigation.NavResultDemoRoute
 import com.aurvis.crane.core.navigation.ScreenAdaptDemoRoute
@@ -80,6 +81,7 @@ import com.aurvis.crane.feature.demo.PagingDemoScreen
 import com.aurvis.crane.feature.demo.StorageDemoScreen
 import com.aurvis.crane.feature.feedback.FeedbackScreen
 import com.aurvis.crane.feature.help.HelpScreen
+import com.aurvis.crane.feature.messages.InboxScreen
 import com.aurvis.crane.feature.playground.DemoDestination
 import com.aurvis.crane.feature.playground.PlaygroundScreen
 import com.aurvis.crane.feature.profile.ProfileScreen
@@ -258,14 +260,28 @@ fun CraneApp(container: AppContainer) {
                             loggedIn = loggedIn,
                             sessionProfile = sessionProfile,
                             repository = container.auth,
+                            messages = container.messages,
                             versionName = container.config.versionName,
                             onSignIn = { navController.navigate(AuthLoginRoute) },
                             onSignUp = { navController.navigate(AuthRegisterRoute) },
                             onSignOut = { scope.launch { container.auth.logout() } },
+                            onOpenMessages = {
+                                navController.navigate(MessagesRoute)
+                                if (!loggedIn) navController.navigate(AuthLoginRoute)
+                            },
                             onOpenSettings = { navController.navigate(SettingsRoute) },
                             onOpenHelp = { navController.navigate(HelpRoute) },
                             onOpenFeedback = { navController.navigate(FeedbackRoute) },
                             onOpenAbout = { navController.navigate(AboutRoute) },
+                        )
+                    }
+
+                    composable<MessagesRoute> {
+                        InboxScreen(
+                            repository = container.messages,
+                            token = token,
+                            onSignIn = { navController.navigate(AuthLoginRoute) },
+                            onBack = { navController.popBackStack() },
                         )
                     }
 

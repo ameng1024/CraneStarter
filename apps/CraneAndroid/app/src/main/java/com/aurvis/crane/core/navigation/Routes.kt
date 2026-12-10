@@ -21,6 +21,9 @@ data object BusinessRoute
 data object ProfileRoute
 
 @Serializable
+data object MessagesRoute
+
+@Serializable
 data object SettingsRoute
 
 @Serializable

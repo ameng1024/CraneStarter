@@ -2,11 +2,15 @@ package wire
 
 import (
 	"github.com/google/wire"
+	"gorm.io/gorm"
 
+	"aurvis.cn/crane-starter/gin-template/internal/membership"
+	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
 	"aurvis.cn/crane-starter/gin-template/internal/repository"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
 	"aurvis.cn/crane-starter/gin-template/pkg/config"
 	"aurvis.cn/crane-starter/gin-template/pkg/mail"
+	"aurvis.cn/crane-starter/gin-template/pkg/sms"
 )
 
 // ServiceSet 服务层 Provider 集合
@@ -18,7 +22,18 @@ var ServiceSet = wire.NewSet(
 	ProvideSiteAssetService,
 	ProvideAppVersionService,
 	ProvideFeedbackService,
+	ProvideMessageCenter,
+	ProvideMembership,
 )
+
+// ProvideMembership 提供会员权益服务
+func ProvideMembership(db *gorm.DB, cfg *config.Config) *membership.Service {
+	return membership.New(db, cfg)
+}
+
+func ProvideMessageCenter(db *gorm.DB, mailer mail.Sender, cfg *config.Config) *messagecenter.Service {
+	return messagecenter.New(db, mailer, sms.New(cfg.SMS))
+}
 
 // ProvideUserService 提供用户服务
 func ProvideUserService(

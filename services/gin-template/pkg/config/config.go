@@ -18,6 +18,59 @@ type Config struct {
 	OSS      OSSConfig      `mapstructure:"oss"`
 	COS      COSConfig      `mapstructure:"cos"`
 	Mail     MailConfig     `mapstructure:"mail"`
+	SMS      SMSConfig      `mapstructure:"sms"`
+	Payment  PaymentConfig  `mapstructure:"payment"`
+	Apple    AppleConfig    `mapstructure:"apple"`
+}
+
+// PaymentConfig 会员支付渠道配置。留空表示该渠道未启用。
+type PaymentConfig struct {
+	Wechat WechatPayConfig `mapstructure:"wechat"`
+	Alipay AlipayPayConfig `mapstructure:"alipay"`
+}
+
+// WechatPayConfig 微信支付 V3 配置（Native 扫码 / APP 下单共用商户参数）
+type WechatPayConfig struct {
+	AppID          string `mapstructure:"app_id"`
+	MchID          string `mapstructure:"mch_id"`
+	SerialNo       string `mapstructure:"serial_no"`
+	APIv3Key       string `mapstructure:"api_v3_key"`
+	PrivateKeyPath string `mapstructure:"private_key_path"`
+	NotifyURL      string `mapstructure:"notify_url"`
+}
+
+// AlipayPayConfig 支付宝配置
+type AlipayPayConfig struct {
+	AppID      string `mapstructure:"app_id"`
+	PrivateKey string `mapstructure:"private_key"`
+	PublicKey  string `mapstructure:"public_key"`
+	NotifyURL  string `mapstructure:"notify_url"`
+	ReturnURL  string `mapstructure:"return_url"`
+	IsProd     bool   `mapstructure:"is_prod"`
+}
+
+// AppleConfig App Store Server API / 服务端通知配置
+type AppleConfig struct {
+	BundleID       string `mapstructure:"bundle_id"`
+	IssuerID       string `mapstructure:"issuer_id"`
+	KeyID          string `mapstructure:"key_id"`
+	PrivateKeyPath string `mapstructure:"private_key_path"` // App Store Connect 下载的 .p8
+	Environment    string `mapstructure:"environment"`      // sandbox / production
+	// RootCAPath 指定 Apple Root CA G3 证书路径（PEM 或 DER）。
+	// 留空时按「系统信任库 → 官方地址下载」顺序获取；都失败则拒绝校验，绝不降级放行。
+	RootCAPath string `mapstructure:"root_ca_path"`
+	// RevokeOnRefund 苹果退款 / 撤销后是否立即收回权益
+	RevokeOnRefund bool `mapstructure:"revoke_on_refund"`
+	// ReconcileEnabled 是否开启每日交易对账兜底
+	ReconcileEnabled bool `mapstructure:"reconcile_enabled"`
+}
+
+type SMSConfig struct {
+	Region          string `mapstructure:"region"`
+	AccessKeyID     string `mapstructure:"access_key_id"`
+	AccessKeySecret string `mapstructure:"access_key_secret"`
+	SignName        string `mapstructure:"sign_name"`
+	TemplateCode    string `mapstructure:"template_code"`
 }
 
 // MailConfig 邮件发送配置（SMTP）。
@@ -125,12 +178,7 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
-	var config Config
-	if err := viper.Unmarshal(&config); err != nil {
-		return nil, err
-	}
-
-	return &config, nil
+	return decode()
 }
 
 // LoadWithFile 从指定文件加载配置
@@ -146,6 +194,15 @@ func LoadWithFile(configFile string) (*Config, error) {
 		return nil, err
 	}
 
+	return decode()
+}
+
+func decode() (*Config, error) {
+	// Register optional SMS keys so Viper also reads environment-only settings.
+	viper.SetDefault("sms.region", "cn-hangzhou")
+	for _, key := range []string{"access_key_id", "access_key_secret", "sign_name", "template_code"} {
+		viper.SetDefault("sms."+key, "")
+	}
 	var config Config
 	if err := viper.Unmarshal(&config); err != nil {
 		return nil, err

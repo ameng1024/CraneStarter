@@ -8,8 +8,8 @@ import {
 import type { NotificationItem } from '@/services/crane/types';
 
 const descriptions: Record<string, string> = {
-  'user-message': '其他用户的消息将以站内信的形式通知',
-  'system-message': '系统消息将以站内信的形式通知',
+  'user-message': '接收站内信的邮件和短信提醒，消息仍保留在收件箱',
+  'system-message': '接收公告的邮件和短信提醒，公告仍保留在收件箱',
   'todo-task': '待办任务将以站内信的形式通知',
 };
 

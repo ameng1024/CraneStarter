@@ -3,6 +3,7 @@ package com.aurvis.crane.feature.profile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,17 +18,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,7 +47,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -55,9 +63,11 @@ import com.aurvis.crane.core.design.SettingsRow
 import com.aurvis.crane.core.design.StatusPill
 import com.aurvis.crane.core.design.Success
 import com.aurvis.crane.core.design.Warning
+import com.aurvis.crane.core.network.ApiError
 import com.aurvis.crane.core.storage.AuthProfile
 import com.aurvis.crane.feature.auth.AccountProfile
 import com.aurvis.crane.feature.auth.AuthRepository
+import com.aurvis.crane.feature.messages.MessageRepository
 
 /**
  * 我的：账号、服务入口与版本信息。
@@ -69,10 +79,12 @@ fun ProfileScreen(
     loggedIn: Boolean,
     sessionProfile: AuthProfile?,
     repository: AuthRepository,
+    messages: MessageRepository,
     versionName: String,
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
     onSignOut: () -> Unit,
+    onOpenMessages: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenFeedback: () -> Unit,
@@ -84,6 +96,20 @@ fun ProfileScreen(
         factory = viewModelFactory { initializer { ProfileAccountViewModel(repository) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var unread by remember(loggedIn, sessionProfile?.username) { mutableIntStateOf(0) }
+
+    LaunchedEffect(lifecycleOwner, loggedIn, sessionProfile?.username) {
+        if (loggedIn) {
+            lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                try {
+                    unread = messages.unreadCount()
+                } catch (_: ApiError) {
+                    // A failed badge refresh should not affect the account card.
+                }
+            }
+        }
+    }
 
     // 登录态变化时重新拉资料：刚登录进来就能看到昵称与邮箱。
     LaunchedEffect(loggedIn) {
@@ -108,8 +134,10 @@ fun ProfileScreen(
             loggedIn = loggedIn,
             sessionProfile = sessionProfile,
             remote = state.profile,
+            unread = unread,
             onSignIn = onSignIn,
             onSignUp = onSignUp,
+            onOpenMessages = onOpenMessages,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -207,8 +235,10 @@ private fun AccountCard(
     loggedIn: Boolean,
     sessionProfile: AuthProfile?,
     remote: AccountProfile?,
+    unread: Int,
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
+    onOpenMessages: () -> Unit,
 ) {
     val displayName = remote?.nickname?.takeIf { it.isNotBlank() }
         ?: remote?.username?.takeIf { it.isNotBlank() }
@@ -219,66 +249,79 @@ private fun AccountCard(
     val isAdmin = role.equals("admin", ignoreCase = true)
 
     CraneCard(contentPadding = PaddingValues(0.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (loggedIn) Modifier else Modifier.clickable(onClick = onSignIn))
-                .padding(CraneSpacing.card),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(15.dp),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.brand_mark),
-                contentDescription = null,
+        Box {
+            Row(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                    .fillMaxWidth()
+                    .then(if (loggedIn) Modifier else Modifier.clickable(onClick = onSignIn))
+                    .padding(start = CraneSpacing.card, top = CraneSpacing.card, end = 56.dp, bottom = CraneSpacing.card),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(15.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Image(
+                    painter = painterResource(R.drawable.brand_mark),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(18.dp)),
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = if (loggedIn) displayName else stringResource(R.string.profile_name_guest),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (loggedIn) {
+                            StatusPill(
+                                text = stringResource(
+                                    if (isAdmin) R.string.profile_role_admin else R.string.profile_role_user,
+                                ),
+                                tint = if (isAdmin) Warning else Success,
+                            )
+                        }
+                    }
                     Text(
-                        text = if (loggedIn) displayName else stringResource(R.string.profile_name_guest),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = when {
+                            loggedIn && email.isNotBlank() -> email
+                            loggedIn -> stringResource(R.string.profile_hint_signed_in)
+                            else -> stringResource(R.string.profile_hint_guest)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (loggedIn) {
-                        StatusPill(
-                            text = stringResource(
-                                if (isAdmin) R.string.profile_role_admin else R.string.profile_role_user,
-                            ),
-                            tint = if (isAdmin) Warning else Success,
-                        )
-                    }
                 }
-                Text(
-                    text = when {
-                        loggedIn && email.isNotBlank() -> email
-                        loggedIn -> stringResource(R.string.profile_hint_signed_in)
-                        else -> stringResource(R.string.profile_hint_guest)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
-
-            if (!loggedIn) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            IconButton(
+                onClick = onOpenMessages,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp),
+            ) {
+                BadgedBox(badge = {
+                    if (unread > 0) {
+                        Badge { Text(if (unread > 99) "99+" else unread.toString()) }
+                    }
+                }) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = if (unread > 0) {
+                            stringResource(R.string.messages_bell_unread, unread)
+                        } else {
+                            stringResource(R.string.messages_title)
+                        },
+                    )
+                }
             }
         }
 

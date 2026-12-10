@@ -1,0 +1,610 @@
+package membership
+
+import (
+	"errors"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
+)
+
+// Register 注册会员模块路由。public 为公开分组，user 为登录用户分组，admin 为管理端分组。
+func (s *Service) Register(public, user, admin *gin.RouterGroup) {
+	// 公开：付费墙、渠道回调
+	public.GET("/plans", s.handleListPlans)
+	public.POST("/callbacks/wechat", s.handleWechatCallback)
+	public.POST("/callbacks/alipay", s.handleAlipayCallback)
+	public.POST("/callbacks/apple", s.handleAppleCallback)
+
+	// 登录用户
+	user.GET("/customer-info", s.handleCustomerInfo)
+	user.POST("/orders", s.handleCreateOrder)
+	user.GET("/orders", s.handleListMyOrders)
+	user.GET("/orders/:order_no", s.handleGetMyOrder)
+	user.POST("/apple/verify", s.handleVerifyApple)
+	user.POST("/vouchers/redeem", s.handleRedeemVoucher)
+
+	// 管理端
+	admin.GET("/plans", s.handleAdminListPlans)
+	admin.POST("/plans", s.handleAdminCreatePlan)
+	admin.PUT("/plans/:id", s.handleAdminUpdatePlan)
+	admin.DELETE("/plans/:id", s.handleAdminDeletePlan)
+
+	admin.GET("/entitlements", s.handleAdminListEntitlements)
+	admin.POST("/entitlements", s.handleAdminCreateEntitlement)
+	admin.PUT("/entitlements/:id", s.handleAdminUpdateEntitlement)
+	admin.DELETE("/entitlements/:id", s.handleAdminDeleteEntitlement)
+
+	admin.GET("/orders", s.handleAdminListOrders)
+	admin.GET("/orders/:order_no", s.handleAdminGetOrder)
+
+	admin.GET("/users/:user_id/entitlements", s.handleAdminUserEntitlements)
+	admin.POST("/users/:user_id/entitlements/grant", s.handleAdminGrant)
+	admin.POST("/users/:user_id/entitlements/revoke", s.handleAdminRevoke)
+	admin.PATCH("/users/:user_id/entitlements/:key", s.handleAdminSetActive)
+
+	admin.GET("/entitlement-logs", s.handleAdminEntitlementLogs)
+	admin.GET("/vouchers", s.handleAdminListVouchers)
+	admin.POST("/vouchers/batch", s.handleAdminCreateVouchers)
+	admin.GET("/stats", s.handleAdminStats)
+	admin.POST("/reconcile/apple", s.handleAdminReconcileApple)
+}
+
+// ---------------------------------------------------------------- 公开接口
+
+func (s *Service) handleListPlans(c *gin.Context) {
+	channel := c.Query("channel")
+	items, err := s.ListSellablePlans(c.Request.Context(), channel)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	response.Success(c, gin.H{"list": items})
+}
+
+func (s *Service) handleWechatCallback(c *gin.Context) {
+	err := s.HandleWechatNotify(c.Request.Context(), c.Request)
+	if err != nil {
+		s.logger.Warn("微信回调处理失败", "error", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"code": "FAIL", "message": "处理失败"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"code": "SUCCESS", "message": "成功"})
+}
+
+func (s *Service) handleAlipayCallback(c *gin.Context) {
+	err := s.HandleAlipayNotify(c.Request.Context(), c.Request)
+	if err != nil {
+		s.logger.Warn("支付宝回调处理失败", "error", err)
+		c.String(http.StatusOK, "fail")
+		return
+	}
+	c.String(http.StatusOK, "success")
+}
+
+func (s *Service) handleAppleCallback(c *gin.Context) {
+	body, err := io.ReadAll(io.LimitReader(c.Request.Body, 2<<20))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	if err := s.HandleAppleNotification(c.Request.Context(), body); err != nil {
+		s.logger.Warn("苹果通知处理失败", "error", err)
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+	c.Status(http.StatusOK)
+}
+
+// ---------------------------------------------------------------- 用户接口
+
+func (s *Service) handleCustomerInfo(c *gin.Context) {
+	userID := c.GetString("userID")
+	data, err := s.CustomerInfo(c.Request.Context(), userID)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	response.Success(c, data)
+}
+
+type createOrderRequest struct {
+	PlanKey string `json:"plan_key" binding:"required,max=64"`
+	Channel string `json:"channel" binding:"required,oneof=wechat alipay apple"`
+}
+
+func (s *Service) handleCreateOrder(c *gin.Context) {
+	var req createOrderRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "下单参数不合法")
+		return
+	}
+	view, err := s.CreateOrder(c.Request.Context(), c.GetString("userID"), CreateOrderInput{
+		PlanKey: req.PlanKey,
+		Channel: req.Channel,
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, view)
+}
+
+func (s *Service) handleListMyOrders(c *gin.Context) {
+	page, pageSize := parsePage(c)
+	orders, total, err := s.ListOrders(c.Request.Context(), OrderFilter{
+		UserID: c.GetString("userID"),
+		Status: c.Query("status"),
+	}, (page-1)*pageSize, pageSize)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	list := make([]OrderView, 0, len(orders))
+	for i := range orders {
+		list = append(list, toOrderView(&orders[i]))
+	}
+	response.Success(c, PageResult[OrderView]{Page: page, PageSize: pageSize, Total: total, List: list})
+}
+
+func (s *Service) handleGetMyOrder(c *gin.Context) {
+	order, err := s.GetOrder(c.Request.Context(), c.GetString("userID"), c.Param("order_no"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, toOrderView(order))
+}
+
+type verifyAppleRequest struct {
+	TransactionID string `json:"transaction_id" binding:"required,max=64"`
+}
+
+func (s *Service) handleVerifyApple(c *gin.Context) {
+	var req verifyAppleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "缺少交易号")
+		return
+	}
+	data, err := s.VerifyClientTransaction(c.Request.Context(), c.GetString("userID"), req.TransactionID)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, data)
+}
+
+type redeemVoucherRequest struct {
+	CardCode string `json:"card_code" binding:"required,max=64"`
+}
+
+func (s *Service) handleRedeemVoucher(c *gin.Context) {
+	var req redeemVoucherRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "卡密不能为空")
+		return
+	}
+	if _, err := s.RedeemVoucher(c.Request.Context(), c.GetString("userID"), req.CardCode); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	data, err := s.CustomerInfo(c.Request.Context(), c.GetString("userID"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, data)
+}
+
+// ---------------------------------------------------------------- 管理端：套餐
+
+type planRequest struct {
+	PlanKey           string            `json:"plan_key" binding:"omitempty,max=64"`
+	Name              string            `json:"name" binding:"required,max=128"`
+	Description       string            `json:"description" binding:"max=1000"`
+	OriginalPrice     int64             `json:"original_price"`
+	SalePrice         int64             `json:"sale_price"`
+	Type              string            `json:"type" binding:"required,oneof=subscription one_time consumable"`
+	DurationDays      int               `json:"duration_days"`
+	StackStrategy     string            `json:"stack_strategy" binding:"omitempty,oneof=append replace"`
+	AvailableChannels []string          `json:"available_channels"`
+	EntitlementKeys   []string          `json:"entitlement_keys"`
+	ChannelSkus       map[string]string `json:"channel_skus"`
+	Sort              int               `json:"sort"`
+	IsActive          *bool             `json:"is_active"`
+}
+
+func (s *Service) handleAdminListPlans(c *gin.Context) {
+	plans, err := s.ListPlans(c.Request.Context())
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": plans})
+}
+
+func (s *Service) handleAdminCreatePlan(c *gin.Context) {
+	var req planRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "套餐参数不合法")
+		return
+	}
+	if strings.TrimSpace(req.PlanKey) == "" {
+		response.BadRequest(c, "plan_key 不能为空")
+		return
+	}
+	plan, err := s.CreatePlan(c.Request.Context(), PlanInput{
+		PlanKey:           req.PlanKey,
+		Name:              req.Name,
+		Description:       req.Description,
+		OriginalPrice:     req.OriginalPrice,
+		SalePrice:         req.SalePrice,
+		Type:              req.Type,
+		DurationDays:      req.DurationDays,
+		StackStrategy:     req.StackStrategy,
+		AvailableChannels: req.AvailableChannels,
+		EntitlementKeys:   req.EntitlementKeys,
+		ChannelSkus:       req.ChannelSkus,
+		Sort:              req.Sort,
+		IsActive:          req.IsActive,
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, plan)
+}
+
+func (s *Service) handleAdminUpdatePlan(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "套餐 ID 不合法")
+		return
+	}
+	var req planRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "套餐参数不合法")
+		return
+	}
+	plan, err := s.UpdatePlan(c.Request.Context(), id, PlanInput{
+		Name:              req.Name,
+		Description:       req.Description,
+		OriginalPrice:     req.OriginalPrice,
+		SalePrice:         req.SalePrice,
+		Type:              req.Type,
+		DurationDays:      req.DurationDays,
+		StackStrategy:     req.StackStrategy,
+		AvailableChannels: req.AvailableChannels,
+		EntitlementKeys:   req.EntitlementKeys,
+		ChannelSkus:       req.ChannelSkus,
+		Sort:              req.Sort,
+		IsActive:          req.IsActive,
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, plan)
+}
+
+func (s *Service) handleAdminDeletePlan(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "套餐 ID 不合法")
+		return
+	}
+	if err := s.DeletePlan(c.Request.Context(), id); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"id": id})
+}
+
+// ---------------------------------------------------------------- 管理端：权益定义
+
+type entitlementRequest struct {
+	Key         string `json:"key" binding:"required,max=64"`
+	Name        string `json:"name" binding:"required,max=128"`
+	Description string `json:"description" binding:"max=1000"`
+	IsActive    *bool  `json:"is_active"`
+}
+
+func (s *Service) handleAdminListEntitlements(c *gin.Context) {
+	items, err := s.ListEntitlements(c.Request.Context())
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": items})
+}
+
+func (s *Service) handleAdminCreateEntitlement(c *gin.Context) {
+	var req entitlementRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "权益参数不合法")
+		return
+	}
+	item, err := s.CreateEntitlement(c.Request.Context(), EntitlementInput{
+		Key:         req.Key,
+		Name:        req.Name,
+		Description: req.Description,
+		IsActive:    req.IsActive,
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, item)
+}
+
+func (s *Service) handleAdminUpdateEntitlement(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "权益 ID 不合法")
+		return
+	}
+	var req entitlementRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "权益参数不合法")
+		return
+	}
+	item, err := s.UpdateEntitlement(c.Request.Context(), id, EntitlementInput{
+		Key:         req.Key,
+		Name:        req.Name,
+		Description: req.Description,
+		IsActive:    req.IsActive,
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, item)
+}
+
+func (s *Service) handleAdminDeleteEntitlement(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "权益 ID 不合法")
+		return
+	}
+	if err := s.DeleteEntitlement(c.Request.Context(), id); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"id": id})
+}
+
+// ---------------------------------------------------------------- 管理端：订单与用户权益
+
+func (s *Service) handleAdminListOrders(c *gin.Context) {
+	page, pageSize := parsePage(c)
+	orders, total, err := s.ListOrders(c.Request.Context(), OrderFilter{
+		UserID:  c.Query("user_id"),
+		Status:  c.Query("status"),
+		Channel: c.Query("channel"),
+		OrderNo: c.Query("order_no"),
+	}, (page-1)*pageSize, pageSize)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, PageResult[model.MembershipOrder]{
+		Page: page, PageSize: pageSize, Total: total, List: orders,
+	})
+}
+
+func (s *Service) handleAdminGetOrder(c *gin.Context) {
+	order, err := s.GetOrder(c.Request.Context(), "", c.Param("order_no"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, order)
+}
+
+func (s *Service) handleAdminUserEntitlements(c *gin.Context) {
+	items, err := s.ListUserEntitlements(c.Request.Context(), c.Param("user_id"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": items})
+}
+
+type adminGrantRequest struct {
+	PlanKey        string `json:"plan_key" binding:"omitempty,max=64"`
+	EntitlementKey string `json:"entitlement_key" binding:"omitempty,max=64"`
+	Days           int    `json:"days" binding:"omitempty,gte=1,lte=36500"`
+	Remark         string `json:"remark" binding:"omitempty,max=500"`
+}
+
+func (s *Service) handleAdminGrant(c *gin.Context) {
+	var req adminGrantRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "发放参数不合法")
+		return
+	}
+	operator := c.GetString("userID")
+	if err := s.AdminGrant(c.Request.Context(), c.Param("user_id"), GrantInput{
+		PlanKey:        req.PlanKey,
+		EntitlementKey: req.EntitlementKey,
+		Days:           req.Days,
+		Remark:         req.Remark,
+	}, operator); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	items, err := s.ListUserEntitlements(c.Request.Context(), c.Param("user_id"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": items})
+}
+
+type revokeRequest struct {
+	EntitlementKey string `json:"entitlement_key" binding:"required,max=64"`
+	Remark         string `json:"remark" binding:"omitempty,max=500"`
+}
+
+func (s *Service) handleAdminRevoke(c *gin.Context) {
+	var req revokeRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "收回参数不合法")
+		return
+	}
+	if err := s.AdminRevoke(c.Request.Context(), c.Param("user_id"), req.EntitlementKey, req.Remark, c.GetString("userID")); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	items, err := s.ListUserEntitlements(c.Request.Context(), c.Param("user_id"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": items})
+}
+
+type setActiveRequest struct {
+	IsActive *bool `json:"is_active" binding:"required"`
+}
+
+func (s *Service) handleAdminSetActive(c *gin.Context) {
+	var req setActiveRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.IsActive == nil {
+		response.BadRequest(c, "参数不合法")
+		return
+	}
+	if err := s.AdminSetActive(c.Request.Context(), c.Param("user_id"), c.Param("key"), *req.IsActive, c.GetString("userID")); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"ok": true})
+}
+
+func (s *Service) handleAdminEntitlementLogs(c *gin.Context) {
+	page, pageSize := parsePage(c)
+	logs, total, err := s.ListEntitlementLogs(c.Request.Context(), c.Query("user_id"), (page-1)*pageSize, pageSize)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, PageResult[model.EntitlementLog]{
+		Page: page, PageSize: pageSize, Total: total, List: logs,
+	})
+}
+
+// ---------------------------------------------------------------- 管理端：卡密与统计
+
+func (s *Service) handleAdminListVouchers(c *gin.Context) {
+	page, pageSize := parsePage(c)
+	cards, total, err := s.ListVouchers(c.Request.Context(), c.Query("batch_no"), c.Query("status"), (page-1)*pageSize, pageSize)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, PageResult[model.VoucherCard]{
+		Page: page, PageSize: pageSize, Total: total, List: cards,
+	})
+}
+
+type createVoucherRequest struct {
+	PlanKey    string `json:"plan_key" binding:"required,max=64"`
+	Count      int    `json:"count" binding:"required,gte=1,lte=500"`
+	ExpireDays int    `json:"expire_days" binding:"omitempty,gte=0,lte=3650"`
+	BatchNo    string `json:"batch_no" binding:"omitempty,max=64"`
+}
+
+func (s *Service) handleAdminCreateVouchers(c *gin.Context) {
+	var req createVoucherRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "生成卡密参数不合法")
+		return
+	}
+	cards, err := s.CreateVoucherBatch(c.Request.Context(), CreateVoucherInput{
+		PlanKey:    req.PlanKey,
+		Count:      req.Count,
+		ExpireDays: req.ExpireDays,
+		BatchNo:    req.BatchNo,
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": cards})
+}
+
+func (s *Service) handleAdminStats(c *gin.Context) {
+	stats, err := s.Overview(c.Request.Context())
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, stats)
+}
+
+func (s *Service) handleAdminReconcileApple(c *gin.Context) {
+	if err := s.ReconcileApple(c.Request.Context()); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"ok": true})
+}
+
+// ---------------------------------------------------------------- 工具
+
+func parsePage(c *gin.Context) (int, int) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if page < 1 {
+		page = 1
+	}
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("page_size", "20"))
+	if pageSize < 1 || pageSize > 100 {
+		pageSize = 20
+	}
+	return page, pageSize
+}
+
+func toOrderView(order *model.MembershipOrder) OrderView {
+	return OrderView{
+		OrderNo:   order.OrderNo,
+		PlanKey:   order.PlanKey,
+		Title:     order.Title,
+		Channel:   order.Channel,
+		Amount:    order.Amount,
+		Currency:  order.Currency,
+		Status:    order.Status,
+		ExpireAt:  order.ExpireAt,
+		CreatedAt: order.CreatedAt,
+	}
+}
+
+func (s *Service) writeError(c *gin.Context, err error) {
+	switch {
+	case err == nil:
+		response.Success(c, gin.H{"ok": true})
+	case errors.Is(err, ErrPlanNotFound),
+		errors.Is(err, ErrChannelNotAllowed),
+		errors.Is(err, ErrOrderNotFound),
+		errors.Is(err, ErrOrderNotPayable),
+		errors.Is(err, ErrAmountMismatch),
+		errors.Is(err, ErrTooManyPendingOrders),
+		errors.Is(err, ErrEntitlementNotFound),
+		errors.Is(err, ErrVoucherInvalid),
+		errors.Is(err, ErrPaymentNotConfigured),
+		errors.Is(err, ErrAppleNotConfigured),
+		errors.Is(err, ErrInvalidSignature),
+		errors.Is(err, ErrInvalidParam):
+		response.BadRequest(c, err.Error())
+	default:
+		s.logger.Error("会员模块内部错误", "error", err)
+		response.InternalError(c, err)
+	}
+}
