@@ -7,9 +7,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class InboxMessage(
     val id: String,
-    val kind: String,
     val title: String,
-    val content: String,
     @SerialName("created_at") val createdAt: String,
     @SerialName("read_at") val readAt: String? = null,
 ) {
@@ -19,18 +17,29 @@ data class InboxMessage(
 @Serializable
 data class InboxPage(val items: List<InboxMessage>, val total: Int, val unread: Int)
 
+@Serializable
+data class MessageDetail(
+    val id: String,
+    val title: String,
+    val content: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("read_at") val readAt: String? = null,
+)
+
 class MessageRepository(private val api: ApiClient) {
     suspend fun inbox(page: Int) = api.get(
         PATH,
         InboxPage.serializer(),
-        mapOf("page" to page.toString(), "page_size" to PAGE_SIZE.toString()),
+        mapOf("page" to page.toString(), "page_size" to PAGE_SIZE.toString(), "summary" to "true"),
     )
 
     suspend fun unreadCount(): Int = api.get(
         PATH,
         InboxPage.serializer(),
-        mapOf("page_size" to "1"),
+        mapOf("page_size" to "1", "summary" to "true"),
     ).unread
+
+    suspend fun detail(id: String) = api.get("$PATH/$id", MessageDetail.serializer())
 
     suspend fun markRead(id: String) = api.patchAck("$PATH/$id/read")
 

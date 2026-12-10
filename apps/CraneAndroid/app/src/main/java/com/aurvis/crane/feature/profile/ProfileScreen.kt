@@ -3,7 +3,6 @@ package com.aurvis.crane.feature.profile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Info
@@ -124,20 +124,37 @@ fun ProfileScreen(
             .padding(top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
     ) {
-        Text(
-            text = stringResource(R.string.profile_title),
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.profile_title),
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onOpenMessages) {
+                BadgedBox(badge = {
+                    if (unread > 0) {
+                        Badge { Text(if (unread > 99) "99+" else unread.toString()) }
+                    }
+                }) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = if (unread > 0) {
+                            stringResource(R.string.messages_bell_unread, unread)
+                        } else {
+                            stringResource(R.string.messages_title)
+                        },
+                    )
+                }
+            }
+        }
 
         AccountCard(
             loggedIn = loggedIn,
             sessionProfile = sessionProfile,
             remote = state.profile,
-            unread = unread,
             onSignIn = onSignIn,
             onSignUp = onSignUp,
-            onOpenMessages = onOpenMessages,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -235,10 +252,8 @@ private fun AccountCard(
     loggedIn: Boolean,
     sessionProfile: AuthProfile?,
     remote: AccountProfile?,
-    unread: Int,
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
-    onOpenMessages: () -> Unit,
 ) {
     val displayName = remote?.nickname?.takeIf { it.isNotBlank() }
         ?: remote?.username?.takeIf { it.isNotBlank() }
@@ -249,79 +264,66 @@ private fun AccountCard(
     val isAdmin = role.equals("admin", ignoreCase = true)
 
     CraneCard(contentPadding = PaddingValues(0.dp)) {
-        Box {
-            Row(
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (loggedIn) Modifier else Modifier.clickable(onClick = onSignIn))
+                .padding(CraneSpacing.card),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(15.dp),
+        ) {
+            Image(
+                painter = painterResource(R.drawable.brand_mark),
+                contentDescription = null,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (loggedIn) Modifier else Modifier.clickable(onClick = onSignIn))
-                    .padding(start = CraneSpacing.card, top = CraneSpacing.card, end = 56.dp, bottom = CraneSpacing.card),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(15.dp),
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.brand_mark),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(18.dp)),
-                )
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(18.dp)),
+            )
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = if (loggedIn) displayName else stringResource(R.string.profile_name_guest),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (loggedIn) {
-                            StatusPill(
-                                text = stringResource(
-                                    if (isAdmin) R.string.profile_role_admin else R.string.profile_role_user,
-                                ),
-                                tint = if (isAdmin) Warning else Success,
-                            )
-                        }
-                    }
                     Text(
-                        text = when {
-                            loggedIn && email.isNotBlank() -> email
-                            loggedIn -> stringResource(R.string.profile_hint_signed_in)
-                            else -> stringResource(R.string.profile_hint_guest)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = if (loggedIn) displayName else stringResource(R.string.profile_name_guest),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                }
-            }
-            IconButton(
-                onClick = onOpenMessages,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp),
-            ) {
-                BadgedBox(badge = {
-                    if (unread > 0) {
-                        Badge { Text(if (unread > 99) "99+" else unread.toString()) }
+                    if (loggedIn) {
+                        StatusPill(
+                            text = stringResource(
+                                if (isAdmin) R.string.profile_role_admin else R.string.profile_role_user,
+                            ),
+                            tint = if (isAdmin) Warning else Success,
+                        )
                     }
-                }) {
-                    Icon(
-                        imageVector = Icons.Filled.Notifications,
-                        contentDescription = if (unread > 0) {
-                            stringResource(R.string.messages_bell_unread, unread)
-                        } else {
-                            stringResource(R.string.messages_title)
-                        },
-                    )
                 }
+                Text(
+                    text = when {
+                        loggedIn && email.isNotBlank() -> email
+                        loggedIn -> stringResource(R.string.profile_hint_signed_in)
+                        else -> stringResource(R.string.profile_hint_guest)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (!loggedIn) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 

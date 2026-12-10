@@ -56,28 +56,29 @@ class InboxViewModel(private val repository: MessageRepository) : ViewModel() {
         }
     }
 
-    fun markRead(id: String) {
-        if (_state.value.items.none { it.id == id && !it.isRead }) return
-        updateReadState(id)
+    fun applyReadResult(id: String) {
+        val current = _state.value
+        if (current.items.none { it.id == id && !it.isRead }) return
+        val readAt = Instant.now().toString()
+        _state.value = current.copy(
+            items = current.items.map { if (it.id == id) it.copy(readAt = readAt) else it },
+            unread = (current.unread - 1).coerceAtLeast(0),
+        )
     }
 
     fun markAllRead() {
-        if (_state.value.unread > 0) updateReadState(null)
-    }
-
-    private fun updateReadState(id: String?) {
         val current = _state.value
-        if (current.busy || current.signInRequired) return
+        if (current.unread == 0 || current.busy || current.signInRequired) return
         _state.value = current.copy(updating = true, error = null)
         viewModelScope.launch {
             try {
-                if (id == null) repository.markAllRead() else repository.markRead(id)
+                repository.markAllRead()
                 val readAt = Instant.now().toString()
                 _state.value = current.copy(
                     items = current.items.map { item ->
-                        if (!item.isRead && (id == null || item.id == id)) item.copy(readAt = readAt) else item
+                        if (!item.isRead) item.copy(readAt = readAt) else item
                     },
-                    unread = if (id == null) 0 else (current.unread - 1).coerceAtLeast(0),
+                    unread = 0,
                 )
             } catch (error: Exception) {
                 fail(error, current, R.string.messages_read_failed)
@@ -87,10 +88,13 @@ class InboxViewModel(private val repository: MessageRepository) : ViewModel() {
 
     private fun fail(error: Exception, previous: InboxState, @StringRes fallback: Int) {
         if (error is CancellationException) throw error
-        _state.value = if (error is ApiError.Unauthorized || error is ApiError.Business && error.code == 401) {
+        _state.value = if (error.requiresMessageSignIn()) {
             InboxState(signInRequired = true)
         } else {
             previous.copy(error = fallback)
         }
     }
 }
+
+internal fun Exception.requiresMessageSignIn(): Boolean =
+    this is ApiError.Unauthorized || this is ApiError.Business && code == 401

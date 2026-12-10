@@ -24,6 +24,9 @@ data object ProfileRoute
 data object MessagesRoute
 
 @Serializable
+data class MessageDetailRoute(val id: String)
+
+@Serializable
 data object SettingsRoute
 
 @Serializable

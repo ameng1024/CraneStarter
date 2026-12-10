@@ -55,6 +55,7 @@ import com.aurvis.crane.core.navigation.DatabaseDemoRoute
 import com.aurvis.crane.core.navigation.FeedbackRoute
 import com.aurvis.crane.core.navigation.HelpRoute
 import com.aurvis.crane.core.navigation.MemberDemoRoute
+import com.aurvis.crane.core.navigation.MessageDetailRoute
 import com.aurvis.crane.core.navigation.MessagesRoute
 import com.aurvis.crane.core.navigation.NavArgsDemoRoute
 import com.aurvis.crane.core.navigation.NavResultDemoRoute
@@ -82,6 +83,7 @@ import com.aurvis.crane.feature.demo.StorageDemoScreen
 import com.aurvis.crane.feature.feedback.FeedbackScreen
 import com.aurvis.crane.feature.help.HelpScreen
 import com.aurvis.crane.feature.messages.InboxScreen
+import com.aurvis.crane.feature.messages.MessageDetailScreen
 import com.aurvis.crane.feature.playground.DemoDestination
 import com.aurvis.crane.feature.playground.PlaygroundScreen
 import com.aurvis.crane.feature.profile.ProfileScreen
@@ -90,6 +92,8 @@ import com.aurvis.crane.feature.update.AppUpdateHost
 import com.aurvis.crane.feature.update.AppUpdateRepository
 import com.aurvis.crane.feature.update.AppUpdateViewModel
 import kotlinx.coroutines.launch
+
+private const val READ_MESSAGE_RESULT = "read_message_id"
 
 /**
  * 一条导航管全部页面：底部四个 Tab（能力、组件、业务、我的）是一级页面，
@@ -276,10 +280,28 @@ fun CraneApp(container: AppContainer) {
                         )
                     }
 
-                    composable<MessagesRoute> {
+                    composable<MessagesRoute> { entry ->
+                        val readMessageId by entry.savedStateHandle.getStateFlow<String?>(READ_MESSAGE_RESULT, null)
+                            .collectAsStateWithLifecycle()
                         InboxScreen(
                             repository = container.messages,
                             token = token,
+                            readMessageId = readMessageId,
+                            onReadResultConsumed = { entry.savedStateHandle[READ_MESSAGE_RESULT] = null },
+                            onOpenMessage = { id -> navController.navigate(MessageDetailRoute(id)) },
+                            onSignIn = { navController.navigate(AuthLoginRoute) },
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+
+                    composable<MessageDetailRoute> { entry ->
+                        MessageDetailScreen(
+                            repository = container.messages,
+                            messageId = entry.toRoute<MessageDetailRoute>().id,
+                            token = token,
+                            onMessageRead = { id ->
+                                navController.getBackStackEntry<MessagesRoute>().savedStateHandle[READ_MESSAGE_RESULT] = id
+                            },
                             onSignIn = { navController.navigate(AuthLoginRoute) },
                             onBack = { navController.popBackStack() },
                         )
