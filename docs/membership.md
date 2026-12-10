@@ -265,3 +265,24 @@ apple:
 - 生产容器以 root 运行，建议后续加非 root 用户与只读根文件系统。
 - `membership_apple_notifications` 无清理策略，量大后需按 `created_at` 归档（保留 90 天即可）。
 - 管理端只有角色级 `canAdmin`，没有细分权限，也没有套餐增删改的独立审计表（权益变更已有流水）。
+
+## 渠道自检（真实凭据）
+
+`internal/membership/channel_smoke_test.go` 提供了三渠道连通性自检，默认跳过，只在显式开启时跑：
+
+```bash
+cd services/gin-template
+MEMBERSHIP_SMOKE=1 \
+PAYMENT_WECHAT_APP_ID=... PAYMENT_WECHAT_MCH_ID=... PAYMENT_WECHAT_SERIAL_NO=... \
+PAYMENT_WECHAT_API_V3_KEY=... PAYMENT_WECHAT_PRIVATE_KEY_PATH=/path/wechat_apiclient_key.pem \
+PAYMENT_ALIPAY_APP_ID=... PAYMENT_ALIPAY_PRIVATE_KEY=... PAYMENT_ALIPAY_PUBLIC_KEY=... \
+APPLE_BUNDLE_ID=... APPLE_ISSUER_ID=... APPLE_KEY_ID=... \
+APPLE_PRIVATE_KEY_PATH=/path/apple_authkey.p8 APPLE_ROOT_CA_PATH=/path/AppleRootCA-G3.pem \
+go test ./internal/membership -run TestChannelSmoke -v
+```
+
+- 微信：真实创建一笔 1 分 Native 订单并立即关闭，返回 `weixin://` 即通。
+- 支付宝：生成电脑网站支付链接后真实请求网关，网关接受签名（不出现「验签错误」）即通。
+- 苹果：用不存在的交易号探测，返回 404 / `Invalid transaction id` 说明 JWT 鉴权通过；返回 401 说明 issuer / key id / 私钥不匹配。
+
+生产（2026-12-10）现用泡泡题库同一微信商户号与支付宝应用调通：`APPLE_*` 暂不启用，避免别的 App 的交易被认领成本站权益；CraneStarter 有自己的 App 与商品后再填。
