@@ -101,13 +101,12 @@ func OptionalAuth(cfg *config.Config, validate SessionValidator) gin.HandlerFunc
 	}
 }
 
-// AdminOnly 管理员权限中间件
-// 注意：此中间件需要配合 Casbin 或用户角色系统使用
-// 使用方法：在路由中添加 middleware.AdminOnly("admin") 来限制只有管理员可访问
+// AdminOnly 后台账号中间件：拦截 C 端普通用户，具体模块权限交给 RequirePermission。
+// 使用方法：middleware.AdminOnly() 放行任意后台角色；传参时只放行指定角色 code。
 func AdminOnly(allowedRoles ...string) gin.HandlerFunc {
-	// 默认允许 admin 角色
+	// 默认放行除普通用户以外的所有后台角色，细粒度权限由 RBAC 中间件判断
 	if len(allowedRoles) == 0 {
-		allowedRoles = []string{"admin"}
+		allowedRoles = nil
 	}
 
 	return func(c *gin.Context) {
@@ -135,8 +134,8 @@ func AdminOnly(allowedRoles ...string) gin.HandlerFunc {
 			return
 		}
 
-		// 检查用户角色是否在允许列表中
-		allowed := false
+		// 检查用户角色是否在允许列表中；未指定时只拒绝普通用户
+		allowed := len(allowedRoles) == 0 && userRole != "user"
 		for _, r := range allowedRoles {
 			if userRole == r {
 				allowed = true

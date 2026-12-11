@@ -12,6 +12,7 @@ import (
 	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
 	"aurvis.cn/crane-starter/gin-template/internal/dto"
 	"aurvis.cn/crane-starter/gin-template/internal/membership"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
 	"aurvis.cn/crane-starter/gin-template/internal/presence"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
 	"aurvis.cn/crane-starter/gin-template/pkg/ratelimit"
@@ -34,6 +35,11 @@ type Handler struct {
 	storage           storage.Uploader
 	presence          *presence.Handler
 	membership        *membership.Service
+	rbac              service.RBACService
+	audit             service.AuditService
+	dictionary        service.DictionaryService
+	media             service.MediaService
+	dashboard         service.DashboardService
 }
 
 // NewHandler 创建处理器实例
@@ -48,6 +54,11 @@ func NewHandler(
 	uploader storage.Uploader,
 	presenceService *presence.Service,
 	membershipService *membership.Service,
+	rbacService service.RBACService,
+	auditService service.AuditService,
+	dictionaryService service.DictionaryService,
+	mediaService service.MediaService,
+	dashboardService service.DashboardService,
 ) *Handler {
 	return &Handler{
 		userService:       userService,
@@ -60,8 +71,24 @@ func NewHandler(
 		storage:           uploader,
 		presence:          newPresenceHandler(presenceService),
 		membership:        membershipService,
+		rbac:              rbacService,
+		audit:             auditService,
+		dictionary:        dictionaryService,
+		media:             mediaService,
+		dashboard:         dashboardService,
 	}
 }
+
+// RBAC 角色权限服务（给中间件与路由注册使用）
+func (h *Handler) RBAC() service.RBACService {
+	return h.rbac
+}
+
+// Audit 审计服务（给审计中间件使用）
+func (h *Handler) Audit() service.AuditService {
+	return h.audit
+}
+
 
 // Membership 会员权益服务（给路由注册使用）
 func (h *Handler) Membership() *membership.Service {
@@ -95,6 +122,9 @@ func (h *Handler) HealthCheck(c *gin.Context) {
 // @Router /api/v1/users [post]
 func (h *Handler) CreateUser(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.CreateUserRequest](c)
+	if !h.ensureRoleExists(c, req.Role) {
+		return
+	}
 
 	user, err := h.userService.Create(c.Request.Context(), req)
 	if err != nil {
@@ -166,6 +196,10 @@ func (h *Handler) UpdateUser(c *gin.Context) {
 			response.BadRequest(c, "不能修改当前登录账号的角色")
 			return
 		}
+	}
+
+	if req.Role != nil && !h.ensureRoleExists(c, *req.Role) {
+		return
 	}
 
 	user, err := h.userService.Update(c.Request.Context(), req.ID, req)
@@ -346,6 +380,27 @@ func (h *Handler) Login(c *gin.Context) {
 	}
 
 	loginLimiter.Reset(limiterKey)
+
+	// 登录成功单独记审计：此请求还没带 token，审计中间件拿不到操作人
+	if h.audit != nil {
+		entry := &model.AuditLog{
+			ActorID:    loginResp.UserID,
+			ActorName:  loginResp.Username,
+			Module:     "auth",
+			Action:     model.AuditActionLogin,
+			Method:     c.Request.Method,
+			Path:       c.Request.URL.Path,
+			StatusCode: 200,
+			IP:         c.ClientIP(),
+			UserAgent:  c.Request.UserAgent(),
+		}
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			_ = h.audit.Record(ctx, entry)
+		}()
+	}
+
 	response.Success(c, loginResp)
 }
 

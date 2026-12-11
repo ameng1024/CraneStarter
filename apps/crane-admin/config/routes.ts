@@ -48,6 +48,13 @@ export default [
     ],
   },
   {
+    path: '/dashboard/business',
+    name: 'businessDashboard',
+    icon: 'barChart',
+    component: './dashboard/business',
+    access: 'canDashboard',
+  },
+  {
     path: '/welcome',
     name: 'welcome',
     icon: 'home',
@@ -58,6 +65,7 @@ export default [
     name: 'gen',
     icon: 'thunderbolt',
     component: './gen',
+    access: 'canAi',
   },
   {
     path: '/feedback',
@@ -71,20 +79,20 @@ export default [
     name: 'messages',
     icon: 'mail',
     component: './messages',
-    access: 'canAdmin',
+    access: 'canMessages',
   },
   {
     path: '/presence/online',
     name: 'presenceOnline',
     icon: 'team',
     component: './presence/OnlineUsers',
-    access: 'canAdmin',
+    access: 'canPresence',
   },
   {
     path: '/membership',
     name: 'membership',
     icon: 'crown',
-    access: 'canAdmin',
+    access: 'canMembership',
     routes: [
       {
         path: '/membership',
@@ -152,11 +160,39 @@ export default [
         access: 'canAdmin',
       },
       {
+        path: '/system/roles',
+        name: 'roles',
+        icon: 'safety',
+        component: './system/roles',
+        access: 'canRoles',
+      },
+      {
+        path: '/system/audit-logs',
+        name: 'auditLogs',
+        icon: 'audit',
+        component: './system/audit-logs',
+        access: 'canAudit',
+      },
+      {
+        path: '/system/dictionaries',
+        name: 'dictionaries',
+        icon: 'book',
+        component: './system/dictionaries',
+        access: 'canDict',
+      },
+      {
+        path: '/system/media',
+        name: 'media',
+        icon: 'picture',
+        component: './system/media',
+        access: 'canMedia',
+      },
+      {
         path: '/system/about',
         name: 'about',
         icon: 'dashboard',
         component: './system/about',
-        access: 'canAdmin',
+        access: 'canSettings',
       },
     ],
   },
@@ -164,7 +200,7 @@ export default [
     path: '/content',
     name: 'content',
     icon: 'read',
-    access: 'canAdmin',
+    access: 'canContent',
     routes: [
       {
         path: '/content',

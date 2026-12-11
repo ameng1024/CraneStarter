@@ -23,6 +23,7 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 	r.Use(middleware.SecurityHeaders())
 	r.Use(middleware.Logger())
 	r.Use(middleware.Recovery())
+	r.Use(middleware.Audit(h.Audit()))
 	r.Use(gzip.Gzip(gzip.DefaultCompression))
 
 	// 可选的 Sentry 中间件
@@ -42,6 +43,12 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 
 	// Swagger 文档
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+	// 权限检查器：nil 时退回 AdminOnly 粗粒度控制
+	var rbac middleware.PermissionChecker
+	if checker := h.RBAC(); checker != nil {
+		rbac = checker
+	}
 
 	// 用户上传的头像等静态资源
 	r.Static("/uploads", "./uploads")
@@ -65,7 +72,11 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 		}
 
 		// 文件上传（对象存储）
-		v1.POST("/upload", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), h.UploadFile)
+		v1.POST("/upload", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),
+			middleware.RequirePermission(rbac, "system.media"), h.UploadFile)
+
+		// 数据字典公开读取（App / 官网按编码取枚举）
+		v1.GET("/dicts/:code", middleware.Validation(&dto.PublicDictRequest{}), h.GetPublicDict)
 
 		// App 版本检查（公开，启动时调用）
 		v1.GET("/app/version/check", middleware.Validation(&dto.CheckAppVersionRequest{}), h.CheckAppVersion)
@@ -77,31 +88,38 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 		v1.POST("/feedback", middleware.OptionalAuth(cfg, h.CheckSession), middleware.Validation(&dto.CreateFeedbackRequest{}), h.CreateFeedback)
 
 		// 用户模块（后台管理能力，仅系统账号可操作）
-		users := v1.Group("/users")
+		// 注意中间件顺序：先认证、再挡 C 端用户、最后查模块权限
+		users := v1.Group("/users",
+			middleware.Auth(cfg, h.CheckSession),
+			middleware.AdminOnly(),
+			middleware.RequirePermission(rbac, "system.users"),
+		)
 		{
-			users.POST("", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.CreateUserRequest{}), h.CreateUser)
-			users.GET("", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.ListUsersRequest{}), h.ListUsers)
-			// 用户详情与资料修改都只允许系统账号，避免普通用户查看他人资料或改写他人邮箱（配合找回密码可劫持账号）
-			users.GET("/:id", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.GetUserRequest{}), h.GetUser)
-			users.PUT("/:id", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.UpdateUserRequest{}), h.UpdateUser)
-			users.DELETE("/:id", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.DeleteUserRequest{}), h.DeleteUser)
-			// 运维动作：重置密码 / 启停账号 / 强制下线，均要求系统账号
-			users.POST("/:id/password", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.ResetUserPasswordRequest{}), h.ResetUserPassword)
-			users.PATCH("/:id/status", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.SetUserStatusRequest{}), h.SetUserStatus)
-			users.POST("/:id/logout-all", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(), middleware.Validation(&dto.LogoutAllRequest{}), h.LogoutUser)
+			users.POST("", middleware.Validation(&dto.CreateUserRequest{}), h.CreateUser)
+			users.GET("", middleware.Validation(&dto.ListUsersRequest{}), h.ListUsers)
+			// 用户详情与资料修改都只允许后台账号，避免普通用户查看他人资料或改写他人邮箱（配合找回密码可劫持账号）
+			users.GET("/:id", middleware.Validation(&dto.GetUserRequest{}), h.GetUser)
+			users.PUT("/:id", middleware.Validation(&dto.UpdateUserRequest{}), h.UpdateUser)
+			users.DELETE("/:id", middleware.Validation(&dto.DeleteUserRequest{}), h.DeleteUser)
+			// 运维动作：重置密码 / 启停账号 / 强制下线
+			users.POST("/:id/password", middleware.Validation(&dto.ResetUserPasswordRequest{}), h.ResetUserPassword)
+			users.PATCH("/:id/status", middleware.Validation(&dto.SetUserStatusRequest{}), h.SetUserStatus)
+			users.POST("/:id/logout-all", middleware.Validation(&dto.LogoutAllRequest{}), h.LogoutUser)
 		}
 
 		// 在线状态：客户端心跳 + 后台在线列表
 		// 用户侧只认自己的设备；后台侧需要系统账号
 		presenceUser := v1.Group("/presence", middleware.Auth(cfg, h.CheckSession))
-		presenceAdmin := v1.Group("/presence/admin", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
+		presenceAdmin := v1.Group("/presence/admin", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),
+			middleware.RequirePermission(rbac, "presence"))
 		if p := h.Presence(); p != nil {
 			p.Register(presenceUser, presenceAdmin)
 		}
 
 		messages.Register(
 			v1.Group("/messages", middleware.Auth(cfg, h.CheckSession)),
-			v1.Group("/system/messages", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly()),
+			v1.Group("/system/messages", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),
+				middleware.RequirePermission(rbac, "messages")),
 		)
 
 		// 会员权益：公开付费墙与支付回调 + 登录用户 + 管理端
@@ -109,7 +127,8 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 			m.Register(
 				v1.Group("/membership"),
 				v1.Group("/membership", middleware.Auth(cfg, h.CheckSession)),
-				v1.Group("/system/membership", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly()),
+				v1.Group("/system/membership", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),
+					middleware.RequirePermission(rbac, "membership")),
 			)
 		}
 
@@ -137,7 +156,8 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 		}
 
 		// 内容管理（CMS 文章 / 分类，仅系统账号）
-		content := v1.Group("/content", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
+		content := v1.Group("/content", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),
+			middleware.RequirePermission(rbac, "content"))
 		{
 			content.GET("/articles", middleware.Validation(&dto.ListArticlesRequest{}), h.ListArticles)
 			content.POST("/articles", middleware.Validation(&dto.CreateArticleRequest{}), h.CreateArticle)
@@ -155,19 +175,65 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 		// 系统配置（App 版本与强制更新）
 		system := v1.Group("/system", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
 		{
-			system.GET("/overview", func(c *gin.Context) {
+			settingsRead := middleware.RequirePermission(rbac, "system.settings")
+			settingsWrite := middleware.RequirePermission(rbac, "system.settings")
+
+			system.GET("/overview", settingsRead, func(c *gin.Context) {
 				c.Header("Cache-Control", "no-store")
 				response.Success(c, monitor.Overview())
 			})
-			system.GET("/app-versions", h.ListAppVersionPolicies)
-			system.PUT("/app-versions/:platform", middleware.Validation(&dto.UpdateAppVersionPolicyRequest{}), h.UpdateAppVersionPolicy)
+			system.GET("/app-versions", settingsRead, h.ListAppVersionPolicies)
+			system.PUT("/app-versions/:platform", settingsWrite, middleware.Validation(&dto.UpdateAppVersionPolicyRequest{}), h.UpdateAppVersionPolicy)
 
-			system.GET("/feedbacks", middleware.Validation(&dto.ListFeedbacksRequest{}), h.ListFeedbacks)
-			system.GET("/feedbacks/:id", middleware.Validation(&dto.FeedbackIDRequest{}), h.GetFeedback)
-			system.PATCH("/feedbacks/:id", middleware.Validation(&dto.HandleFeedbackRequest{}), h.HandleFeedback)
+			system.GET("/feedbacks", settingsRead, middleware.Validation(&dto.ListFeedbacksRequest{}), h.ListFeedbacks)
+			system.GET("/feedbacks/:id", settingsRead, middleware.Validation(&dto.FeedbackIDRequest{}), h.GetFeedback)
+			system.PATCH("/feedbacks/:id", settingsWrite, middleware.Validation(&dto.HandleFeedbackRequest{}), h.HandleFeedback)
+
+			// 业务看板
+			system.GET("/dashboard/overview", middleware.RequirePermission(rbac, "dashboard"), h.GetBusinessOverview)
+
+			// 角色权限
+			roles := system.Group("/roles", middleware.RequirePermission(rbac, "system.roles"))
+			{
+				roles.GET("", h.ListRoles)
+				roles.POST("", middleware.Validation(&dto.CreateRoleRequest{}), h.CreateRole)
+				roles.PUT("/:id", middleware.Validation(&dto.UpdateRoleRequest{}), h.UpdateRole)
+				roles.DELETE("/:id", middleware.Validation(&dto.RoleIDRequest{}), h.DeleteRole)
+				roles.PUT("/:id/permissions", middleware.Validation(&dto.SetRolePermissionsRequest{}), h.SetRolePermissions)
+			}
+			system.GET("/permissions", middleware.RequirePermission(rbac, "system.roles"), h.PermissionCatalog)
+			// 自己的权限点不设门槛，任何后台账号都要能读
+			system.GET("/me/permissions", h.MyPermissions)
+
+			// 操作审计
+			system.GET("/audit-logs", middleware.RequirePermission(rbac, "system.audit"),
+				middleware.Validation(&dto.ListAuditLogsRequest{}), h.ListAuditLogs)
+
+			// 数据字典
+			dicts := system.Group("/dicts", middleware.RequirePermission(rbac, "system.dict"))
+			{
+				dicts.GET("", middleware.Validation(&dto.ListDictTypesRequest{}), h.ListDictTypes)
+				dicts.POST("", middleware.Validation(&dto.CreateDictTypeRequest{}), h.CreateDictType)
+				dicts.PUT("/:id", middleware.Validation(&dto.UpdateDictTypeRequest{}), h.UpdateDictType)
+				dicts.DELETE("/:id", middleware.Validation(&dto.DictTypeIDRequest{}), h.DeleteDictType)
+				dicts.GET("/:code/items", middleware.Validation(&dto.ListDictItemsRequest{}), h.ListDictItems)
+				dicts.POST("/:code/items", middleware.Validation(&dto.CreateDictItemRequest{}), h.CreateDictItem)
+			}
+			system.PUT("/dict-items/:id", middleware.RequirePermission(rbac, "system.dict"),
+				middleware.Validation(&dto.UpdateDictItemRequest{}), h.UpdateDictItem)
+			system.DELETE("/dict-items/:id", middleware.RequirePermission(rbac, "system.dict"),
+				middleware.Validation(&dto.DictItemIDRequest{}), h.DeleteDictItem)
+
+			// 媒体素材库
+			mediaGroup := system.Group("/media", middleware.RequirePermission(rbac, "system.media"))
+			{
+				mediaGroup.GET("", middleware.Validation(&dto.ListMediaRequest{}), h.ListMedia)
+				mediaGroup.DELETE("/:id", middleware.Validation(&dto.MediaIDRequest{}), h.DeleteMedia)
+			}
 		}
 
-		site := v1.Group("/site", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
+		site := v1.Group("/site", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),
+			middleware.RequirePermission(rbac, "system.settings"))
 		{
 			site.GET("/assets", middleware.Validation(&dto.ListSiteAssetsRequest{}), h.ListSiteAssets)
 			site.POST("/assets", middleware.Validation(&dto.CreateSiteAssetRequest{}), h.CreateSiteAsset)
@@ -176,7 +242,8 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 		}
 
 		// AI 能力（试点：自然语言生成后台界面，仅系统账号）
-		aiGroup := v1.Group("/ai", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly())
+		aiGroup := v1.Group("/ai", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),
+			middleware.RequirePermission(rbac, "ai"))
 		{
 			aiGroup.POST("/chat", middleware.Validation(&dto.AIChatRequest{}), h.AIChat)
 		}

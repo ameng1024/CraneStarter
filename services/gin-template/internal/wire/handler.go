@@ -27,6 +27,12 @@ func ProvideHandler(
 	uploader storage.Uploader,
 	presenceService *presence.Service,
 	membershipService *membership.Service,
+	rbacService service.RBACService,
+	auditService service.AuditService,
+	dictionaryService service.DictionaryService,
+	mediaService service.MediaService,
+	dashboardService service.DashboardService,
 ) *handler.Handler {
-	return handler.NewHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, presenceService, membershipService)
+	return handler.NewHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, presenceService, membershipService,
+		rbacService, auditService, dictionaryService, mediaService, dashboardService)
 }

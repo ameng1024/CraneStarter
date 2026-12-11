@@ -6,6 +6,7 @@ import {
   login as loginRequest,
   logout as logoutRequest,
 } from '@/services/crane/account';
+import { getMyPermissions } from '@/services/crane/rbac';
 import { ApiError, clearToken } from '@/services/crane/http';
 
 /** 后端资料 -> 布局层使用的 CurrentUser */
@@ -27,14 +28,25 @@ function toCurrentUser(profile: Awaited<ReturnType<typeof getProfile>>): API.Cur
     },
     address: profile.address,
     phone: profile.phone,
-    access: profile.role === 'admin' ? 'admin' : 'user',
+    role: profile.role,
+    // 除 C 端普通用户外，所有角色都能进后台；具体能看什么由 permissions 决定
+    access: profile.role === 'user' ? 'user' : 'admin',
   };
 }
 
 /** 获取当前的用户 GET /api/v1/account/profile */
 export async function currentUser(options?: { [key: string]: any }) {
   const profile = await getProfile();
-  return { data: toCurrentUser(profile), success: true, ...(options || {}) };
+  const current = toCurrentUser(profile);
+  try {
+    const permissionInfo = await getMyPermissions();
+    current.permissions = permissionInfo.permissions;
+    current.isSuper = permissionInfo.is_super;
+  } catch {
+    current.permissions = [];
+    current.isSuper = false;
+  }
+  return { data: current, success: true, ...(options || {}) };
 }
 
 /** 退出登录接口 POST /api/v1/auth/logout */
@@ -61,7 +73,7 @@ export async function login(body: API.LoginParams, options?: { [key: string]: an
     return {
       status: 'ok',
       type,
-      currentAuthority: result.role === 'admin' ? 'admin' : 'user',
+      currentAuthority: result.role === 'user' ? 'user' : 'admin',
       ...(options || {}),
     } as API.LoginResult;
   } catch (error) {

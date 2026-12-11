@@ -1,0 +1,256 @@
+import {
+  CrownOutlined,
+  DollarOutlined,
+  ReloadOutlined,
+  RiseOutlined,
+  TeamOutlined,
+  ThunderboltOutlined,
+  UserAddOutlined,
+} from '@ant-design/icons';
+import { PageContainer } from '@ant-design/pro-components';
+import { Column, Line } from '@ant-design/plots';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Empty,
+  Row,
+  Space,
+  Statistic,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import dayjs from 'dayjs';
+import { getDashboardOverview, type DashboardPlanMetric } from '@/services/crane/dashboard';
+
+const { Text } = Typography;
+
+const yuan = (cents: number) =>
+  `¥${(cents / 100).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const BusinessDashboard = () => {
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+    queryKey: ['business-dashboard'],
+    queryFn: getDashboardOverview,
+    refetchInterval: 60_000,
+  });
+
+  const trend = (data?.trend ?? []).map((point) => ({
+    date: dayjs(point.date).format('MM-DD'),
+    newUsers: point.new_users,
+    revenue: Number((point.revenue / 100).toFixed(2)),
+    orders: point.paid_orders,
+  }));
+
+  const columnConfig = {
+    data: trend,
+    xField: 'date',
+    yField: 'newUsers',
+    height: 220,
+    style: { fill: '#1677ff', radiusTopLeft: 4, radiusTopRight: 4 },
+    axis: {
+      x: { labelAutoRotate: false, labelAutoHide: true },
+      y: { tickCount: 4 },
+    },
+    animate: false,
+  };
+
+  const lineConfig = {
+    data: trend,
+    xField: 'date',
+    yField: 'revenue',
+    height: 220,
+    shapeField: 'smooth',
+    style: { stroke: '#52c41a', lineWidth: 2 },
+    axis: {
+      x: { labelAutoRotate: false, labelAutoHide: true },
+      y: { tickCount: 4, labelFormatter: (value: number) => `¥${value}` },
+    },
+    tooltip: {
+      items: [{ channel: 'y', name: '收入', valueFormatter: (value: number) => `¥${value}` }],
+    },
+    animate: false,
+  };
+
+  const planColumns: ColumnsType<DashboardPlanMetric> = [
+    { title: '套餐', dataIndex: 'title', render: (value: string, record) => value || record.plan_key },
+    { title: '订单', dataIndex: 'paid_orders', width: 100 },
+    {
+      title: '收入',
+      dataIndex: 'revenue',
+      width: 140,
+      render: (value: number) => <Text strong>{yuan(value)}</Text>,
+    },
+    {
+      title: '占比',
+      key: 'share',
+      width: 140,
+      render: (_, record) => {
+        const total = data?.revenue.total ?? 0;
+        if (!total) return '—';
+        return (
+          <Space>
+            <Tag color="blue">
+              {((record.revenue / total) * 100).toFixed(1)}%
+            </Tag>
+          </Space>
+        );
+      },
+    },
+  ];
+
+  return (
+    <PageContainer
+      header={{
+        title: '数据看板',
+        subTitle: '用户、在线与付费核心指标，每分钟刷新',
+      }}
+      extra={[
+        <Button
+          key="refresh"
+          icon={<ReloadOutlined />}
+          loading={isFetching}
+          onClick={() => refetch()}
+        >
+          刷新
+        </Button>,
+      ]}
+    >
+      {isError && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="看板数据加载失败"
+          description={(error as Error)?.message}
+        />
+      )}
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="总用户"
+              value={data?.users.total ?? 0}
+              prefix={<TeamOutlined />}
+            />
+            <Text type="secondary">今日新增 {data?.users.new_today ?? 0}</Text>
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="7 日新增"
+              value={data?.users.new_7d ?? 0}
+              prefix={<UserAddOutlined />}
+            />
+            <Text type="secondary">30 日 {data?.users.new_30d ?? 0}</Text>
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="当前在线"
+              value={data?.online ?? 0}
+              prefix={<ThunderboltOutlined />}
+            />
+            <Text type="secondary">按客户端心跳实时统计</Text>
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="累计收入"
+              value={data ? yuan(data.revenue.total) : '—'}
+              prefix={<DollarOutlined />}
+            />
+            <Text type="secondary">
+              近 30 天 {data ? yuan(data.revenue.last_30d) : '—'}
+            </Text>
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="付费用户"
+              value={data?.revenue.paying_users ?? 0}
+              prefix={<CrownOutlined />}
+            />
+            <Text type="secondary">
+              订单 {data?.revenue.paid_orders ?? 0} 笔
+            </Text>
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="付费转化率"
+              value={data?.revenue.conversion_rate ?? 0}
+              suffix="%"
+              precision={2}
+              prefix={<RiseOutlined />}
+            />
+            <Text type="secondary">付费用户 / 总用户</Text>
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="ARPPU"
+              value={data?.revenue.arppu ?? 0}
+              prefix="¥"
+              precision={2}
+            />
+            <Text type="secondary">每付费用户平均收入</Text>
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card variant="borderless" loading={isLoading}>
+            <Statistic
+              title="近 30 天订单"
+              value={data?.revenue.orders_30d ?? 0}
+              suffix="笔"
+            />
+            <Text type="secondary">
+              {data ? dayjs(data.generated_at).format('HH:mm:ss 更新') : ''}
+            </Text>
+          </Card>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+        <Col xs={24} lg={12}>
+          <Card variant="borderless" title="近 14 天新增用户">
+            {trend.length ? <Column {...(columnConfig as any)} /> : <Empty description="暂无数据" />}
+          </Card>
+        </Col>
+        <Col xs={24} lg={12}>
+          <Card variant="borderless" title="近 14 天收入（元）">
+            {trend.length ? <Line {...(lineConfig as any)} /> : <Empty description="暂无数据" />}
+          </Card>
+        </Col>
+      </Row>
+
+      <Card variant="borderless" title="套餐收入分布（累计）">
+        <Table<DashboardPlanMetric>
+          rowKey="plan_key"
+          size="middle"
+          loading={isLoading}
+          columns={planColumns}
+          dataSource={data?.plans ?? []}
+          pagination={false}
+          locale={{ emptyText: <Empty description="还没有已支付订单" /> }}
+        />
+      </Card>
+    </PageContainer>
+  );
+};
+
+export default BusinessDashboard;

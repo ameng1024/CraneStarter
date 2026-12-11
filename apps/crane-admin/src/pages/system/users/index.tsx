@@ -38,6 +38,7 @@ import {
   updateUser,
   type UserSortField,
 } from '@/services/crane/user';
+import { listRoles } from '@/services/crane/rbac';
 import ResetPasswordModal from './components/ResetPasswordModal';
 import UserFormModal from './components/UserFormModal';
 import useStyles from './style.style';
@@ -59,11 +60,16 @@ const Info: FC<{
   );
 };
 
-const roleTag = (role: ManagedUser['role']) =>
+const roleTag = (
+  role: ManagedUser['role'],
+  roleMap: Record<string, string>,
+) =>
   role === 'admin' ? (
     <Tag color="gold">系统管理员</Tag>
-  ) : (
+  ) : role === 'user' ? (
     <Tag color="blue">普通用户</Tag>
+  ) : (
+    <Tag color="purple">{roleMap[role] || role}</Tag>
   );
 
 const csvCell = (value: unknown) => {
@@ -80,7 +86,7 @@ const UserManagement: FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [keyword, setKeyword] = useState('');
-  const [role, setRole] = useState<'admin' | 'user' | undefined>();
+  const [role, setRole] = useState<string | undefined>();
   const [sort, setSort] = useState<UserSortField>('created_at');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
 
@@ -96,6 +102,16 @@ const UserManagement: FC = () => {
     queryKey,
     queryFn: () => listUsers({ page, pageSize, keyword, role, sort, order }),
   });
+
+  const rolesQuery = useQuery({
+    queryKey: ['role-options'],
+    queryFn: listRoles,
+    staleTime: 60_000,
+  });
+  const roleList = rolesQuery.data?.list ?? [];
+  const roleMap = Object.fromEntries(
+    roleList.map((item) => [item.code, item.name]),
+  );
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['system-users'] });
@@ -247,7 +263,8 @@ const UserManagement: FC = () => {
           item.username,
           item.nickname,
           item.email,
-          item.role === 'admin' ? '系统管理员' : '普通用户',
+          roleMap[item.role] ||
+            (item.role === 'admin' ? '系统管理员' : '普通用户'),
           item.disabled ? '已禁用' : '正常',
           item.created_at,
           item.last_login_at || '从未登录',
@@ -292,10 +309,10 @@ const UserManagement: FC = () => {
           setRole(value);
           setPage(1);
         }}
-        options={[
-          { label: '系统管理员', value: 'admin' },
-          { label: '普通用户', value: 'user' },
-        ]}
+        options={roleList.map((item) => ({
+          label: item.name,
+          value: item.code,
+        }))}
       />
       <Select
         style={{ width: 148 }}
@@ -456,7 +473,7 @@ const UserManagement: FC = () => {
                     title={
                       <div className={styles.userMeta}>
                         <span>{item.nickname || item.username}</span>
-                        {roleTag(item.role)}
+                        {roleTag(item.role, roleMap)}
                         {item.disabled && <Tag color="red">已禁用</Tag>}
                         {isSelf && <Tag>当前账号</Tag>}
                       </div>
@@ -503,6 +520,11 @@ const UserManagement: FC = () => {
         open={modalOpen}
         current={editing}
         roleDisabled={editing?.id === currentUserId}
+        roleOptions={
+          roleList.length
+            ? roleList.map((item) => ({ label: item.name, value: item.code }))
+            : undefined
+        }
         onCancel={() => {
           setModalOpen(false);
           setEditing(undefined);

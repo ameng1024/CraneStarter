@@ -370,7 +370,7 @@ func (s *accountService) systemUserByPhone(ctx context.Context, phone string) (*
 	if err != nil {
 		return nil, err
 	}
-	if user == nil || user.Role != model.RoleSystem {
+	if user == nil || user.Role == model.RoleUser {
 		return nil, nil
 	}
 	return user, nil

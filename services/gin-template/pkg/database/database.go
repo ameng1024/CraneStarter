@@ -72,6 +72,12 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		&model.EntitlementLog{},
 		&model.VoucherCard{},
 		&model.AppleNotification{},
+		&model.Role{},
+		&model.RolePermission{},
+		&model.AuditLog{},
+		&model.DictType{},
+		&model.DictItem{},
+		&model.MediaAsset{},
 	); err != nil {
 		return nil, err
 	}
@@ -95,6 +101,8 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		{"article-categories", SeedArticleCategories},
 		{"app-version-policies", SeedAppVersionPolicies},
 		{"feedbacks", SeedFeedbacks},
+		{"rbac-roles", SeedRBACRoles},
+		{"dictionaries", SeedDictionaries},
 	}
 	for _, seed := range seeds {
 		if err := seed.run(db); err != nil {

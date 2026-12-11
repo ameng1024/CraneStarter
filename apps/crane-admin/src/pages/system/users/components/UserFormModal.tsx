@@ -12,13 +12,14 @@ type UserFormValues = {
   username: string;
   email: string;
   password?: string;
-  role: 'admin' | 'user';
+  role: string;
 };
 
 type UserFormModalProps = {
   open: boolean;
   current?: ManagedUser;
   roleDisabled?: boolean;
+  roleOptions?: { label: string; value: string }[];
   onCancel: () => void;
   onSubmit: (
     values: CreateUserPayload | Omit<CreateUserPayload, 'password'>,
@@ -29,6 +30,7 @@ const UserFormModal: FC<UserFormModalProps> = ({
   open,
   current,
   roleDisabled,
+  roleOptions,
   onCancel,
   onSubmit,
 }) => {
@@ -143,15 +145,19 @@ const UserFormModal: FC<UserFormModalProps> = ({
         name="role"
         label="账号角色"
         fieldProps={{ disabled: roleDisabled }}
-        options={[
-          { label: '系统管理员', value: 'admin' },
-          { label: '普通用户', value: 'user' },
-        ]}
+        options={
+          roleOptions?.length
+            ? roleOptions
+            : [
+                { label: '系统管理员', value: 'admin' },
+                { label: '普通用户', value: 'user' },
+              ]
+        }
         rules={[{ required: true, message: '请选择账号角色' }]}
         extra={
           roleDisabled
             ? '不能修改当前登录账号的角色。'
-            : '只有系统管理员可以登录后台；普通用户可留给业务端使用。'
+            : '普通用户只能用于业务端；其它角色都能登录后台，权限在「角色权限」里配置。'
         }
       />
     </ModalForm>

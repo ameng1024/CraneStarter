@@ -238,8 +238,9 @@ func (s *userService) Login(ctx context.Context, req *dto.LoginRequest, ip strin
 		return nil, ErrAccountDisabled
 	}
 
-	// 后台只允许系统账号登录；官网（audience=web）允许普通用户
-	if req.Audience != "web" && user.Role != model.RoleSystem {
+	// 后台只允许后台角色登录；官网（audience=web）允许普通用户。
+	// user 是 C 端账号，其余角色 code 都是后台角色（RBAC 里可自定义）。
+	if req.Audience != "web" && user.Role == model.RoleUser {
 		return nil, ErrNotSystemAccount
 	}
 

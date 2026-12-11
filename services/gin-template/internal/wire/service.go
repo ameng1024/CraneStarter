@@ -6,6 +6,7 @@ import (
 
 	"aurvis.cn/crane-starter/gin-template/internal/membership"
 	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
+	"aurvis.cn/crane-starter/gin-template/internal/presence"
 	"aurvis.cn/crane-starter/gin-template/internal/repository"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
 	"aurvis.cn/crane-starter/gin-template/pkg/config"
@@ -24,6 +25,11 @@ var ServiceSet = wire.NewSet(
 	ProvideFeedbackService,
 	ProvideMessageCenter,
 	ProvideMembership,
+	ProvideRBACService,
+	ProvideAuditService,
+	ProvideDictionaryService,
+	ProvideMediaService,
+	ProvideDashboardService,
 )
 
 // ProvideMembership 提供会员权益服务
@@ -86,4 +92,29 @@ func ProvideFeedbackService(
 	userRepo repository.UserRepository,
 ) service.FeedbackService {
 	return service.NewFeedbackService(feedbackRepo, userRepo)
+}
+
+// ProvideRBACService 提供角色权限服务
+func ProvideRBACService(repo repository.RoleRepository) service.RBACService {
+	return service.NewRBACService(repo)
+}
+
+// ProvideAuditService 提供操作审计服务
+func ProvideAuditService(repo repository.AuditRepository) service.AuditService {
+	return service.NewAuditService(repo)
+}
+
+// ProvideDictionaryService 提供数据字典服务
+func ProvideDictionaryService(repo repository.DictionaryRepository) service.DictionaryService {
+	return service.NewDictionaryService(repo)
+}
+
+// ProvideMediaService 提供媒体素材库服务
+func ProvideMediaService(repo repository.MediaRepository) service.MediaService {
+	return service.NewMediaService(repo)
+}
+
+// ProvideDashboardService 提供业务看板服务
+func ProvideDashboardService(db *gorm.DB, presenceService *presence.Service) service.DashboardService {
+	return service.NewDashboardService(db, presenceService)
 }

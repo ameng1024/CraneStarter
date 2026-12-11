@@ -6,6 +6,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// ResponseCodeKey 业务码在 gin.Context 中的键，用于审计等旁路读取响应结果
+const ResponseCodeKey = "response_code"
+
 // Response 统一响应结构
 type Response struct {
 	Code    int         `json:"code"`
@@ -15,6 +18,8 @@ type Response struct {
 
 // Success 成功响应
 func Success(c *gin.Context, data interface{}) {
+	// 记录业务码，供审计中间件判断本次写操作是否成功（HTTP 状态码恒为 200）
+	c.Set(ResponseCodeKey, 0)
 	c.JSON(http.StatusOK, Response{
 		Code:    0,
 		Message: "success",
@@ -24,6 +29,7 @@ func Success(c *gin.Context, data interface{}) {
 
 // Error 错误响应
 func Error(c *gin.Context, code int, message string) {
+	c.Set(ResponseCodeKey, code)
 	c.JSON(http.StatusOK, Response{
 		Code:    code,
 		Message: message,

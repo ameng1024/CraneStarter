@@ -6,7 +6,7 @@ type CreateUserRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=8,max=64"`
 	Age      int    `json:"age" binding:"omitempty,gte=0,lte=130"`
-	Role     string `json:"role" binding:"omitempty,oneof=admin user"`
+	Role     string `json:"role" binding:"omitempty,max=20"`
 }
 
 // UpdateUserRequest 更新用户请求
@@ -17,7 +17,7 @@ type UpdateUserRequest struct {
 	Username *string `json:"username" binding:"omitempty,max=20"`
 	Email    *string `json:"email" binding:"omitempty,email"`
 	Age      *int    `json:"age" binding:"omitempty,gte=0,lte=130"`
-	Role     *string `json:"role" binding:"omitempty,oneof=admin user"`
+	Role     *string `json:"role" binding:"omitempty,max=20"`
 }
 
 // GetUserRequest 获取用户请求
@@ -36,7 +36,7 @@ type ListUsersRequest struct {
 	PageSize int    `form:"page_size" binding:"omitempty,gte=1,lte=100"`
 	Keyword  string `form:"keyword" binding:"omitempty,max=50"`
 	// Role 按角色筛选；空表示全部
-	Role string `form:"role" binding:"omitempty,oneof=admin user"`
+	Role string `form:"role" binding:"omitempty,max=20"`
 	// Sort 排序字段，默认 created_at；last_login_at 会把从未登录的排在最后
 	Sort  string `form:"sort" binding:"omitempty,oneof=created_at last_login_at username"`
 	Order string `form:"order" binding:"omitempty,oneof=asc desc"`

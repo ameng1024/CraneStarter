@@ -10,6 +10,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"aurvis.cn/crane-starter/gin-template/internal/dto"
+	"aurvis.cn/crane-starter/gin-template/internal/model"
 	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
@@ -69,6 +71,22 @@ func (h *Handler) UploadFile(c *gin.Context) {
 		return
 	}
 
+	// 登记到媒体素材库；登记失败不影响上传结果
+	if h.media != nil {
+		_ = h.media.Record(c.Request.Context(), &dto.MediaAssetResponse{
+			ID:           uuid.NewString(),
+			Name:         file.Filename,
+			URL:          url,
+			Key:          key,
+			Mime:         imageContentType(ext),
+			Size:         file.Size,
+			Kind:         model.MediaKindImage,
+			Scope:        scope,
+			UploaderID:   c.GetString("userID"),
+			UploaderName: c.GetString("username"),
+		})
+	}
+
 	response.Success(c, gin.H{
 		"url": url,
 		"key": key,
@@ -77,7 +95,7 @@ func (h *Handler) UploadFile(c *gin.Context) {
 
 func normalizeUploadScope(scope string) string {
 	switch strings.TrimSpace(scope) {
-	case "avatar", "article", "cover", "site":
+	case "avatar", "article", "cover", "site", "media":
 		return strings.TrimSpace(scope)
 	default:
 		return "files"

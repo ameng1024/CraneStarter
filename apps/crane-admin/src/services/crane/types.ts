@@ -3,7 +3,8 @@ export type ProfileTag = {
   label: string;
 };
 
-export type AccountRole = 'admin' | 'user';
+// rbac 允许自定义角色 code，这里保留统一字符串类型
+export type AccountRole = 'admin' | 'user' | (string & {});
 
 export type AccountProfile = {
   id: string;
