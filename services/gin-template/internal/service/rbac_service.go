@@ -77,6 +77,18 @@ var PermissionCatalog = []PermissionGroup{
 		{Code: "membership.read", Name: "查看"},
 		{Code: "membership.write", Name: "编辑套餐/订单"},
 	}},
+	{Key: "refund", Name: "退款管理", Permissions: []PermissionItem{
+		{Code: "refund.read", Name: "查看退款单"},
+		{Code: "refund.write", Name: "发起/确认退款"},
+	}},
+	{Key: "reconcile", Name: "支付对账", Permissions: []PermissionItem{
+		{Code: "reconcile.read", Name: "查看对账"},
+		{Code: "reconcile.write", Name: "导入/删除账单"},
+	}},
+	{Key: "points", Name: "积分系统", Permissions: []PermissionItem{
+		{Code: "points.read", Name: "查看积分"},
+		{Code: "points.write", Name: "调整积分/规则"},
+	}},
 	{Key: "presence", Name: "在线用户", Permissions: []PermissionItem{
 		{Code: "presence.read", Name: "查看"},
 		{Code: "presence.write", Name: "强制下线/清理"},

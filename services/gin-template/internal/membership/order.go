@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/points"
 )
 
 // CreateOrderInput 下单入参。金额永远由后端按套餐读取，前端不传价格。
@@ -29,6 +30,8 @@ func (s *Service) CreateOrder(ctx context.Context, userID string, in CreateOrder
 	channel := strings.TrimSpace(in.Channel)
 	switch channel {
 	case model.ChannelWechat, model.ChannelAlipay, model.ChannelApple:
+	case model.ChannelPoints:
+		// 积分支付在下面单独处理，不走渠道支付参数
 	default:
 		return nil, ErrChannelNotAllowed
 	}
@@ -40,6 +43,9 @@ func (s *Service) CreateOrder(ctx context.Context, userID string, in CreateOrder
 			return nil, ErrPlanNotFound
 		}
 		return nil, err
+	}
+	if channel == model.ChannelPoints {
+		return s.CreatePointsOrder(ctx, userID, &plan)
 	}
 	if !plan.AllowsChannel(channel) {
 		return nil, ErrChannelNotAllowed
@@ -218,19 +224,25 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 			return err
 		}
 
+		// 现金渠道支付成功返积分（积分支付的单子不返积分，避免空转）
+		if s.points != nil && order.Channel != model.ChannelPoints && order.Amount > 0 {
+			if _, err := s.points.EarnForOrder(ctx, tx, order.UserID, order.OrderNo, order.Amount); err != nil {
+				return err
+			}
+		}
+
 		newlyPaid = true
 		return nil
 	})
 	return newlyPaid, err
 }
 
-// RefundOrder 订单退款：标记退款并按策略回收权益（从到期时间中扣除套餐时长）。
+// RefundOrder 渠道侧确认的整单退款（Apple 撤销、回调通知等）。会落退款流水并回收权益。
 func (s *Service) RefundOrder(ctx context.Context, orderNo, channel, reason string) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var order model.MembershipOrder
-		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("order_no = ?", orderNo).First(&order).Error
-		if err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("order_no = ?", orderNo).First(&order).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return ErrOrderNotFound
 			}
@@ -242,73 +254,117 @@ func (s *Service) RefundOrder(ctx context.Context, orderNo, channel, reason stri
 		if order.Status == model.OrderStatusRefunded {
 			return nil
 		}
-		if order.Status != model.OrderStatusPaid {
+		if order.Status != model.OrderStatusPaid && order.Status != model.OrderStatusPartiallyRefunded {
 			return ErrOrderNotPayable
 		}
-
-		var plan model.Plan
-		if err := tx.Where("plan_key = ?", order.PlanKey).First(&plan).Error; err != nil {
-			return err
+		remaining := order.Amount - order.RefundedAmount
+		if order.Channel == model.ChannelPoints {
+			remaining = 0
 		}
-
 		now := time.Now()
-		if err := tx.Model(&order).Updates(map[string]any{
-			"status":    model.OrderStatusRefunded,
-			"refund_at": &now,
-		}).Error; err != nil {
-			return err
-		}
-
-		// 退款回收：以这笔订单实际发放过的权益为准（叠加购买时也能扣对），
-		// 且只在权益当前仍有效时扣减，避免误伤已过期或后来单独购买的部分。
-		var grantedKeys []string
-		if err := tx.Model(&model.EntitlementLog{}).
-			Where("source_order_id = ? AND action IN ?", order.ID,
-				[]string{model.EntitlementActionGrant, model.EntitlementActionExtend}).
-			Distinct().Pluck("entitlement_key", &grantedKeys).Error; err != nil {
-			return err
-		}
-		deduct := time.Duration(plan.DurationDays) * 24 * time.Hour
-		for _, key := range grantedKeys {
-			var item model.UserEntitlement
-			err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-				Where("user_id = ? AND entitlement_key = ?", order.UserID, key).
-				First(&item).Error
-			if err != nil {
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					continue
+		record := &model.RefundRecord{
+			RefundNo: newRefundNo(),
+			OrderID:  order.ID,
+			OrderNo:  order.OrderNo,
+			UserID:   order.UserID,
+			Channel:  order.Channel,
+			Amount:   remaining,
+			PointsRefund: func() int64 {
+				if order.Channel == model.ChannelPoints {
+					return order.PointsCost
 				}
-				return err
-			}
-			if item.ExpireAt == nil {
-				// 永久权益不因单笔退款而整体失效，转交由人工处理
-				continue
-			}
-			old := *item.ExpireAt
-			next := old.Add(-deduct)
-			if next.Before(now) {
-				next = now
-			}
-			item.ExpireAt = &next
-			item.Version++
-			if err := tx.Save(&item).Error; err != nil {
-				return err
-			}
-			if err := tx.Create(&model.EntitlementLog{
-				UserID:         item.UserID,
-				EntitlementKey: item.EntitlementKey,
-				Action:         model.EntitlementActionRevoke,
-				OldExpireAt:    &old,
-				NewExpireAt:    &next,
-				SourceChannel:  order.Channel,
-				SourceOrderID:  &order.ID,
-				Remark:         "订单退款回收：" + reason,
-			}).Error; err != nil {
-				return err
-			}
+				return 0
+			}(),
+			Reason:     reason,
+			Status:     model.RefundStatusSuccess,
+			FinishedAt: &now,
+			Remark:     "渠道侧退款自动落账",
 		}
-		return nil
+		if err := tx.Create(record).Error; err != nil {
+			return err
+		}
+		return s.applyRefund(tx, &order, record)
 	})
+}
+
+// CreatePointsOrder 积分支付下单：扣积分、立即完成、发放权益。
+func (s *Service) CreatePointsOrder(ctx context.Context, userID string, plan *model.Plan) (*OrderView, error) {
+	if s.points == nil {
+		return nil, ErrPaymentNotConfigured
+	}
+	if plan.PointsPrice <= 0 {
+		return nil, fmt.Errorf("%w: 该套餐未开通积分购买", ErrChannelNotAllowed)
+	}
+	rule, err := s.points.Rule(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !rule.Enabled {
+		return nil, fmt.Errorf("%w: 积分支付未启用", ErrChannelNotAllowed)
+	}
+
+	now := time.Now()
+	order := &model.MembershipOrder{
+		OrderNo:    newOrderNo(),
+		UserID:     userID,
+		PlanKey:    plan.PlanKey,
+		Title:      plan.Name,
+		Channel:    model.ChannelPoints,
+		Amount:     0,
+		PointsCost: plan.PointsPrice,
+		Currency:   "CNY",
+		Status:     model.OrderStatusPending,
+		ExpireAt:   now.Add(pendingOrderTTL),
+	}
+
+	view := &OrderView{
+		OrderNo:   order.OrderNo,
+		PlanKey:   order.PlanKey,
+		Title:     order.Title,
+		Channel:   order.Channel,
+		Amount:    0,
+		Points:    plan.PointsPrice,
+		Currency:  order.Currency,
+		Status:    order.Status,
+		ExpireAt:  order.ExpireAt,
+		CreatedAt: now,
+	}
+
+	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(order).Error; err != nil {
+			return err
+		}
+		if _, err := s.points.Spend(ctx, tx, userID, plan.PointsPrice, model.PointsRefOrder, order.OrderNo,
+			"积分购买："+plan.Name); err != nil {
+			return err
+		}
+		orderID := order.ID
+		if err := s.grantInTx(tx, grantRequest{
+			UserID:  userID,
+			Plan:    plan,
+			Channel: model.ChannelPoints,
+			OrderID: &orderID,
+			Remark:  "积分兑换：" + order.OrderNo,
+			Now:     now,
+		}); err != nil {
+			return err
+		}
+		return tx.Model(order).Updates(map[string]any{
+			"status":           model.OrderStatusPaid,
+			"paid_at":          &now,
+			"channel_trade_no": "points:" + order.OrderNo,
+		}).Error
+	})
+	if err != nil {
+		if errors.Is(err, points.ErrInsufficient) {
+			return nil, points.ErrInsufficient
+		}
+		return nil, err
+	}
+	order.Status = model.OrderStatusPaid
+	order.PaidAt = &now
+	view.Status = model.OrderStatusPaid
+	return view, nil
 }
 
 // ---------------------------------------------------------------- 订单查询
@@ -405,4 +461,12 @@ func (s *Service) Overview(ctx context.Context) (*Stats, error) {
 
 func newOrderNo() string {
 	return fmt.Sprintf("M%s%06d", time.Now().Format("20060102150405"), rand.Intn(1000000))
+}
+
+func randomDigits(n int) string {
+	max := 1
+	for i := 0; i < n; i++ {
+		max *= 10
+	}
+	return fmt.Sprintf("%0*d", n, rand.Intn(max))
 }

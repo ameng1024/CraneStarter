@@ -6,6 +6,7 @@ import (
 
 	"aurvis.cn/crane-starter/gin-template/internal/membership"
 	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
+	"aurvis.cn/crane-starter/gin-template/internal/points"
 	"aurvis.cn/crane-starter/gin-template/internal/presence"
 	"aurvis.cn/crane-starter/gin-template/internal/repository"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
@@ -25,6 +26,7 @@ var ServiceSet = wire.NewSet(
 	ProvideFeedbackService,
 	ProvideMessageCenter,
 	ProvideMembership,
+	ProvidePoints,
 	ProvideRBACService,
 	ProvideAuditService,
 	ProvideDictionaryService,
@@ -33,8 +35,13 @@ var ServiceSet = wire.NewSet(
 )
 
 // ProvideMembership 提供会员权益服务
-func ProvideMembership(db *gorm.DB, cfg *config.Config) *membership.Service {
-	return membership.New(db, cfg)
+func ProvideMembership(db *gorm.DB, cfg *config.Config, pointsService *points.Service) *membership.Service {
+	return membership.New(db, cfg, pointsService)
+}
+
+// ProvidePoints 提供积分服务
+func ProvidePoints(db *gorm.DB) *points.Service {
+	return points.New(db)
 }
 
 func ProvideMessageCenter(db *gorm.DB, mailer mail.Sender, cfg *config.Config) *messagecenter.Service {

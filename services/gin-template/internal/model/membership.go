@@ -14,6 +14,7 @@ const (
 	ChannelApple  = "apple"
 	ChannelAdmin  = "admin"
 	ChannelCard   = "card"
+	ChannelPoints = "points" // 积分抵扣
 )
 
 // 套餐类型
@@ -31,11 +32,12 @@ const (
 
 // 订单状态
 const (
-	OrderStatusPending  = "pending"
-	OrderStatusPaid     = "paid"
-	OrderStatusRefunded = "refunded"
-	OrderStatusCanceled = "canceled"
-	OrderStatusExpired  = "expired"
+	OrderStatusPending           = "pending"
+	OrderStatusPaid              = "paid"
+	OrderStatusPartiallyRefunded = "partially_refunded"
+	OrderStatusRefunded          = "refunded"
+	OrderStatusCanceled          = "canceled"
+	OrderStatusExpired           = "expired"
 )
 
 // 权益变更动作
@@ -207,6 +209,9 @@ type Plan struct {
 	OriginalPrice int64 `json:"original_price" gorm:"not null;default:0"`
 	SalePrice     int64 `json:"sale_price" gorm:"not null;default:0"`
 
+	// PointsPrice 积分价（0 表示不支持积分购买）
+	PointsPrice int64 `json:"points_price" gorm:"not null;default:0"`
+
 	Type          string `json:"type" gorm:"type:varchar(32);not null;default:'one_time'"`
 	DurationDays  int    `json:"duration_days" gorm:"not null;default:0"` // >=9999 视为永久
 	StackStrategy string `json:"stack_strategy" gorm:"type:varchar(32);not null;default:'append'"`
@@ -279,6 +284,10 @@ type MembershipOrder struct {
 
 	Amount   int64  `json:"amount" gorm:"not null;default:0"`
 	Currency string `json:"currency" gorm:"type:varchar(8);not null;default:'CNY'"`
+
+	// PointsCost 本单消耗的积分（积分支付订单），RefundedAmount 已退款金额（分）
+	PointsCost     int64 `json:"points_cost" gorm:"not null;default:0"`
+	RefundedAmount int64 `json:"refunded_amount" gorm:"not null;default:0"`
 
 	Status string `json:"status" gorm:"type:varchar(32);not null;index"`
 

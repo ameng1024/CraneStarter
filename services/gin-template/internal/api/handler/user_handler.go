@@ -13,6 +13,7 @@ import (
 	"aurvis.cn/crane-starter/gin-template/internal/dto"
 	"aurvis.cn/crane-starter/gin-template/internal/membership"
 	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/points"
 	"aurvis.cn/crane-starter/gin-template/internal/presence"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
 	"aurvis.cn/crane-starter/gin-template/pkg/ratelimit"
@@ -40,6 +41,7 @@ type Handler struct {
 	dictionary        service.DictionaryService
 	media             service.MediaService
 	dashboard         service.DashboardService
+	points            *points.Service
 }
 
 // NewHandler 创建处理器实例
@@ -59,6 +61,7 @@ func NewHandler(
 	dictionaryService service.DictionaryService,
 	mediaService service.MediaService,
 	dashboardService service.DashboardService,
+	pointsService *points.Service,
 ) *Handler {
 	return &Handler{
 		userService:       userService,
@@ -76,6 +79,7 @@ func NewHandler(
 		dictionary:        dictionaryService,
 		media:             mediaService,
 		dashboard:         dashboardService,
+		points:            pointsService,
 	}
 }
 
@@ -89,10 +93,14 @@ func (h *Handler) Audit() service.AuditService {
 	return h.audit
 }
 
-
 // Membership 会员权益服务（给路由注册使用）
 func (h *Handler) Membership() *membership.Service {
 	return h.membership
+}
+
+// Points 积分服务（给路由注册使用）
+func (h *Handler) Points() *points.Service {
+	return h.points
 }
 
 // HealthCheck 健康检查

@@ -27,6 +27,9 @@ export default {
   'menu.membership.plans': '会员套餐',
   'menu.membership.entitlements': '权益定义',
   'menu.membership.orders': '会员订单',
+  'menu.membership.refunds': '退款管理',
+  'menu.membership.reconcile': '支付对账',
+  'menu.membership.points': '积分系统',
 
   'menu.content.articles': '文章管理',
   'menu.content.categories': '分类管理',

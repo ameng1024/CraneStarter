@@ -78,6 +78,12 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		&model.DictType{},
 		&model.DictItem{},
 		&model.MediaAsset{},
+		&model.PointsRule{},
+		&model.PointsAccount{},
+		&model.PointsTransaction{},
+		&model.RefundRecord{},
+		&model.ReconcileBatch{},
+		&model.ReconcileItem{},
 	); err != nil {
 		return nil, err
 	}

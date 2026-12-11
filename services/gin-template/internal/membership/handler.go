@@ -56,6 +56,21 @@ func (s *Service) Register(public, user, admin *gin.RouterGroup) {
 	admin.POST("/reconcile/apple", s.handleAdminReconcileApple)
 }
 
+// RegisterCommerce 注册退款与支付对账接口，权限由传入的路由分组控制。
+func (s *Service) RegisterCommerce(refunds, reconcile *gin.RouterGroup) {
+	refunds.GET("", s.handleAdminListRefunds)
+	refunds.GET("/summary", s.handleAdminRefundSummary)
+	refunds.POST("", s.handleAdminCreateRefund)
+	refunds.GET("/:refund_no", s.handleAdminGetRefund)
+	refunds.POST("/:refund_no/finish", s.handleAdminFinishRefund)
+	refunds.POST("/:refund_no/cancel", s.handleAdminCancelRefund)
+
+	reconcile.GET("/batches", s.handleAdminListBatches)
+	reconcile.POST("/batches", s.handleAdminImportBill)
+	reconcile.GET("/batches/:id", s.handleAdminGetBatch)
+	reconcile.DELETE("/batches/:id", s.handleAdminDeleteBatch)
+}
+
 // ---------------------------------------------------------------- 公开接口
 
 func (s *Service) handleListPlans(c *gin.Context) {
@@ -136,7 +151,7 @@ func (s *Service) handleCustomerInfo(c *gin.Context) {
 
 type createOrderRequest struct {
 	PlanKey string `json:"plan_key" binding:"required,max=64"`
-	Channel string `json:"channel" binding:"required,oneof=wechat alipay apple"`
+	Channel string `json:"channel" binding:"required,oneof=wechat alipay apple points"`
 }
 
 func (s *Service) handleCreateOrder(c *gin.Context) {
@@ -230,6 +245,7 @@ type planRequest struct {
 	Description       string            `json:"description" binding:"max=1000"`
 	OriginalPrice     int64             `json:"original_price"`
 	SalePrice         int64             `json:"sale_price"`
+	PointsPrice       int64             `json:"points_price"`
 	Type              string            `json:"type" binding:"required,oneof=subscription one_time consumable"`
 	DurationDays      int               `json:"duration_days"`
 	StackStrategy     string            `json:"stack_strategy" binding:"omitempty,oneof=append replace"`
@@ -265,6 +281,7 @@ func (s *Service) handleAdminCreatePlan(c *gin.Context) {
 		Description:       req.Description,
 		OriginalPrice:     req.OriginalPrice,
 		SalePrice:         req.SalePrice,
+		PointsPrice:       req.PointsPrice,
 		Type:              req.Type,
 		DurationDays:      req.DurationDays,
 		StackStrategy:     req.StackStrategy,
@@ -297,6 +314,7 @@ func (s *Service) handleAdminUpdatePlan(c *gin.Context) {
 		Description:       req.Description,
 		OriginalPrice:     req.OriginalPrice,
 		SalePrice:         req.SalePrice,
+		PointsPrice:       req.PointsPrice,
 		Type:              req.Type,
 		DurationDays:      req.DurationDays,
 		StackStrategy:     req.StackStrategy,
@@ -451,11 +469,16 @@ func (s *Service) handleAdminRefund(c *gin.Context) {
 	if reason == "" {
 		reason = "后台登记退款"
 	}
-	if err := s.RefundOrder(c.Request.Context(), c.Param("order_no"), "", reason); err != nil {
+	record, err := s.CreateRefund(c.Request.Context(), CreateRefundInput{
+		OrderNo:    c.Param("order_no"),
+		Reason:     reason,
+		OperatorID: c.GetString("userID"),
+	})
+	if err != nil {
 		s.writeError(c, err)
 		return
 	}
-	response.Success(c, gin.H{"ok": true})
+	response.Success(c, record)
 }
 
 func (s *Service) handleAdminUserEntitlements(c *gin.Context) {
@@ -628,6 +651,7 @@ func toOrderView(order *model.MembershipOrder) OrderView {
 		Title:     order.Title,
 		Channel:   order.Channel,
 		Amount:    order.Amount,
+		Points:    order.PointsCost,
 		Currency:  order.Currency,
 		Status:    order.Status,
 		ExpireAt:  order.ExpireAt,
@@ -650,6 +674,162 @@ func callbackErrorStatus(err error) int {
 	}
 }
 
+// ---------------------------------------------------------------- 退款 / 对账
+
+type createRefundRequest struct {
+	OrderNo string `json:"order_no" binding:"required,max=64"`
+	Amount  int64  `json:"amount"`
+	Reason  string `json:"reason" binding:"required,max=200"`
+	Remark  string `json:"remark" binding:"max=500"`
+}
+
+func (s *Service) handleAdminCreateRefund(c *gin.Context) {
+	var req createRefundRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "参数不合法：订单号与退款原因必填")
+		return
+	}
+	record, err := s.CreateRefund(c.Request.Context(), CreateRefundInput{
+		OrderNo:    req.OrderNo,
+		Amount:     req.Amount,
+		Reason:     req.Reason,
+		Remark:     req.Remark,
+		OperatorID: c.GetString("userID"),
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, record)
+}
+
+func (s *Service) handleAdminListRefunds(c *gin.Context) {
+	page, size := parsePage(c)
+	list, total, err := s.ListRefunds(c.Request.Context(), RefundFilter{
+		Status:  c.Query("status"),
+		Channel: c.Query("channel"),
+		OrderNo: c.Query("order_no"),
+		Keyword: c.Query("keyword"),
+	}, (page-1)*size, size)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": list, "total": total, "page": page, "page_size": size})
+}
+
+func (s *Service) handleAdminGetRefund(c *gin.Context) {
+	record, err := s.GetRefund(c.Request.Context(), c.Param("refund_no"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, record)
+}
+
+type finishRefundRequest struct {
+	Success         bool   `json:"success"`
+	ChannelRefundNo string `json:"channel_refund_no" binding:"max=128"`
+	Remark          string `json:"remark" binding:"max=500"`
+}
+
+func (s *Service) handleAdminFinishRefund(c *gin.Context) {
+	var req finishRefundRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "参数不合法")
+		return
+	}
+	record, err := s.FinishRefund(c.Request.Context(), c.Param("refund_no"), req.Success, req.ChannelRefundNo, req.Remark, c.GetString("userID"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, record)
+}
+
+func (s *Service) handleAdminCancelRefund(c *gin.Context) {
+	record, err := s.CancelRefund(c.Request.Context(), c.Param("refund_no"), c.GetString("userID"))
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, record)
+}
+
+func (s *Service) handleAdminRefundSummary(c *gin.Context) {
+	data, err := s.RefundSummary(c.Request.Context())
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, data)
+}
+
+func (s *Service) handleAdminListBatches(c *gin.Context) {
+	page, size := parsePage(c)
+	list, total, err := s.ListBatches(c.Request.Context(), c.Query("channel"), (page-1)*size, size)
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"list": list, "total": total, "page": page, "page_size": size})
+}
+
+func (s *Service) handleAdminImportBill(c *gin.Context) {
+	channel := strings.TrimSpace(c.PostForm("channel"))
+	billDate := strings.TrimSpace(c.PostForm("bill_date"))
+	file, header, err := c.Request.FormFile("file")
+	if err != nil {
+		response.BadRequest(c, "请上传账单 CSV 文件")
+		return
+	}
+	defer file.Close()
+	content, err := io.ReadAll(io.LimitReader(file, 8<<20))
+	if err != nil {
+		response.BadRequest(c, "读取文件失败")
+		return
+	}
+	batch, err := s.ImportBill(c.Request.Context(), ImportBillInput{
+		Channel:    channel,
+		BillDate:   billDate,
+		FileName:   header.Filename,
+		Content:    content,
+		OperatorID: c.GetString("userID"),
+	})
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, batch)
+}
+
+func (s *Service) handleAdminGetBatch(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "批次 ID 不合法")
+		return
+	}
+	detail, err := s.GetBatch(c.Request.Context(), id, c.Query("diff_only") == "1")
+	if err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, detail)
+}
+
+func (s *Service) handleAdminDeleteBatch(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "批次 ID 不合法")
+		return
+	}
+	if err := s.DeleteBatch(c.Request.Context(), id); err != nil {
+		s.writeError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"ok": true})
+}
+
 func (s *Service) writeError(c *gin.Context, err error) {
 	switch {
 	case err == nil:
@@ -665,7 +845,14 @@ func (s *Service) writeError(c *gin.Context, err error) {
 		errors.Is(err, ErrPaymentNotConfigured),
 		errors.Is(err, ErrAppleNotConfigured),
 		errors.Is(err, ErrInvalidSignature),
-		errors.Is(err, ErrInvalidParam):
+		errors.Is(err, ErrInvalidParam),
+		errors.Is(err, ErrRefundNotFound),
+		errors.Is(err, ErrRefundAmount),
+		errors.Is(err, ErrRefundStatus),
+		errors.Is(err, ErrOrderNotRefundable),
+		errors.Is(err, ErrBillEmpty),
+		errors.Is(err, ErrBillParse),
+		errors.Is(err, ErrBatchNotMade):
 		response.BadRequest(c, err.Error())
 	default:
 		s.logger.Error("会员模块内部错误", "error", err)

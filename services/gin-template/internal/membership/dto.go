@@ -9,6 +9,7 @@ type PlanView struct {
 	Description     string   `json:"description"`
 	OriginalPrice   int64    `json:"original_price"`
 	SalePrice       int64    `json:"sale_price"`
+	PointsPrice     int64    `json:"points_price"`
 	Type            string   `json:"type"`
 	DurationDays    int      `json:"duration_days"`
 	EntitlementKeys []string `json:"entitlement_keys"`
@@ -46,6 +47,7 @@ type OrderView struct {
 	Title     string     `json:"title"`
 	Channel   string     `json:"channel"`
 	Amount    int64      `json:"amount"`
+	Points    int64      `json:"points"`
 	Currency  string     `json:"currency"`
 	Status    string     `json:"status"`
 	ExpireAt  time.Time  `json:"expire_at"`

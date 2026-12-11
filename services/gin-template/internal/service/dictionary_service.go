@@ -16,12 +16,12 @@ import (
 )
 
 var (
-	ErrDictNotFound  = errors.New("dictionary not found")
-	ErrDictExists    = errors.New("dictionary code exists")
-	ErrDictReadOnly  = errors.New("built-in dictionary is read-only")
-	ErrDictInvalid   = errors.New("dictionary invalid")
-	ErrDictItemDup   = errors.New("dictionary item value exists")
-	ErrDictItemMiss  = errors.New("dictionary item not found")
+	ErrDictNotFound = errors.New("dictionary not found")
+	ErrDictExists   = errors.New("dictionary code exists")
+	ErrDictReadOnly = errors.New("built-in dictionary is read-only")
+	ErrDictInvalid  = errors.New("dictionary invalid")
+	ErrDictItemDup  = errors.New("dictionary item value exists")
+	ErrDictItemMiss = errors.New("dictionary item not found")
 )
 
 var dictCodePattern = regexp.MustCompile(`^[a-z][a-z0-9_.]{1,63}$`)

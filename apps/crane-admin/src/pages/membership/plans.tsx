@@ -40,6 +40,7 @@ type FormValues = {
   type: PlanPayload['type'];
   sale_price: number;
   original_price: number;
+  points_price: number;
   duration_days: number;
   stack_strategy: 'append' | 'replace';
   available_channels: string[];
@@ -61,6 +62,7 @@ function toFormValues(plan: Plan): FormValues {
     type: plan.type,
     sale_price: plan.sale_price / 100,
     original_price: plan.original_price / 100,
+    points_price: plan.points_price ?? 0,
     duration_days: plan.duration_days,
     stack_strategy: plan.stack_strategy,
     available_channels: plan.available_channels,
@@ -81,6 +83,7 @@ function toPayload(values: FormValues): PlanPayload {
     type: values.type,
     sale_price: Math.round((values.sale_price ?? 0) * 100),
     original_price: Math.round((values.original_price ?? 0) * 100),
+    points_price: Math.round(values.points_price ?? 0),
     duration_days: values.duration_days ?? 0,
     stack_strategy: values.stack_strategy,
     available_channels: values.available_channels ?? [],
@@ -146,6 +149,7 @@ export default function MembershipPlansPage() {
       is_active: true,
       sale_price: 0,
       original_price: 0,
+      points_price: 0,
     });
     setOpen(true);
   };
@@ -194,6 +198,11 @@ export default function MembershipPlansPage() {
             <Typography.Text delete type="secondary" style={{ fontSize: 12 }}>
               {yuan(plan.original_price)}
             </Typography.Text>
+          ) : null}
+          {plan.points_price > 0 ? (
+            <Tag color="gold" style={{ marginInlineEnd: 0, fontSize: 11 }}>
+              {plan.points_price} 积分
+            </Tag>
           ) : null}
         </Space>
       ),
@@ -389,6 +398,14 @@ export default function MembershipPlansPage() {
             </Form.Item>
             <Form.Item name="original_price" label="原价（元）" style={{ flex: 1 }}>
               <InputNumber min={0} precision={2} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item
+              name="points_price"
+              label="积分价（分）"
+              extra="填 0 表示不支持积分购买"
+              style={{ flex: 1 }}
+            >
+              <InputNumber min={0} precision={0} style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item name="sort" label="排序" style={{ flex: 1 }}>
               <InputNumber min={0} style={{ width: '100%' }} />

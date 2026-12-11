@@ -5,6 +5,7 @@ import (
 
 	"aurvis.cn/crane-starter/gin-template/internal/api/handler"
 	"aurvis.cn/crane-starter/gin-template/internal/membership"
+	"aurvis.cn/crane-starter/gin-template/internal/points"
 	"aurvis.cn/crane-starter/gin-template/internal/presence"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
 	"aurvis.cn/crane-starter/gin-template/pkg/storage"
@@ -32,7 +33,8 @@ func ProvideHandler(
 	dictionaryService service.DictionaryService,
 	mediaService service.MediaService,
 	dashboardService service.DashboardService,
+	pointsService *points.Service,
 ) *handler.Handler {
 	return handler.NewHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, presenceService, membershipService,
-		rbacService, auditService, dictionaryService, mediaService, dashboardService)
+		rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService)
 }

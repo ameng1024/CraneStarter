@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/points"
 	"aurvis.cn/crane-starter/gin-template/pkg/config"
 )
 
@@ -51,6 +52,9 @@ type Service struct {
 	alipay *alipayPay
 	apple  *appleService
 
+	// points 积分系统，未启用时为 nil，积分相关能力自动降级
+	points *points.Service
+
 	// Apple 通知用内存队列消费，DB 里保留 pending 状态保证重启后可恢复
 	jobOnce sync.Once
 	jobs    chan uint64
@@ -58,13 +62,14 @@ type Service struct {
 }
 
 // New 创建会员服务。任何渠道未配置都只降级该渠道，不影响服务启动。
-func New(db *gorm.DB, cfg *config.Config) *Service {
+func New(db *gorm.DB, cfg *config.Config, pointsService *points.Service) *Service {
 	logger := slog.Default()
 	s := &Service{
 		db:     db,
 		cfg:    cfg,
 		logger: logger.With("module", "membership"),
 		jobs:   make(chan uint64, 256),
+		points: pointsService,
 	}
 
 	if cfg != nil {
@@ -99,6 +104,7 @@ type PlanInput struct {
 	Description       string
 	OriginalPrice     int64
 	SalePrice         int64
+	PointsPrice       int64
 	Type              string
 	DurationDays      int
 	StackStrategy     string
@@ -128,7 +134,7 @@ func (s *Service) validatePlanInput(ctx context.Context, in *PlanInput) error {
 	default:
 		return fmt.Errorf("%w: 叠加策略不合法", ErrInvalidParam)
 	}
-	if in.SalePrice < 0 || in.OriginalPrice < 0 {
+	if in.SalePrice < 0 || in.OriginalPrice < 0 || in.PointsPrice < 0 {
 		return fmt.Errorf("%w: 金额不能为负", ErrInvalidParam)
 	}
 	if in.Type != model.PlanTypeConsumable {
@@ -184,6 +190,7 @@ func (s *Service) CreatePlan(ctx context.Context, in PlanInput) (*model.Plan, er
 		Description:       in.Description,
 		OriginalPrice:     in.OriginalPrice,
 		SalePrice:         in.SalePrice,
+		PointsPrice:       in.PointsPrice,
 		Type:              in.Type,
 		DurationDays:      in.DurationDays,
 		StackStrategy:     defaultString(in.StackStrategy, model.StackAppend),
@@ -222,6 +229,7 @@ func (s *Service) UpdatePlan(ctx context.Context, id uint64, in PlanInput) (*mod
 	plan.Description = in.Description
 	plan.OriginalPrice = in.OriginalPrice
 	plan.SalePrice = in.SalePrice
+	plan.PointsPrice = in.PointsPrice
 	plan.Type = in.Type
 	plan.DurationDays = in.DurationDays
 	plan.StackStrategy = defaultString(in.StackStrategy, model.StackAppend)
@@ -278,6 +286,7 @@ func (s *Service) ListSellablePlans(ctx context.Context, channel string) ([]Plan
 			Description:     plan.Description,
 			OriginalPrice:   plan.OriginalPrice,
 			SalePrice:       plan.SalePrice,
+			PointsPrice:     plan.PointsPrice,
 			Type:            plan.Type,
 			DurationDays:    plan.DurationDays,
 			EntitlementKeys: []string(plan.EntitlementKeys),

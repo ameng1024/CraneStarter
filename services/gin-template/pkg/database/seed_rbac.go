@@ -39,6 +39,9 @@ var seedRoles = []seedRole{
 			"membership.read",
 			"presence.read",
 			"messages.read", "messages.write",
+			"refund.read", "refund.write",
+			"reconcile.read", "reconcile.write",
+			"points.read", "points.write",
 		},
 	},
 	{
@@ -55,6 +58,9 @@ var seedRoles = []seedRole{
 			"membership.read",
 			"presence.read",
 			"messages.read",
+			"refund.read",
+			"reconcile.read",
+			"points.read",
 		},
 	},
 }

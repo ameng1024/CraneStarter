@@ -230,6 +230,22 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 				mediaGroup.GET("", middleware.Validation(&dto.ListMediaRequest{}), h.ListMedia)
 				mediaGroup.DELETE("/:id", middleware.Validation(&dto.MediaIDRequest{}), h.DeleteMedia)
 			}
+
+			// 退款与支付对账
+			if m := h.Membership(); m != nil {
+				m.RegisterCommerce(
+					system.Group("/refunds", middleware.RequirePermission(rbac, "refund")),
+					system.Group("/reconcile", middleware.RequirePermission(rbac, "reconcile")),
+				)
+			}
+
+			// 积分系统（后台）
+			if p := h.Points(); p != nil {
+				p.Register(
+					v1.Group("/points", middleware.Auth(cfg, h.CheckSession)),
+					system.Group("/points", middleware.RequirePermission(rbac, "points")),
+				)
+			}
 		}
 
 		site := v1.Group("/site", middleware.Auth(cfg, h.CheckSession), middleware.AdminOnly(),

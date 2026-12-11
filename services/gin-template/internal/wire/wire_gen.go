@@ -42,7 +42,8 @@ func InitializeApp() (*App, error) {
 	uploader := ProvideStorage(config)
 	client := ProvideRedis(config)
 	service := ProvidePresenceService(client)
-	membershipService := ProvideMembership(db, config)
+	pointsService := ProvidePoints(db)
+	membershipService := ProvideMembership(db, config, pointsService)
 	roleRepository := ProvideRoleRepository(db)
 	rbacService := ProvideRBACService(roleRepository)
 	auditRepository := ProvideAuditRepository(db)
@@ -52,7 +53,7 @@ func InitializeApp() (*App, error) {
 	mediaRepository := ProvideMediaRepository(db)
 	mediaService := ProvideMediaService(mediaRepository)
 	dashboardService := ProvideDashboardService(db, service)
-	handler := ProvideHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service, membershipService, rbacService, auditService, dictionaryService, mediaService, dashboardService)
+	handler := ProvideHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service, membershipService, rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService)
 	messagecenterService := ProvideMessageCenter(db, sender, config)
 	app := NewApp(handler, messagecenterService, membershipService)
 	return app, nil

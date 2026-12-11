@@ -17,7 +17,7 @@ type DashboardService interface {
 }
 
 type dashboardService struct {
-	db      *gorm.DB
+	db       *gorm.DB
 	presence *presence.Service
 }
 

@@ -31,6 +31,7 @@ import {
 const statusColors: Record<string, string> = {
   paid: 'green',
   pending: 'gold',
+  partially_refunded: 'orange',
   refunded: 'red',
   canceled: 'default',
   expired: 'default',
@@ -118,9 +119,21 @@ export default function MembershipOrdersPage() {
     {
       title: '金额',
       dataIndex: 'amount',
-      width: 78,
+      width: 96,
       align: 'right',
-      render: (value: number) => yuan(value),
+      render: (value: number, order) =>
+        order.channel === 'points' ? (
+          <Typography.Text strong>{order.points} 积分</Typography.Text>
+        ) : (
+          <Space size={2} orientation="vertical" style={{ alignItems: 'flex-end' }}>
+            <span>{yuan(value)}</span>
+            {order.refunded_amount ? (
+              <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                已退 {yuan(order.refunded_amount)}
+              </Typography.Text>
+            ) : null}
+          </Space>
+        ),
     },
     {
       title: '状态',

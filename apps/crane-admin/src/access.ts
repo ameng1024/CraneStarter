@@ -22,6 +22,9 @@ export default function access(
     canSettings: can('system.settings.read'),
     canContent: can('content.read'),
     canMembership: can('membership.read'),
+    canRefund: can('refund.read'),
+    canReconcile: can('reconcile.read'),
+    canPoints: can('points.read'),
     canPresence: can('presence.read'),
     canMessages: can('messages.read'),
     canAi: can('ai.write'),
@@ -32,6 +35,11 @@ export default function access(
       can('presence.read') ||
       can('messages.read') ||
       can('system.settings.read'),
+    canMembershipGroup:
+      can('membership.read') ||
+      can('refund.read') ||
+      can('reconcile.read') ||
+      can('points.read'),
     canContentCenter: can('content.read') || can('system.media.read'),
     canSystem:
       can('system.roles.read') ||

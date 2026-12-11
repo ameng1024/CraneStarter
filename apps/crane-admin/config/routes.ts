@@ -101,7 +101,7 @@ export default [
     path: '/membership',
     name: 'membership',
     icon: 'crown',
-    access: 'canMembership',
+    access: 'canMembershipGroup',
     routes: [
       {
         path: '/membership',
@@ -134,6 +134,27 @@ export default [
         icon: 'idcard',
         component: './membership/users',
         access: 'canMembership',
+      },
+      {
+        path: '/membership/refunds',
+        name: 'refunds',
+        icon: 'undo',
+        component: './membership/refunds',
+        access: 'canRefund',
+      },
+      {
+        path: '/membership/reconcile',
+        name: 'reconcile',
+        icon: 'swap',
+        component: './membership/reconcile',
+        access: 'canReconcile',
+      },
+      {
+        path: '/membership/points',
+        name: 'points',
+        icon: 'gift',
+        component: './membership/points',
+        access: 'canPoints',
       },
     ],
   },
