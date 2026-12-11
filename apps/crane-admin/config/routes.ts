@@ -13,7 +13,7 @@
 export default [
   {
     path: '/',
-    redirect: '/welcome',
+    redirect: '/dashboard/business',
   },
   {
     path: '/user',
@@ -47,6 +47,7 @@ export default [
       },
     ],
   },
+  // ── 概览 ──
   {
     path: '/dashboard/business',
     name: 'businessDashboard',
@@ -54,40 +55,48 @@ export default [
     component: './dashboard/business',
     access: 'canDashboard',
   },
+  // ── 用户运营：账号、在线、消息、反馈 ──
   {
-    path: '/welcome',
-    name: 'welcome',
-    icon: 'home',
-    component: './Welcome',
-  },
-  {
-    path: '/gen',
-    name: 'gen',
-    icon: 'thunderbolt',
-    component: './gen',
-    access: 'canAi',
-  },
-  {
-    path: '/feedback',
-    name: 'feedback',
-    icon: 'customerService',
-    component: './feedback',
-    access: 'canAdmin',
-  },
-  {
-    path: '/messages',
-    name: 'messages',
-    icon: 'mail',
-    component: './messages',
-    access: 'canMessages',
-  },
-  {
-    path: '/presence/online',
-    name: 'presenceOnline',
+    path: '/users',
+    name: 'userOps',
     icon: 'team',
-    component: './presence/OnlineUsers',
-    access: 'canPresence',
+    access: 'canUserOps',
+    routes: [
+      {
+        path: '/users',
+        redirect: '/users/list',
+      },
+      {
+        path: '/users/list',
+        name: 'userList',
+        icon: 'user',
+        component: './system/users',
+        access: 'canUsers',
+      },
+      {
+        path: '/users/presence',
+        name: 'presenceOnline',
+        icon: 'monitor',
+        component: './presence/OnlineUsers',
+        access: 'canPresence',
+      },
+      {
+        path: '/users/messages',
+        name: 'messages',
+        icon: 'mail',
+        component: './messages',
+        access: 'canMessages',
+      },
+      {
+        path: '/users/feedback',
+        name: 'feedback',
+        icon: 'customerService',
+        component: './feedback',
+        access: 'canFeedback',
+      },
+    ],
   },
+  // ── 会员与交易 ──
   {
     path: '/membership',
     name: 'membership',
@@ -103,61 +112,102 @@ export default [
         name: 'plans',
         icon: 'shopping',
         component: './membership/plans',
-        access: 'canAdmin',
+        access: 'canMembership',
       },
       {
         path: '/membership/entitlements',
         name: 'entitlements',
         icon: 'key',
         component: './membership/entitlements',
-        access: 'canAdmin',
+        access: 'canMembership',
       },
       {
         path: '/membership/orders',
         name: 'orders',
         icon: 'profile',
         component: './membership/orders',
-        access: 'canAdmin',
+        access: 'canMembership',
       },
       {
         path: '/membership/users',
-        name: 'users',
-        icon: 'user',
+        name: 'userEntitlements',
+        icon: 'idcard',
         component: './membership/users',
-        access: 'canAdmin',
+        access: 'canMembership',
       },
     ],
   },
+  // ── 内容 ──
+  {
+    path: '/content',
+    name: 'content',
+    icon: 'read',
+    access: 'canContentCenter',
+    routes: [
+      {
+        path: '/content',
+        redirect: '/content/articles',
+      },
+      {
+        path: '/content/articles',
+        name: 'articles',
+        icon: 'fileText',
+        component: './content/articles',
+        access: 'canContent',
+      },
+      {
+        path: '/content/categories',
+        name: 'categories',
+        icon: 'tags',
+        component: './content/categories',
+        access: 'canContent',
+      },
+      {
+        path: '/content/media',
+        name: 'media',
+        icon: 'picture',
+        component: './system/media',
+        access: 'canMedia',
+      },
+    ],
+  },
+  // ── AI 工具 ──
+  {
+    path: '/ai',
+    name: 'aiTools',
+    icon: 'robot',
+    access: 'canAi',
+    routes: [
+      {
+        path: '/ai',
+        redirect: '/ai/assistant',
+      },
+      {
+        path: '/ai/assistant',
+        name: 'assistant',
+        icon: 'message',
+        component: './Welcome',
+        access: 'canAi',
+      },
+      {
+        path: '/ai/generate',
+        name: 'gen',
+        icon: 'thunderbolt',
+        component: './gen',
+        access: 'canAi',
+      },
+    ],
+  },
+  // ── 系统：权限、审计、字典、站点、版本 ──
   {
     path: '/system',
     name: 'system',
     icon: 'setting',
-    access: 'canAdmin',
+    access: 'canSystem',
     routes: [
       {
         path: '/system',
-        redirect: '/system/users',
-      },
-      {
-        path: '/system/users',
-        name: 'users',
-        icon: 'team',
-        component: './system/users',
-        access: 'canAdmin',
-      },
-      {
-        path: '/system/site',
-        name: 'site',
-        icon: 'appstore',
-        component: './system/site',
-        access: 'canAdmin',
-      },
-      {
-        path: '/system/app-version',
-        name: 'appVersion',
-        icon: 'cloud-download',
-        component: './system/app-version',
-        access: 'canAdmin',
+        redirect: '/system/roles',
       },
       {
         path: '/system/roles',
@@ -181,44 +231,25 @@ export default [
         access: 'canDict',
       },
       {
-        path: '/system/media',
-        name: 'media',
-        icon: 'picture',
-        component: './system/media',
-        access: 'canMedia',
+        path: '/system/site',
+        name: 'site',
+        icon: 'appstore',
+        component: './system/site',
+        access: 'canSettings',
+      },
+      {
+        path: '/system/app-version',
+        name: 'appVersion',
+        icon: 'cloud-download',
+        component: './system/app-version',
+        access: 'canSettings',
       },
       {
         path: '/system/about',
         name: 'about',
-        icon: 'dashboard',
+        icon: 'infoCircle',
         component: './system/about',
         access: 'canSettings',
-      },
-    ],
-  },
-  {
-    path: '/content',
-    name: 'content',
-    icon: 'read',
-    access: 'canContent',
-    routes: [
-      {
-        path: '/content',
-        redirect: '/content/articles',
-      },
-      {
-        path: '/content/articles',
-        name: 'articles',
-        icon: 'fileText',
-        component: './content/articles',
-        access: 'canAdmin',
-      },
-      {
-        path: '/content/categories',
-        name: 'categories',
-        icon: 'tags',
-        component: './content/categories',
-        access: 'canAdmin',
       },
     ],
   },
@@ -228,6 +259,14 @@ export default [
     icon: 'appstore',
     component: './templates',
   },
+  // ── 旧地址兼容：统一跳到新位置，避免收藏夹与文档里的链接失效 ──
+  { path: '/welcome', hideInMenu: true, redirect: '/ai/assistant' },
+  { path: '/gen', hideInMenu: true, redirect: '/ai/generate' },
+  { path: '/presence/online', hideInMenu: true, redirect: '/users/presence' },
+  { path: '/system/users', hideInMenu: true, redirect: '/users/list' },
+  { path: '/system/media', hideInMenu: true, redirect: '/content/media' },
+  { path: '/messages', hideInMenu: true, redirect: '/users/messages' },
+  { path: '/feedback', hideInMenu: true, redirect: '/users/feedback' },
   {
     path: '/admin',
     hideInMenu: true,
@@ -470,7 +509,7 @@ export default [
   {
     path: '/',
     layout: false,
-    redirect: '/welcome',
+    redirect: '/dashboard/business',
   },
   {
     component: './exception/404',

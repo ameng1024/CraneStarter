@@ -25,5 +25,18 @@ export default function access(
     canPresence: can('presence.read'),
     canMessages: can('messages.read'),
     canAi: can('ai.write'),
+    canFeedback: can('system.settings.read'),
+    // 菜单分组：任一子项有权限，分组就显示
+    canUserOps:
+      can('system.users.read') ||
+      can('presence.read') ||
+      can('messages.read') ||
+      can('system.settings.read'),
+    canContentCenter: can('content.read') || can('system.media.read'),
+    canSystem:
+      can('system.roles.read') ||
+      can('system.audit.read') ||
+      can('system.dict.read') ||
+      can('system.settings.read'),
   };
 }
