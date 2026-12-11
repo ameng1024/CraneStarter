@@ -166,8 +166,11 @@ const OnlineUsers: FC = () => {
     line: { style: { stroke: '#1677ff', lineWidth: 2 } },
     axis: {
       x: {
-        tickCount: 6,
+        // 采样是半点与整点交替，标签只保留整点，横向排列不旋转
+        tickFilter: (value: string) => String(value).endsWith(':00'),
         labelFormatter: (value: string) => String(value).slice(-5),
+        labelAutoRotate: false,
+        labelAutoHide: false,
       },
       y: { tickCount: 4 },
     },
