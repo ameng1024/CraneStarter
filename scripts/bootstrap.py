@@ -20,6 +20,7 @@ import argparse
 import os
 import re
 import sys
+from pathlib import Path
 
 # 目录级跳过：构建产物、依赖、版本库和本地生产配置
 SKIP_DIRS = {
@@ -48,6 +49,25 @@ SELF_FILES = {"scripts/bootstrap.py", "scripts/bootstrap.sh"}
 
 def log(msg: str) -> None:
     print(msg)
+
+
+def write_file(root: str, path: str, data, encoding: str | None = None) -> bool:
+    """往项目里的文件写内容；路径解析后跑到了 root 外面就不写，返回 False。
+
+    脚本只该改模板自己的文件。路径里夹了 ..、或者是指向别处的软链时，
+    解析出来的真实路径会落在 root 之外，这时写一行提示并跳过，不中断整个流程。
+    不传 [encoding] 按二进制写。
+    """
+    real_root = os.path.realpath(root)
+    real = os.path.realpath(path)
+    if real != real_root and not real.startswith(real_root + os.sep):
+        log(f"  ! 路径在项目目录之外，不写：{path}")
+        return False
+    if encoding is None:
+        Path(path).write_bytes(data)
+    else:
+        Path(path).write_text(data, encoding=encoding)
+    return True
 
 
 def reverse_domain(bundle_id: str) -> str:
@@ -336,13 +356,15 @@ def generate_icons(root: str, app: str, slug: str, icon_path: str | None, dry_ru
         if os.path.exists(legacy_fg):
             os.remove(legacy_fg)
         bg_color = "#FFFFFF" if icon_path else PRIMARY
-        with open(os.path.join(android_res, "drawable", "ic_launcher_background.xml"), "w", encoding="utf-8") as fh:
-            fh.write(
-                '<?xml version="1.0" encoding="utf-8"?>\n'
-                '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-                f'    <solid android:color="{bg_color}" />\n'
-                "</shape>\n"
-            )
+        write_file(
+            root,
+            os.path.join(android_res, "drawable", "ic_launcher_background.xml"),
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
+            f'    <solid android:color="{bg_color}" />\n'
+            "</shape>\n",
+            "utf-8",
+        )
         adaptive = (
             '<?xml version="1.0" encoding="utf-8"?>\n'
             '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
@@ -353,8 +375,7 @@ def generate_icons(root: str, app: str, slug: str, icon_path: str | None, dry_ru
         for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
             path = os.path.join(android_res, "mipmap-anydpi", name)
             if os.path.isdir(os.path.dirname(path)):
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write(adaptive)
+                write_file(root, path, adaptive, "utf-8")
         actions.append("Android 自适应图标改为 raster 前景（去掉 monochrome 引用）")
 
     # 鸿蒙：AppScope 与 entry 各一份 app_icon，头像用 brand_mark
@@ -421,12 +442,12 @@ def apply_replacements(root: str, replacements: list[tuple[str, str]], dry: bool
                 updated = updated.replace(old, new)
                 hits += count
         if hits:
+            # 没写成的不计数：换了却写不进去的文件，不该出现在「已改写」里
+            if not dry and not write_file(root, path, updated.encode("utf-8")):
+                continue
             changed += 1
             total += hits
             per_file[rel] = hits
-            if not dry:
-                with open(path, "wb") as fh:
-                    fh.write(updated.encode("utf-8"))
     return changed, total, per_file
 
 
@@ -527,8 +548,7 @@ def write_after_bootstrap(root: str, app: str, slug: str, bundle: str, module_ro
     if not dry:
         path = os.path.join(root, "docs", "after-bootstrap.md")
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(content)
+        write_file(root, path, content, "utf-8")
     return "docs/after-bootstrap.md"
 
 
