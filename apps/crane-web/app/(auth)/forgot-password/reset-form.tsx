@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { emailIssue, passwordIssue, postApi } from "../../lib/api-client";
-
-type CodeData = { expires_in: number; cooldown: number; debug_code?: string };
+import { codeLifetime, type EmailCode } from "../email-code";
 
 export default function ResetForm() {
   const router = useRouter();
@@ -40,7 +39,7 @@ export default function ResetForm() {
     }
 
     setSending(true);
-    const result = await postApi<CodeData>("/api/v1/auth/password/code", {
+    const result = await postApi<EmailCode>("/api/v1/auth/password/code", {
       email: email.trim(),
       scene: "reset",
     });
@@ -52,7 +51,10 @@ export default function ResetForm() {
     }
 
     setCooldown(result.data.cooldown || 60);
-    setHint("如果该邮箱已注册，验证码会在几秒内送达，10 分钟内有效。");
+    const delivery = result.data.debug_code
+      ? "当前为本地调试模式，未发送邮件。"
+      : "如果该邮箱已绑定账号，请查收验证码邮件。";
+    setHint(delivery + codeLifetime(result.data.expires_in));
     setDebugCode(result.data.debug_code || "");
     setStep("reset");
   }
@@ -94,14 +96,14 @@ export default function ResetForm() {
     <div className="auth-card">
       <div className="auth-card-head">
         <p className="auth-kicker">Reset password</p>
-        <h2>找回密码</h2>
+        <h1>找回密码</h1>
         <p className="auth-sub">
-          验证码会发到注册邮箱，验证通过后设置新密码。
+          {step === "email" ? "请输入账号绑定的邮箱，我们会向该邮箱发送验证码。" : "请输入邮件中的验证码，并设置新密码。"}
         </p>
       </div>
 
-      {hint && <p className="auth-alert auth-alert-ok">{hint}</p>}
-      {error && <p className="auth-alert auth-alert-error">{error}</p>}
+      {hint && <p role="status" className="auth-alert auth-alert-ok">{hint}</p>}
+      {error && <p role="alert" className="auth-alert auth-alert-error">{error}</p>}
       {debugCode && (
         <p className="auth-debug">
           本地调试验证码：<strong>{debugCode}</strong>
@@ -112,7 +114,7 @@ export default function ResetForm() {
       {step === "email" ? (
         <form className="auth-form" onSubmit={sendCode} noValidate>
           <label className="auth-field">
-            <span>注册邮箱</span>
+            <span>绑定邮箱</span>
             <input
               autoComplete="email"
               onChange={(e) => setEmail(e.target.value)}
@@ -129,16 +131,16 @@ export default function ResetForm() {
       ) : (
         <form className="auth-form" onSubmit={onSubmit} noValidate>
           <div className="auth-field">
-            <span>注册邮箱</span>
+            <span>绑定邮箱</span>
             <div className="auth-inline">
-              <input readOnly value={email} />
+              <input aria-label="绑定邮箱" readOnly value={email} />
               <button
                 className="auth-inline-btn"
                 disabled={cooldown > 0 || sending}
                 onClick={() => sendCode()}
                 type="button"
               >
-                {cooldown > 0 ? `${cooldown}s` : "重新发送"}
+                {cooldown > 0 ? `${cooldown} 秒后重发` : "重新发送"}
               </button>
             </div>
           </div>
@@ -160,7 +162,7 @@ export default function ResetForm() {
             <input
               autoComplete="new-password"
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="至少 8 位，含字母和数字"
+              placeholder="8–64 位，含字母和数字"
               type="password"
               value={password}
             />

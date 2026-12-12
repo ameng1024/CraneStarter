@@ -20,14 +20,18 @@ export async function GET() {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
+    if (res.status === 401) return NextResponse.json({ ok: false }, { status: 401 });
     const payload = (await res.json()) as {
       code: number;
       message: string;
       data?: unknown;
     };
 
-    if (payload.code !== 0) {
+    if (payload.code === 401) {
       return NextResponse.json({ ok: false, message: payload.message || "登录已过期" }, { status: 401 });
+    }
+    if (!res.ok || payload.code !== 0 || !payload.data) {
+      return NextResponse.json({ ok: false, message: payload.message || "读取账号信息失败" }, { status: 502 });
     }
     return NextResponse.json({ ok: true, data: payload.data });
   } catch {

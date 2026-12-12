@@ -1,8 +1,8 @@
 import type { LegalContent } from "../types";
 
 export const appPermissions: LegalContent = {
-  summary: "当前版本仅声明网络访问权限，另列出未来可能新增的权限规划、关闭方式与影响。",
-  updatedAt: "2026-12-09",
+  summary: "说明各平台的网络访问、第三方登录和系统调用方式，以及权限管理入口。",
+  updatedAt: "2026-12-13",
   effectiveAt: "2026-12-09",
   sections: [
     {
@@ -10,37 +10,44 @@ export const appPermissions: LegalContent = {
       blocks: [
         {
           type: "p",
-          text: "当前版本（1.0）仅声明网络访问权限，未申请相机、麦克风、通讯录、短信、日历、精确位置、后台位置、读取应用列表等权限。",
+          text: "Android 和 HarmonyOS 客户端在应用清单中声明网络访问权限。iOS 通过系统网络接口连接服务。各平台的权限管理方式有所不同。",
         },
         {
           type: "table",
           head: ["权限", "系统名称", "用途", "是否必需", "关闭后的影响"],
           rows: [
             [
-              "网络访问",
+              "Android 网络访问",
               "android.permission.INTERNET",
               "登录注册、加载数据、提交反馈、打开官网链接",
               "必需",
-              "关闭后无法登录与加载在线内容，仅能浏览本地界面",
+              "无法登录或加载在线内容",
+            ],
+            [
+              "HarmonyOS 网络访问",
+              "ohos.permission.INTERNET",
+              "登录注册、读取消息、提交反馈、加载协议",
+              "必需",
+              "无法登录或加载在线内容",
             ],
           ],
         },
       ],
     },
     {
-      heading: "尚未申请但可能使用的系统能力",
+      heading: "系统调用与第三方登录",
       blocks: [
         {
           type: "p",
-          text: "下列能力由系统提供，使用时不涉及敏感权限申请，也不会向我们回传数据：",
+          text: "客户端会根据你选择的功能调用系统服务。第三方登录涉及的信息见《第三方信息共享清单》。",
         },
         {
           type: "table",
           head: ["能力", "触发方式", "说明"],
           rows: [
-            ["打开外部浏览器", "点击官方网站、合规文件", "通过系统 Intent 打开，我们不获取浏览记录"],
+            ["打开网页", "查看官网、协议等内容", "根据平台和入口，在应用内打开或交由系统浏览器处理"],
             ["打开邮件客户端", "点击「邮件联系」", "仅填充收件人与主题，正文由你确认后发送"],
-            ["系统分享", "如未来提供分享功能", "分享内容由你主动选择"],
+            ["检测授权应用", "使用微信或 QQ 登录", "客户端可查询特定应用能否处理授权请求，以便打开对应的登录页面"],
           ],
         },
       ],
@@ -62,7 +69,7 @@ export const appPermissions: LegalContent = {
         },
         {
           type: "note",
-          text: "上表为规划项，实际申请以你安装版本的权限弹窗为准；未在弹窗中出现的能力不会实际使用。",
+          text: "上表为规划项。权限提示和管理选项取决于系统及应用版本。",
         },
       ],
     },
@@ -73,7 +80,8 @@ export const appPermissions: LegalContent = {
           type: "list",
           items: [
             "Android：系统「设置 → 应用 → CraneStarter → 权限」，可逐项开关。",
-            "iOS：系统「设置 → CraneStarter」，可开关各项权限。",
+            "iOS：在系统设置的应用列表中选择 CraneStarter，查看可调整的权限。",
+            "HarmonyOS：在系统设置的权限管理中选择 CraneStarter，查看可调整的权限。",
             "关闭非必需权限后，对应功能不可用，但不影响其他功能。",
           ],
         },

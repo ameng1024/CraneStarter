@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Agreement from "../agreement";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -11,6 +12,7 @@ type LoginData = { token: string; username: string; role: string };
 export default function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
+  const [agree, setAgree] = useState(false);
   const [account, setAccount] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -24,6 +26,7 @@ export default function LoginForm() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || !agree) return;
     setError("");
 
     if (!account.trim() || !password) {
@@ -35,7 +38,7 @@ export default function LoginForm() {
     const result = await postApi<LoginData>("/api/v1/auth/login", {
       type: "account",
       audience: "web",
-      username: account.trim(),
+      ...(/^1[3-9]\d{9}$/.test(account.trim()) ? { phone: account.trim() } : { username: account.trim() }),
       password,
     });
     setSubmitting(false);
@@ -45,7 +48,7 @@ export default function LoginForm() {
       return;
     }
     if (!(await saveSession(result.data.token))) {
-      setError("登录成功但保存登录态失败，请重试");
+      setError("未能保存登录状态，请重新登录");
       return;
     }
     router.replace("/account");
@@ -55,20 +58,20 @@ export default function LoginForm() {
     <div className="auth-card">
       <div className="auth-card-head">
         <p className="auth-kicker">Welcome back</p>
-        <h2>登录</h2>
-        <p className="auth-sub">用用户名或邮箱登录你的 CraneStarter 账号。</p>
+        <h1>登录</h1>
+        <p className="auth-sub">登录后可查看账号资料。管理员请前往 <a href="/admin/">管理后台</a>。</p>
       </div>
 
-      {notice && <p className="auth-alert auth-alert-ok">{notice}</p>}
-      {error && <p className="auth-alert auth-alert-error">{error}</p>}
+      {notice && <p role="status" className="auth-alert auth-alert-ok">{notice}</p>}
+      {error && <p role="alert" className="auth-alert auth-alert-error">{error}</p>}
 
       <form className="auth-form" onSubmit={onSubmit} noValidate>
         <label className="auth-field">
-          <span>用户名 / 邮箱</span>
+          <span>用户名 / 手机号 / 邮箱</span>
           <input
             autoComplete="username"
             onChange={(e) => setAccount(e.target.value)}
-            placeholder="ameng 或 you@example.com"
+            placeholder="请输入账号"
             value={account}
           />
         </label>
@@ -93,16 +96,11 @@ export default function LoginForm() {
           </Link>
         </div>
 
-        <button className="auth-submit" disabled={submitting} type="submit">
+        <Agreement checked={agree} disabled={submitting} onChange={setAgree} />
+        <button className="auth-submit" disabled={!agree || submitting} type="submit">
           {submitting ? "登录中…" : "登录"}
         </button>
       </form>
-
-      <p className="auth-fineprint">
-        登录即表示同意
-        <Link href="/legal/user-agreement">《用户协议》</Link>与
-        <Link href="/legal/privacy-policy">《隐私政策》</Link>
-      </p>
     </div>
   );
 }

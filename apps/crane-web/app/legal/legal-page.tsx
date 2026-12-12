@@ -1,5 +1,4 @@
-import Image from "next/image";
-import Link from "next/link";
+import { PageHeader } from "../site";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import type { LegalDocument } from "./documents";
@@ -15,28 +14,20 @@ export function LegalPage({
   title,
   en,
   children,
+  index = false,
 }: {
   title: string;
   en: string;
-  children?: ReactNode;
+  children: ReactNode;
+  index?: boolean;
 }) {
   return (
-    <div className="legal">
-      <header className="legal-header">
-        <div className="shell legal-nav">
-          <Link className="brand" href="/">
-            <span className="brand-mark">
-              <Image src="/crane-logo.jpg" alt="" width={34} height={34} />
-            </span>
-            <span className="brand-name">CraneStarter</span>
-          </Link>
-          <span className="legal-nav-meta">Legal</span>
-        </div>
-      </header>
+    <div className="legal" id="reader">
+      <PageHeader legal={!index} />
 
       <main className="legal-main">
         <article className="shell legal-doc">
-          <p className="legal-kicker">合规文件</p>
+          <p className="legal-kicker">{index ? "CraneStarter" : "合规文件"}</p>
           <h1>{title}</h1>
           <p className="legal-en">{en}</p>
           <div className="legal-body">{children}</div>

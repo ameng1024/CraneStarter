@@ -5,12 +5,12 @@ import { LegalPage } from "./legal-page";
 
 export const metadata: Metadata = {
   title: "合规清单 · CraneStarter",
-  description: "CraneStarter 合规文件索引：协议、资质与个人信息清单。",
+  description: "查阅 CraneStarter 用户协议、隐私政策、个人信息清单、权限说明和开源软件声明。",
 };
 
 export default function LegalIndexPage() {
   return (
-    <LegalPage title="合规清单" en="Compliance">
+    <LegalPage index title="合规清单" en="Compliance">
       <ul className="legal-index">
         {legalDocuments.map((document, index) => (
           <li key={document.slug}>

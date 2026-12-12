@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { AccountFooter, PageHeader } from "../../site";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,14 +20,22 @@ export default function DeleteAccountForm() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const res = await fetch("/api/me", { cache: "no-store" });
-      if (res.status === 401) {
-        router.replace("/login");
-        return;
-      }
-      const payload = (await res.json()) as { ok: boolean; data?: { username: string } };
-      if (alive && payload.ok && payload.data) {
-        setCurrentName(payload.data.username);
+      try {
+        const res = await fetch("/api/me", { cache: "no-store" });
+        if (!alive) return;
+        if (res.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        const payload = (await res.json()) as { ok: boolean; data?: { username: string } };
+        if (!alive) return;
+        if (payload.ok && payload.data?.username) {
+          setCurrentName(payload.data.username);
+        } else {
+          setError("无法读取当前账号，请返回账号页后重试");
+        }
+      } catch {
+        if (alive) setError("无法加载账号资料，请检查网络后刷新页面");
       }
     })();
     return () => {
@@ -37,6 +45,7 @@ export default function DeleteAccountForm() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!currentName || submitting) return;
     setError("");
 
     if (!confirmName.trim()) {
@@ -48,7 +57,7 @@ export default function DeleteAccountForm() {
       return;
     }
     if (!agreed) {
-      setError("请先勾选确认，表示你了解注销后无法恢复");
+      setError("请勾选下方确认框，确认你了解注销的后果");
       return;
     }
 
@@ -69,28 +78,16 @@ export default function DeleteAccountForm() {
 
   return (
     <div className="auth-page">
-      <header className="auth-header">
-        <div className="shell auth-header-inner">
-          <Link className="brand" href="/" aria-label="CraneStarter 首页">
-            <span className="brand-mark">
-              <Image src="/crane-logo.jpg" alt="" width={40} height={40} priority />
-            </span>
-            <span className="brand-name">CraneStarter</span>
-          </Link>
-          <Link className="auth-header-link" href="/">
-            返回首页
-          </Link>
-        </div>
-      </header>
+      <PageHeader />
 
       <main className="shell delete-main">
         {done ? (
           <section className="auth-card delete-card">
             <div className="auth-card-head">
               <p className="auth-kicker">Account deleted</p>
-              <h2>账号已注销</h2>
+              <h1>账号已注销</h1>
               <p className="auth-sub">
-                账号资料已删除，登录态已退出。用户名与邮箱已释放，可以重新注册。
+                原用户名和邮箱可用于重新注册。
               </p>
             </div>
             <Link className="auth-submit delete-back" href="/">
@@ -101,19 +98,19 @@ export default function DeleteAccountForm() {
           <section className="auth-card delete-card">
             <div className="auth-card-head">
               <p className="auth-kicker">Delete account</p>
-              <h2>注销账号</h2>
+              <h1>注销账号</h1>
               <p className="auth-sub">
-                {currentName ? `当前账号：${currentName}` : "正在确认登录状态…"}
+                {currentName ? `当前账号：${currentName}` : !error && "正在确认登录状态…"}
               </p>
             </div>
 
             <ul className="delete-points">
-              <li>账号资料、登录态和个人设置会被删除，注销后无法恢复。</li>
-              <li>已提交的意见反馈会保留，但不再关联你的账号。</li>
+              <li>注销后无法再使用这个账号登录，也无法恢复账号。</li>
+              <li>账号绑定关系会解除。已提交的意见反馈会保留。</li>
               <li>原用户名和邮箱会被释放，之后可以重新注册。</li>
             </ul>
 
-            {error && <p className="auth-alert auth-alert-error">{error}</p>}
+            {error && <p role="alert" className="auth-alert auth-alert-error">{error}</p>}
 
             <form className="auth-form" onSubmit={onSubmit} noValidate>
               <label className="auth-field">
@@ -146,7 +143,7 @@ export default function DeleteAccountForm() {
                 <span>我已了解注销后账号无法恢复，并确认继续。</span>
               </label>
 
-              <button className="auth-submit delete-submit" disabled={submitting} type="submit">
+              <button className="auth-submit delete-submit" disabled={!currentName || submitting} type="submit">
                 {submitting ? "注销中…" : "确认注销账号"}
               </button>
             </form>
@@ -159,15 +156,7 @@ export default function DeleteAccountForm() {
         )}
       </main>
 
-      <footer className="auth-footer">
-        <div className="shell auth-footer-inner">
-          <span>CraneStarter · 原生多端 App 工程模板</span>
-          <span className="auth-footer-links">
-            <Link href="/legal/user-agreement">用户协议</Link>
-            <Link href="/legal/privacy-policy">隐私政策</Link>
-          </span>
-        </div>
-      </footer>
+      <AccountFooter />
     </div>
   );
 }

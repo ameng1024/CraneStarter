@@ -4,7 +4,7 @@ import RegisterForm from "./register-form";
 
 export const metadata: Metadata = {
   title: "注册 · CraneStarter",
-  description: "注册 CraneStarter 账号，创建后即可登录并使用全部能力。",
+  description: "使用邮箱验证码注册 CraneStarter 个人账号。",
 };
 
 export default function RegisterPage() {

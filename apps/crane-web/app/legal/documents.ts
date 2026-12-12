@@ -6,7 +6,7 @@ export type LegalDocument = {
 
 export const legalDocuments: LegalDocument[] = [
   { slug: "user-agreement", title: "用户协议", en: "User Agreement" },
-  { slug: "privacy-policy", title: "隐私协议", en: "Privacy Policy" },
+  { slug: "privacy-policy", title: "隐私政策", en: "Privacy Policy" },
   { slug: "member-agreement", title: "会员服务协议", en: "Membership Agreement" },
   {
     slug: "collected-personal-info",

@@ -3,7 +3,7 @@ import type { LegalContent } from "../types";
 export const openSourceNotices: LegalContent = {
   summary:
     "CraneStarter 各端使用的主要开源组件、许可证类型与获取完整清单的方式；本清单随版本更新。",
-  updatedAt: "2026-12-09",
+  updatedAt: "2026-12-13",
   effectiveAt: "2026-12-09",
   sections: [
     {
@@ -30,6 +30,7 @@ export const openSourceNotices: LegalContent = {
             ["kotlinx.serialization", "1.8.1", "Apache-2.0", "JSON 序列化"],
             ["AndroidX Core / AppCompat / Lifecycle / Navigation / DataStore", "见版本目录", "Apache-2.0", "基础组件、生命周期、导航、本地存储"],
             ["Jetpack Compose（UI / Material3）", "BOM 2026.09.00", "Apache-2.0", "声明式界面"],
+            ["CoolMallKotlin", "见仓库许可文件", "MIT", "登录、注册和关于页面的部分实现参考"],
             ["OkHttp", "5.5.0", "Apache-2.0", "HTTP 客户端"],
             ["Room", "2.8.5", "Apache-2.0", "本地数据库"],
             ["JUnit / AndroidX Test / Espresso", "4.13.2 / 1.3.0 / 3.7.0", "EPL-1.0 / Apache-2.0", "仅测试使用，不随应用分发"],
@@ -46,7 +47,7 @@ export const openSourceNotices: LegalContent = {
           rows: [
             ["ArkTS / ArkUI 系统能力", "随系统 SDK", "系统 SDK 许可", "鸿蒙客户端界面与能力调用"],
             ["@ohos/hypium", "1.0.21", "Apache-2.0", "鸿蒙单元测试，仅开发期使用"],
-            ["SwiftUI / Foundation", "随系统 SDK", "Apple SDK 许可", "iOS 客户端界面与能力调用，未引入第三方开源库"],
+            ["SwiftUI / Foundation", "随系统 SDK", "Apple SDK 许可", "iOS 客户端界面与系统能力调用"],
           ],
         },
       ],
@@ -78,7 +79,9 @@ export const openSourceNotices: LegalContent = {
           type: "table",
           head: ["组件", "许可证", "用途"],
           rows: [
-            ["Next.js、React、React DOM", "MIT", "官网框架与视图层"],
+            ["Next.js、React、React DOM、Tailwind CSS", "MIT", "官网框架、视图与样式"],
+            ["Lucide React", "ISC / MIT", "官网界面图标"],
+            ["Simple Icons", "CC0-1.0", "平台与技术栈图标"],
             ["Umi Max、Ant Design Pro、Ant Design", "MIT", "后台管理框架与组件"],
             ["dayjs 等构建与运行依赖", "MIT", "日期处理、构建工具链"],
           ],

@@ -5,7 +5,7 @@ import LoginForm from "./login-form";
 
 export const metadata: Metadata = {
   title: "登录 · CraneStarter",
-  description: "登录 CraneStarter 账号，查看账户资料与产品权益。",
+  description: "用用户名、手机号或邮箱登录 CraneStarter，查看个人资料与登录状态。",
 };
 
 export default function LoginPage() {

@@ -25,16 +25,25 @@ export async function postApi<T>(
 
 // 把后端签发的 token 交给 Next 路由，写入 httpOnly Cookie
 export async function saveSession(token: string): Promise<boolean> {
-  const res = await fetch("/api/session", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
-  });
-  return res.ok;
+  if (!token) return false;
+  try {
+    const res = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
-export async function clearSession(): Promise<void> {
-  await fetch("/api/session", { method: "DELETE" });
+export async function clearSession(): Promise<boolean> {
+  try {
+    return (await fetch("/api/session", { method: "DELETE" })).ok;
+  } catch {
+    return false;
+  }
 }
 
 // 与后端 isStrongPassword 对齐：至少 8 位，同时含字母和数字

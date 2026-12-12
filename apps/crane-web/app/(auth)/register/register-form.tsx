@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Agreement from "../agreement";
+import { codeLifetime, type EmailCode } from "../email-code";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -45,6 +47,7 @@ export default function RegisterForm() {
   }, [cooldown]);
 
   async function onSendCode() {
+    if (!agree || sending || submitting || cooldown > 0) return;
     setError("");
     setNotice("");
     const issue = emailIssue(email);
@@ -53,7 +56,7 @@ export default function RegisterForm() {
       return;
     }
     setSending(true);
-    const result = await postApi<{ expires_in: number; cooldown: number }>(
+    const result = await postApi<EmailCode>(
       "/api/v1/auth/password/code",
       { email: email.trim(), scene: "register" },
     );
@@ -63,11 +66,15 @@ export default function RegisterForm() {
       return;
     }
     setCooldown(result.data.cooldown || 60);
-    setNotice(`验证码已发送到 ${email.trim()}，10 分钟内有效`);
+    const delivery = result.data.debug_code
+      ? "当前为本地调试模式，未发送邮件。"
+      : `请查收发送至 ${email.trim()} 的邮件。`;
+    setNotice(delivery + codeLifetime(result.data.expires_in));
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || !agree) return;
     setError("");
 
     const issue =
@@ -84,18 +91,13 @@ export default function RegisterForm() {
       setError("请输入邮箱收到的 6 位验证码");
       return;
     }
-    if (!agree) {
-      setError("请先阅读并同意用户协议与隐私政策");
-      return;
-    }
-
     setSubmitting(true);
     const result = await postApi<RegisterData>("/api/v1/auth/register", {
       username: username.trim(),
       email: email.trim(),
       password,
       code,
-      agree: true,
+      agree,
     });
     setSubmitting(false);
 
@@ -114,15 +116,15 @@ export default function RegisterForm() {
     <div className="auth-card">
       <div className="auth-card-head">
         <p className="auth-kicker">Create account</p>
-        <h2>注册</h2>
+        <h1>注册</h1>
         <p className="auth-sub">
-          先验证邮箱，创建账号后会自动登录，之后可以在账户页查看资料。
+          请先勾选下方协议，再获取邮箱验证码。注册成功后将自动登录。
         </p>
       </div>
 
-      {error && <p className="auth-alert auth-alert-error">{error}</p>}
+      {error && <p role="alert" className="auth-alert auth-alert-error">{error}</p>}
       {notice && (
-        <p className="auth-alert auth-alert-ok">{notice}</p>
+        <p role="status" className="auth-alert auth-alert-ok">{notice}</p>
       )}
 
       <form className="auth-form" onSubmit={onSubmit} noValidate>
@@ -160,11 +162,11 @@ export default function RegisterForm() {
             />
             <button
               className="auth-inline-btn"
-              disabled={sending || cooldown > 0}
+              disabled={!agree || sending || submitting || cooldown > 0}
               onClick={onSendCode}
               type="button"
             >
-              {cooldown > 0 ? `${cooldown}s 后重发` : sending ? "发送中…" : "发送验证码"}
+              {cooldown > 0 ? `${cooldown} 秒后重发` : sending ? "发送中…" : "发送验证码"}
             </button>
           </div>
         </label>
@@ -174,7 +176,7 @@ export default function RegisterForm() {
           <input
             autoComplete="new-password"
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="至少 8 位，含字母和数字"
+            placeholder="8–64 位，含字母和数字"
             type="password"
             value={password}
           />
@@ -191,20 +193,8 @@ export default function RegisterForm() {
           />
         </label>
 
-        <label className="auth-check">
-          <input
-            checked={agree}
-            onChange={(e) => setAgree(e.target.checked)}
-            type="checkbox"
-          />
-          <span>
-            我已阅读并同意
-            <Link href="/legal/user-agreement">《用户协议》</Link>与
-            <Link href="/legal/privacy-policy">《隐私政策》</Link>
-          </span>
-        </label>
-
-        <button className="auth-submit" disabled={submitting} type="submit">
+        <Agreement checked={agree} disabled={submitting || sending} onChange={setAgree} />
+        <button className="auth-submit" disabled={!agree || submitting} type="submit">
           {submitting ? "创建中…" : "创建账号"}
         </button>
       </form>

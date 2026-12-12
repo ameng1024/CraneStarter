@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { PageHeader } from "../site";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -21,6 +21,7 @@ export default function AccountView() {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export default function AccountView() {
     (async () => {
       try {
         const res = await fetch("/api/me", { cache: "no-store" });
+        if (!alive) return;
         if (res.status === 401) {
           router.replace("/login");
           return;
@@ -44,42 +46,41 @@ export default function AccountView() {
         }
         setProfile(payload.data);
       } catch {
-        if (alive) setError("网络异常，请刷新重试");
+        if (alive) setError("无法加载账号资料，请检查网络后重试");
       }
     })();
     return () => {
       alive = false;
     };
-  }, [router]);
+  }, [router, attempt]);
 
   async function onLogout() {
+    if (leaving) return;
     setLeaving(true);
-    await clearSession();
+    if (!(await clearSession())) {
+      setLeaving(false);
+      setError("退出失败，请检查网络后重试");
+      return;
+    }
     router.replace("/login");
   }
 
   return (
     <div className="auth-page">
-      <header className="auth-header">
-        <div className="shell auth-header-inner">
-          <Link className="brand" href="/" aria-label="CraneStarter 首页">
-            <span className="brand-mark">
-              <Image src="/crane-logo.jpg" alt="" width={40} height={40} />
-            </span>
-            <span className="brand-name">CraneStarter</span>
-          </Link>
-          <Link className="auth-header-link" href="/">
-            返回首页
-          </Link>
-        </div>
-      </header>
+      <PageHeader />
 
       <main className="shell account-main">
         <p className="eyebrow">My account</p>
         <h1 className="account-title">我的账号</h1>
 
-        {error && <p className="auth-alert auth-alert-error">{error}</p>}
+        {error && <p role="alert" className="auth-alert auth-alert-error">{error}</p>}
 
+        {!profile && error && (
+          <button type="button" className="auth-link" onClick={() => {
+            setError("");
+            setAttempt((value) => value + 1);
+          }}>重新加载</button>
+        )}
         {!profile && !error && <div className="account-card account-card-skeleton" />}
 
         {profile && (
@@ -100,7 +101,7 @@ export default function AccountView() {
             <dl className="account-rows">
               <div>
                 <dt>邮箱</dt>
-                <dd>{profile.email}</dd>
+                <dd>{profile.email || "未绑定"}</dd>
               </div>
               <div>
                 <dt>账号 ID</dt>
@@ -111,20 +112,22 @@ export default function AccountView() {
                 <dd>{formatDate(profile.created_at)}</dd>
               </div>
               <div>
-                <dt>登录态</dt>
-                <dd>已登录 · 24 小时内有效</dd>
+                <dt>登录状态</dt>
+                <dd>已登录</dd>
               </div>
             </dl>
 
             <div className="account-actions">
               {profile.role === "admin" && (
-                <a className="btn btn-dark" href="/admin/">
-                  进入 Admin
+                <a className="btn btn-primary" href="/admin/">
+                  管理后台
                 </a>
               )}
-              <Link className="btn btn-outline" href="/forgot-password">
-                修改密码
-              </Link>
+              {profile.email && (
+                <Link className="btn btn-outline" href="/forgot-password">
+                  通过邮箱重置密码
+                </Link>
+              )}
               <button className="btn btn-quiet" disabled={leaving} onClick={onLogout} type="button">
                 {leaving ? "退出中…" : "退出登录"}
               </button>

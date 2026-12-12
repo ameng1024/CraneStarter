@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 const COOKIE_NAME = "crane_session";
@@ -13,7 +14,7 @@ function cookieOptions() {
   };
 }
 
-// POST /api/session —— 登录成功后把 JWT 写进 httpOnly Cookie，前端不接触 token
+// POST /api/session —— 登录成功后把 JWT 写进 httpOnly Cookie
 export async function POST(request: Request) {
   let token = "";
   try {
@@ -34,6 +35,21 @@ export async function POST(request: Request) {
 
 // DELETE /api/session —— 退出登录
 export async function DELETE() {
+  const token = (await cookies()).get(COOKIE_NAME)?.value;
+  if (token) {
+    const base = process.env.API_INTERNAL_BASE || process.env.API_PROXY_TARGET || "http://127.0.0.1:18080";
+    // Always expire the browser cookie even when the service is temporarily offline.
+    try {
+      await fetch(`${base}/api/v1/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(3500),
+      });
+    } catch {
+      // The session will expire on the server by TTL.
+    }
+  }
   const response = NextResponse.json({ ok: true });
   response.cookies.set(COOKIE_NAME, "", { ...cookieOptions(), maxAge: 0 });
   return response;

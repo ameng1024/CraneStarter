@@ -1,33 +1,36 @@
 # CraneStarter 官网
 
-CraneStarter 的官网前端，Next.js 16 App Router + Tailwind CSS 4。
+官网使用 Next.js 16 App Router 和 Tailwind CSS 4，包含工程介绍、个人账号和合规文件。
 
-## 开发
+## 本地开发
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-打开 <http://localhost:3000>。
-
-## 构建
+在 [localhost:3000](http://localhost:3000) 查看官网。默认将 API 请求转发到本机 18080 端口。若 Go 服务使用示例配置中的 8080 端口，可改用以下命令。
 
 ```bash
+API_PROXY_TARGET=http://127.0.0.1:8080 npm run dev
+```
+
+账号功能依赖 Go 服务。管理后台是独立工程，本地按仓库根目录的说明单独启动。线上由反向代理将 [管理后台](https://crane.aurvis.com.cn/admin/) 和 API 挂在 [官网](https://crane.aurvis.com.cn) 同一域名下。
+
+## 页面与资源
+
+- `app/page.tsx` 包含首页、技术栈、业务模块、工程结构和快速开始。
+- `app/home.css` 管理首页布局，`app/globals.css` 定义全站颜色、排版和内页样式。
+- `app/(auth)/` 包含登录、邮箱注册和找回密码。个人资料和注销页位于 `app/account/`。
+- `app/legal/documents.ts` 列出合规文件，`app/legal/content/` 保存正文。官网和 App 沿用 `/legal/<slug>` 地址。
+- `public/crane-logo.jpg` 和 `public/crane-icon.png` 为品牌标识，`public/flight.webp` 为首页和登录区插画。
+
+## 检查与构建
+
+```bash
+npm run lint
+npx tsc --noEmit
 npm run build
 ```
 
-生产使用 `output: "standalone"`，部署脚本会把 `.next/standalone`、`.next/static` 和 `public` 一起打进 `crane-web` 容器。
-
-线上地址：<https://crane.aurvis.com.cn>
-后台入口：<https://crane.aurvis.com.cn/admin/>
-
-## 页面结构
-
-- `app/page.tsx`：首页（Hero、能力、架构、平台、快速开始、Admin 预览、CTA）
-- `app/legal/`：合规文件静态页。`/legal` 是索引，明细页走 `/legal/<slug>`，清单在 `app/legal/documents.ts`
-- `app/globals.css`：品牌色、排版、响应式与所有区块样式
-- `public/crane-logo.jpg`：仙鹤品牌标志
-- `public/admin-dashboard.png`：Admin 仪表盘截图
-
-部署由本机私有脚本完成，不随仓库分发。
+生产构建使用 `output: "standalone"`，部署时一起打包 `.next/standalone`、`.next/static` 和 `public`。部署脚本不随仓库分发。
