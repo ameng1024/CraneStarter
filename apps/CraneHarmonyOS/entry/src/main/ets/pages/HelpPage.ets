@@ -1,6 +1,7 @@
 import { common, Want } from '@kit.AbilityKit';
 import { AppConfig } from 'common';
-import { CraneCard, SectionHeader, SettingsRow } from '../components/Common';
+import { WebLinks } from '../core/WebLinks';
+import { CraneCard, DocumentRow, SectionHeader, SettingsRow } from '../components/Common';
 
 class FaqEntry {
   question: Resource;
@@ -18,12 +19,15 @@ class FaqEntry {
  */
 @ComponentV2
 export struct HelpPage {
+  @Require @Param pathStack: NavPathStack;
   @Local expandedIndex: number = -1;
 
   private faqs: FaqEntry[] = [
     new FaqEntry($r('app.string.help_faq_1_q'), $r('app.string.help_faq_1_a')),
     new FaqEntry($r('app.string.help_faq_2_q'), $r('app.string.help_faq_2_a')),
-    new FaqEntry($r('app.string.help_faq_3_q'), $r('app.string.help_faq_3_a'))
+    new FaqEntry($r('app.string.help_faq_3_q'), $r('app.string.help_faq_3_a')),
+    new FaqEntry($r('app.string.help_faq_4_q'), $r('app.string.help_faq_4_a')),
+    new FaqEntry($r('app.string.help_faq_5_q'), $r('app.string.help_faq_5_a'))
   ];
 
   private sendMail(): void {
@@ -88,6 +92,22 @@ export struct HelpPage {
         SectionHeader({ title: $r('app.string.help_section_contact') })
 
         CraneCard() {
+          DocumentRow({
+            icon: $r('sys.symbol.doc_text'), title: $r('app.string.profile_service_feedback'),
+            onTap: () => this.pathStack.pushPathByName('feedback', '')
+          })
+          Divider().color($r('app.color.divider'))
+          DocumentRow({
+            icon: $r('sys.symbol.paperplane'), title: $r('app.string.about_website'),
+            onTap: () => {
+              const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+              const want: Want = { action: 'ohos.want.action.viewData', uri: WebLinks.website };
+              context.startAbility(want).catch(() => {
+                this.getUIContext().getPromptAction().showToast({ message: $r('app.string.about_link_failed') });
+              });
+            }
+          })
+          Divider().color($r('app.color.divider'))
           SettingsRow({
             icon: $r('sys.symbol.envelope'),
             title: $r('app.string.help_contact_title'),

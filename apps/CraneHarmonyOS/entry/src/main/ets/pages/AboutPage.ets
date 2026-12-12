@@ -5,7 +5,7 @@ import { LEGAL_DOCS, LegalDoc, WebLinks } from '../core/WebLinks';
 
 /**
  * 关于我们：品牌信息、支持入口（好评 / 官网 / 邮件 / 反馈）与全部合规文件。
- * 合规正文托管在官网，点开用浏览器阅读；页脚展示备案号与版权。
+ * 合规正文托管在官网，在应用内阅读；页脚展示备案号与版权。
  */
 @ComponentV2
 export struct AboutPage {
@@ -125,7 +125,7 @@ export struct AboutPage {
           title: doc.title,
           tint: doc.tint,
           onTap: () => {
-            this.openUrl(WebLinks.legalUrl(doc.slug));
+            this.pathStack.pushPathByName('online', doc);
           }
         })
         if (index < LEGAL_DOCS.length - 1) {
@@ -138,20 +138,24 @@ export struct AboutPage {
   @Builder
   filingFooter() {
     Column({ space: 4 }) {
-      Text(`浙ICP备${AppConfig.icpCode}号`)
-        .fontSize(12)
-        .fontColor($r('app.color.text_tertiary'))
-        .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-        .onClick(() => {
-          this.openUrl(WebLinks.icpQuery);
-        })
-      Text(`浙公网安备${AppConfig.policeCode}号`)
-        .fontSize(12)
-        .fontColor($r('app.color.text_tertiary'))
-        .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-        .onClick(() => {
-          this.openUrl(WebLinks.policeQuery());
-        })
+      if (/^[0-9]+$/.test(AppConfig.icpCode)) {
+        Text(`浙ICP备${AppConfig.icpCode}号`)
+          .fontSize(12)
+          .fontColor($r('app.color.text_tertiary'))
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .onClick(() => {
+            this.openUrl(WebLinks.icpQuery);
+          })
+      }
+      if (/^[0-9]+$/.test(AppConfig.policeCode)) {
+        Text(`浙公网安备${AppConfig.policeCode}号`)
+          .fontSize(12)
+          .fontColor($r('app.color.text_tertiary'))
+          .padding({ left: 8, right: 8, top: 3, bottom: 3 })
+          .onClick(() => {
+            this.openUrl(WebLinks.policeQuery());
+          })
+      }
       Text($r('app.string.about_copyright'))
         .fontSize(12)
         .fontColor($r('app.color.text_tertiary'))

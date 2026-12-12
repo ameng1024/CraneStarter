@@ -25,6 +25,7 @@ export class SettingsStore {
   private static readonly LANGUAGE_KEY: string = 'language';
   private store: PreferencesStore;
 
+  @Trace accent: string = 'blue';
   @Trace appearance: AppAppearance = AppAppearance.SYSTEM;
   @Trace language: AppLanguage = AppLanguage.SYSTEM;
 
@@ -33,6 +34,7 @@ export class SettingsStore {
   }
 
   async load(): Promise<void> {
+    this.accent = await this.store.getString('accent', 'blue');
     const savedAppearance = await this.store.getString(SettingsStore.APPEARANCE_KEY, AppAppearance.SYSTEM);
     if (savedAppearance === AppAppearance.LIGHT) {
       this.appearance = AppAppearance.LIGHT;
@@ -52,6 +54,11 @@ export class SettingsStore {
     }
 
     this.applyColorMode();
+  }
+
+  async setAccent(value: string): Promise<void> {
+    this.accent = value;
+    await this.store.putString('accent', value);
   }
 
   async setAppearance(value: AppAppearance): Promise<void> {

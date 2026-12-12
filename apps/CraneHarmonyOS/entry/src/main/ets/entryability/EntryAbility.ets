@@ -1,3 +1,4 @@
+import { SocialLogin } from '../core/SocialLogin';
 import { AbilityConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { AppContainer, AppLog, GlobalContext, PreferencesStore } from 'common';
@@ -8,6 +9,10 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     GlobalContext.init(this.context);
     this.bootstrapTask = this.bootstrap();
+  }
+
+  onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    SocialLogin.handleWant(want);
   }
 
   private async bootstrap(): Promise<void> {

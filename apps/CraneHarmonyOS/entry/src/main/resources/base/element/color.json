@@ -2,15 +2,15 @@
   "color": [
     {
       "name": "background",
-      "value": "#F6F2E9"
+      "value": "#FFFFFF"
     },
     {
       "name": "surface",
-      "value": "#FFFDF8"
+      "value": "#FFFFFF"
     },
     {
       "name": "surface_muted",
-      "value": "#EDE7DB"
+      "value": "#F3F4F6"
     },
     {
       "name": "text_primary",
@@ -18,27 +18,27 @@
     },
     {
       "name": "text_secondary",
-      "value": "#6C675D"
+      "value": "#555960"
     },
     {
       "name": "text_tertiary",
-      "value": "#75705F"
+      "value": "#70747A"
     },
     {
       "name": "accent",
-      "value": "#B03A2E"
+      "value": "#0A59F7"
     },
     {
       "name": "on_accent",
-      "value": "#FFFBF4"
+      "value": "#FFFFFF"
     },
     {
       "name": "secondary",
-      "value": "#4C7A78"
+      "value": "#2367CC"
     },
     {
       "name": "secondary_soft",
-      "value": "#DDE9E4"
+      "value": "#EAF2FF"
     },
     {
       "name": "success",
@@ -50,11 +50,11 @@
     },
     {
       "name": "divider",
-      "value": "#DDD2C0"
+      "value": "#E5E7EB"
     },
     {
       "name": "start_window_background",
-      "value": "#F6F2E9"
+      "value": "#FFFFFF"
     },
     {
       "name": "danger",
@@ -63,6 +63,14 @@
     {
       "name": "danger_soft",
       "value": "#F7E7E7"
+    },
+    {
+      "name": "accent_green",
+      "value": "#007D55"
+    },
+    {
+      "name": "accent_red",
+      "value": "#BD3434"
     }
   ]
 }

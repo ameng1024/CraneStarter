@@ -29,8 +29,10 @@ export class AppContainer {
     this.api = new HttpClient(
       AppConfig.apiBaseUrl,
       async (): Promise<string | undefined> => this.session.token,
-      (): void => {
-        this.session.expire();
+      async (token: string): Promise<void> => {
+        if (this.session.token === token) {
+          await this.session.expire();
+        }
       }
     );
     this.auth = new AuthRepository(this.api);
@@ -47,10 +49,24 @@ export class AppContainer {
     return container;
   }
 
-  /** 退出登录：先让后台把本设备标离线，再清本地 Token。下线失败不阻塞退出。 */
+  /** 先完成本机退出，再使用原会话通知服务端。 */
   async signOut(): Promise<void> {
-    await this.presence.offline();
+    const token = this.session.token;
+    if (!token) {
+      return;
+    }
     await this.session.clear();
+    void this.notifyLogout(token);
+  }
+
+  private async notifyLogout(token: string): Promise<void> {
+    await this.presence.offline(token);
+    try {
+      const payload: Record<string, string> = {};
+      await this.api.postExit('/api/v1/auth/logout', payload, token);
+    } catch {
+      // 离线时保留本地退出结果，服务端会话按有效期失效。
+    }
   }
 
   static get(): AppContainer {

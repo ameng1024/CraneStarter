@@ -26,7 +26,7 @@
     },
     {
       "name": "accent",
-      "value": "#E8836B"
+      "value": "#91B8FF"
     },
     {
       "name": "on_accent",
@@ -63,6 +63,14 @@
     {
       "name": "danger_soft",
       "value": "#3A2626"
+    },
+    {
+      "name": "accent_green",
+      "value": "#61D6AD"
+    },
+    {
+      "name": "accent_red",
+      "value": "#FF998E"
     }
   ]
 }

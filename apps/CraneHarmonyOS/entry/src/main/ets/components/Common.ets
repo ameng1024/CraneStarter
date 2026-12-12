@@ -1,3 +1,4 @@
+import { accentColor } from '../core/Accent';
 /**
  * 三端对齐的基础组件：卡片、分区标题、信息行、设置行、示例行、状态胶囊、空态与主按钮。
  * 页面只组合这些块，不各自重画一遍。
@@ -195,7 +196,7 @@ export struct DemoRow {
 @ComponentV2
 export struct StatusPill {
   @Param text: ResourceStr = '';
-  @Param tint: ResourceColor = $r('app.color.accent');
+  @Param tint: ResourceColor = accentColor();
   @Param pillBackground: ResourceColor = $r('app.color.surface_muted');
 
   build() {
@@ -296,7 +297,7 @@ export struct PrimaryButton {
       .fontColor(this.isEnabled ? $r('app.color.on_accent') : $r('app.color.text_secondary'))
       .textAlign(TextAlign.Center)
       .padding({ top: 14, bottom: 14 })
-      .backgroundColor(this.isEnabled ? $r('app.color.accent') : $r('app.color.surface_muted'))
+      .backgroundColor(this.isEnabled ? accentColor() : $r('app.color.surface_muted'))
       .borderRadius(14)
       .opacity(this.isEnabled ? (this.pressed ? 0.75 : 1) : 0.9)
       .onTouch((event: TouchEvent) => {

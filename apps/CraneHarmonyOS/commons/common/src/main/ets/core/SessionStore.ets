@@ -32,6 +32,9 @@ export class SessionStore {
 
   async saveToken(token: string | undefined, displayName?: string): Promise<void> {
     this.token = token;
+    if (token) {
+      this.expiredNotice = false;
+    }
     if (displayName !== undefined) {
       const name = displayName.trim();
       this.displayName = name.length > 0 ? name : undefined;
@@ -46,6 +49,11 @@ export class SessionStore {
       return;
     }
     await this.store.putString(SessionStore.TOKEN_KEY, token);
+  }
+
+  async rename(name: string): Promise<void> {
+    this.displayName = name;
+    await this.store.putString(SessionStore.NAME_KEY, name);
   }
 
   async clear(): Promise<void> {

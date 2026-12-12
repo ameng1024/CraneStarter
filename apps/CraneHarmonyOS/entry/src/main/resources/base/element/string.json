@@ -594,7 +594,7 @@
     },
     {
       "name": "profile_name_guest",
-      "value": "登录 / 注册"
+      "value": "登录/注册"
     },
     {
       "name": "profile_name_signed_in",
@@ -698,7 +698,7 @@
     },
     {
       "name": "help_faq_3_a",
-      "value": "一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用上面的邮箱联系。"
+      "value": "一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。"
     },
     {
       "name": "feedback_title",
@@ -1041,8 +1041,12 @@
       "value": "密码登录"
     },
     {
+      "name": "phone_login_title",
+      "value": "手机号登录"
+    },
+    {
       "name": "auth_login_tab_phone",
-      "value": "验证码登录"
+      "value": "登录/注册"
     },
     {
       "name": "auth_phone_label",
@@ -1221,16 +1225,284 @@
       "value": "《隐私政策》"
     },
     {
-      "name": "auth_agree_dialog_title",
-      "value": "请先勾选协议"
+      "name": "me_messages",
+      "value": "消息中心"
     },
     {
-      "name": "auth_agree_dialog_body",
-      "value": "登录前需要勾选并同意《用户协议》与《隐私政策》。"
+      "name": "me_empty",
+      "value": "暂无消息"
     },
     {
-      "name": "auth_agree_dialog_confirm",
-      "value": "同意并继续"
+      "name": "me_read_all",
+      "value": "全部已读"
+    },
+    {
+      "name": "me_more",
+      "value": "加载更多"
+    },
+    {
+      "name": "me_failed",
+      "value": "加载失败，请重试"
+    },
+    {
+      "name": "me_profile",
+      "value": "个人资料"
+    },
+    {
+      "name": "security_guest_hint",
+      "value": "登录后可管理手机号、邮箱和密码"
+    },
+    {
+      "name": "me_security",
+      "value": "账号与安全"
+    },
+    {
+      "name": "me_nickname",
+      "value": "昵称"
+    },
+    {
+      "name": "me_username",
+      "value": "用户名"
+    },
+    {
+      "name": "me_admin",
+      "value": "管理员"
+    },
+    {
+      "name": "me_user",
+      "value": "普通用户"
+    },
+    {
+      "name": "me_last",
+      "value": "上次登录"
+    },
+    {
+      "name": "me_password",
+      "value": "修改密码"
+    },
+    {
+      "name": "me_current",
+      "value": "当前密码"
+    },
+    {
+      "name": "me_phone",
+      "value": "绑定手机号"
+    },
+    {
+      "name": "me_email",
+      "value": "绑定邮箱"
+    },
+    {
+      "name": "me_delete",
+      "value": "注销账号"
+    },
+    {
+      "name": "me_danger",
+      "value": "注销后无法恢复，请输入用户名和当前密码确认。"
+    },
+    {
+      "name": "me_save",
+      "value": "保存"
+    },
+    {
+      "name": "me_done",
+      "value": "操作成功"
+    },
+    {
+      "name": "me_logout",
+      "value": "确定退出当前账号吗？"
+    },
+    {
+      "name": "me_clear",
+      "value": "确定清除缓存吗？"
+    },
+    {
+      "name": "me_service",
+      "value": "常用服务"
+    },
+    {
+      "name": "me_message",
+      "value": "消息详情"
+    },
+    {
+      "name": "me_unread",
+      "value": "未读"
+    },
+    {
+      "name": "me_guide",
+      "value": "使用指南"
+    },
+    {
+      "name": "me_mismatch",
+      "value": "两次输入的密码不一致"
+    },
+    {
+      "name": "me_saved",
+      "value": "已保存"
+    },
+    {
+      "name": "me_signin",
+      "value": "登录后查看消息"
+    },
+    {
+      "name": "me_theme",
+      "value": "主题色"
+    },
+    {
+      "name": "me_blue",
+      "value": "蓝色"
+    },
+    {
+      "name": "me_green",
+      "value": "绿色"
+    },
+    {
+      "name": "me_red",
+      "value": "红色"
+    },
+    {
+      "name": "me_feedback_suggest",
+      "value": "功能建议"
+    },
+    {
+      "name": "me_feedback_experience",
+      "value": "产品体验"
+    },
+    {
+      "name": "me_feedback_account",
+      "value": "账号问题"
+    },
+    {
+      "name": "me_feedback_other",
+      "value": "其他"
+    },
+    {
+      "name": "me_feedback_limit",
+      "value": "请填写 8 至 800 个字"
+    },
+    {
+      "name": "help_faq_4_q",
+      "value": "缓存占用越来越大怎么办？"
+    },
+    {
+      "name": "help_faq_4_a",
+      "value": "在「我的 → 设置」中清除缓存，账号和偏好设置会保留。"
+    },
+    {
+      "name": "help_faq_5_q",
+      "value": "怎么反馈问题或提出建议？"
+    },
+    {
+      "name": "help_faq_5_a",
+      "value": "点击下方「意见反馈」，选择类型后描述问题和复现步骤，也可以发邮件联系我们。"
+    },
+    {
+      "name": "me_skip",
+      "value": "跳过"
+    },
+    {
+      "name": "me_next",
+      "value": "继续"
+    },
+    {
+      "name": "me_start",
+      "value": "开始使用"
+    },
+    {
+      "name": "me_intro_title",
+      "value": "管理个人资料"
+    },
+    {
+      "name": "me_intro",
+      "value": "在「我的」登录或注册，点击头像就能查看资料和修改昵称。"
+    },
+    {
+      "name": "me_security_intro",
+      "value": "在设置中打开「账号与安全」，绑定手机号或邮箱，方便以后找回密码。"
+    },
+    {
+      "name": "me_message_intro",
+      "value": "点击「我的」右上角的铃铛查看消息。红色角标显示未读数量。"
+    },
+    {
+      "name": "me_mark_failed",
+      "value": "正文已加载，未能标为已读"
+    },
+    {
+      "name": "settings_display",
+      "value": "外观与语言"
+    },
+    {
+      "name": "settings_night",
+      "value": "夜间模式"
+    },
+    {
+      "name": "settings_palette",
+      "value": "主题颜色"
+    },
+    {
+      "name": "settings_general",
+      "value": "通用"
+    },
+    {
+      "name": "settings_clear_failed",
+      "value": "缓存未完全清除，请重试"
+    },
+    {
+      "name": "oauth_more",
+      "value": "其他登录方式"
+    },
+    {
+      "name": "oauth_huawei",
+      "value": "华为账号"
+    },
+    {
+      "name": "oauth_wechat",
+      "value": "微信"
+    },
+    {
+      "name": "oauth_qq",
+      "value": "QQ"
+    },
+    {
+      "name": "oauth_config",
+      "value": "该登录方式尚未配置，请使用其他方式登录"
+    },
+    {
+      "name": "oauth_failed",
+      "value": "授权未完成，请重试或选择其他登录方式"
+    },
+    {
+      "name": "oauth_phone",
+      "value": "首次登录，请验证手机号完成绑定"
+    },
+    {
+      "name": "oauth_install",
+      "value": "请先安装对应应用"
+    },
+    {
+      "name": "oauth_wait",
+      "value": "正在等待授权，点击取消"
+    },
+    {
+      "name": "hw_linked",
+      "value": "华为账号绑定号码"
+    },
+    {
+      "name": "hw_terms",
+      "value": "《华为账号用户认证协议》"
+    },
+    {
+      "name": "hw_other",
+      "value": "其他方式登录"
+    },
+    {
+      "name": "hw_back",
+      "value": "返回华为账号登录"
+    },
+    {
+      "name": "hw_terms_title",
+      "value": "华为账号用户认证协议"
     }
   ]
 }

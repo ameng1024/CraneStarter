@@ -1041,8 +1041,12 @@
       "value": "Password"
     },
     {
+      "name": "phone_login_title",
+      "value": "Phone login"
+    },
+    {
       "name": "auth_login_tab_phone",
-      "value": "Code"
+      "value": "Log in / Register"
     },
     {
       "name": "auth_phone_label",
@@ -1221,16 +1225,284 @@
       "value": "Privacy Policy"
     },
     {
-      "name": "auth_agree_dialog_title",
-      "value": "Please check the agreement first"
+      "name": "me_messages",
+      "value": "Messages"
     },
     {
-      "name": "auth_agree_dialog_body",
-      "value": "To continue, please accept the Terms of Service and Privacy Policy."
+      "name": "me_empty",
+      "value": "No messages"
     },
     {
-      "name": "auth_agree_dialog_confirm",
-      "value": "Agree and continue"
+      "name": "me_read_all",
+      "value": "Mark all as read"
+    },
+    {
+      "name": "me_more",
+      "value": "Load more"
+    },
+    {
+      "name": "me_failed",
+      "value": "Could not load. Try again."
+    },
+    {
+      "name": "me_profile",
+      "value": "Profile"
+    },
+    {
+      "name": "security_guest_hint",
+      "value": "Log in to manage your phone number, email and password"
+    },
+    {
+      "name": "me_security",
+      "value": "Account security"
+    },
+    {
+      "name": "me_nickname",
+      "value": "Nickname"
+    },
+    {
+      "name": "me_username",
+      "value": "Username"
+    },
+    {
+      "name": "me_admin",
+      "value": "Admin"
+    },
+    {
+      "name": "me_user",
+      "value": "User"
+    },
+    {
+      "name": "me_last",
+      "value": "Last sign-in"
+    },
+    {
+      "name": "me_password",
+      "value": "Change password"
+    },
+    {
+      "name": "me_current",
+      "value": "Current password"
+    },
+    {
+      "name": "me_phone",
+      "value": "Link phone"
+    },
+    {
+      "name": "me_email",
+      "value": "Link email"
+    },
+    {
+      "name": "me_delete",
+      "value": "Delete account"
+    },
+    {
+      "name": "me_danger",
+      "value": "Deletion is permanent. Enter your username and current password."
+    },
+    {
+      "name": "me_save",
+      "value": "Save"
+    },
+    {
+      "name": "me_done",
+      "value": "Done"
+    },
+    {
+      "name": "me_logout",
+      "value": "Sign out of this account?"
+    },
+    {
+      "name": "me_clear",
+      "value": "Clear cache?"
+    },
+    {
+      "name": "me_service",
+      "value": "Services"
+    },
+    {
+      "name": "me_message",
+      "value": "Message"
+    },
+    {
+      "name": "me_unread",
+      "value": "Unread"
+    },
+    {
+      "name": "me_guide",
+      "value": "Getting started"
+    },
+    {
+      "name": "me_mismatch",
+      "value": "Passwords do not match"
+    },
+    {
+      "name": "me_saved",
+      "value": "Saved"
+    },
+    {
+      "name": "me_signin",
+      "value": "Sign in to view messages"
+    },
+    {
+      "name": "me_theme",
+      "value": "Theme color"
+    },
+    {
+      "name": "me_blue",
+      "value": "Blue"
+    },
+    {
+      "name": "me_green",
+      "value": "Green"
+    },
+    {
+      "name": "me_red",
+      "value": "Red"
+    },
+    {
+      "name": "me_feedback_suggest",
+      "value": "Suggestion"
+    },
+    {
+      "name": "me_feedback_experience",
+      "value": "Experience"
+    },
+    {
+      "name": "me_feedback_account",
+      "value": "Account"
+    },
+    {
+      "name": "me_feedback_other",
+      "value": "Other"
+    },
+    {
+      "name": "me_feedback_limit",
+      "value": "Enter 8 to 800 characters"
+    },
+    {
+      "name": "help_faq_4_q",
+      "value": "How can I free up storage?"
+    },
+    {
+      "name": "help_faq_4_a",
+      "value": "Clear the cache in Me → Settings. Your account and preferences are preserved."
+    },
+    {
+      "name": "help_faq_5_q",
+      "value": "How do I share feedback?"
+    },
+    {
+      "name": "help_faq_5_a",
+      "value": "Choose Feedback, select a category and describe what happened. You can also send us an email."
+    },
+    {
+      "name": "me_skip",
+      "value": "Skip"
+    },
+    {
+      "name": "me_next",
+      "value": "Continue"
+    },
+    {
+      "name": "me_start",
+      "value": "Get started"
+    },
+    {
+      "name": "me_intro_title",
+      "value": "Your profile"
+    },
+    {
+      "name": "me_intro",
+      "value": "Sign in or register in Me. Tap your avatar to view your profile and edit your nickname."
+    },
+    {
+      "name": "me_security_intro",
+      "value": "Open Account security in Settings and link your phone or email for password recovery."
+    },
+    {
+      "name": "me_message_intro",
+      "value": "Tap the bell in Me to read your messages. The badge shows the unread count."
+    },
+    {
+      "name": "me_mark_failed",
+      "value": "Message loaded but could not be marked as read"
+    },
+    {
+      "name": "settings_display",
+      "value": "Appearance and language"
+    },
+    {
+      "name": "settings_night",
+      "value": "Dark mode"
+    },
+    {
+      "name": "settings_palette",
+      "value": "Theme color"
+    },
+    {
+      "name": "settings_general",
+      "value": "General"
+    },
+    {
+      "name": "settings_clear_failed",
+      "value": "Could not clear all cache. Try again."
+    },
+    {
+      "name": "oauth_more",
+      "value": "Other sign-in options"
+    },
+    {
+      "name": "oauth_huawei",
+      "value": "HUAWEI ID"
+    },
+    {
+      "name": "oauth_wechat",
+      "value": "WeChat"
+    },
+    {
+      "name": "oauth_qq",
+      "value": "QQ"
+    },
+    {
+      "name": "oauth_config",
+      "value": "This sign-in method is not configured yet"
+    },
+    {
+      "name": "oauth_failed",
+      "value": "Authorization failed. Retry or choose another sign-in option."
+    },
+    {
+      "name": "oauth_phone",
+      "value": "Verify your phone to link your account"
+    },
+    {
+      "name": "oauth_install",
+      "value": "Install the corresponding app first"
+    },
+    {
+      "name": "oauth_wait",
+      "value": "Waiting for authorization. Tap to cancel"
+    },
+    {
+      "name": "hw_linked",
+      "value": "Phone linked to your HUAWEI ID"
+    },
+    {
+      "name": "hw_terms",
+      "value": "HUAWEI ID User Authentication Agreement"
+    },
+    {
+      "name": "hw_other",
+      "value": "Other sign-in options"
+    },
+    {
+      "name": "hw_back",
+      "value": "Back to HUAWEI ID"
+    },
+    {
+      "name": "hw_terms_title",
+      "value": "HUAWEI ID User Authentication Agreement"
     }
   ]
 }

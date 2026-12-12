@@ -1,3 +1,4 @@
+import { accentColor } from '../core/Accent';
 import { AppAppearance, AppLanguage, SettingsStore } from 'common';
 import { CraneCard, SettingsRow } from './Common';
 
@@ -24,7 +25,7 @@ export struct SettingsCards {
       .fontSize(13)
       .fontWeight(this.settings.appearance === value ? FontWeight.Medium : FontWeight.Normal)
       .fontColor(this.settings.appearance === value ? $r('app.color.on_accent') : $r('app.color.text_secondary'))
-      .backgroundColor(this.settings.appearance === value ? $r('app.color.accent') : $r('app.color.surface_muted'))
+      .backgroundColor(this.settings.appearance === value ? accentColor() : $r('app.color.surface_muted'))
       .borderRadius(11)
       .textAlign(TextAlign.Center)
       .padding({ top: 10, bottom: 10 })
@@ -32,6 +33,19 @@ export struct SettingsCards {
       .onClick(() => {
         this.settings.setAppearance(value);
       })
+  }
+
+  @Builder
+  accentChoice(key: string, title: Resource, tint: Resource) {
+    Button({ type: ButtonType.Circle }) {
+      if (this.settings.accent === key) {
+        SymbolGlyph($r('sys.symbol.checkmark')).fontSize(18).fontColor([Color.White])
+      }
+    }
+    .width(36).height(36).backgroundColor(tint)
+    .accessibilityText(title)
+    .accessibilitySelected(this.settings.accent === key)
+    .onClick(() => { void this.settings.setAccent(key); })
   }
 
   private languageIndex(): number {
@@ -73,6 +87,12 @@ export struct SettingsCards {
         }
         .width('100%')
         .margin({ top: 12 })
+        Row({ space: 14 }) {
+          Text($r('app.string.me_theme')).layoutWeight(1).fontSize(16).fontColor($r('app.color.text_primary'))
+          this.accentChoice('blue', $r('app.string.me_blue'), $r('app.color.accent'))
+          this.accentChoice('green', $r('app.string.me_green'), $r('app.color.accent_green'))
+          this.accentChoice('red', $r('app.string.me_red'), $r('app.color.accent_red'))
+        }.width('100%').margin({ top: 16 })
       }
 
       CraneCard() {
@@ -95,7 +115,7 @@ export struct SettingsCards {
             .fontColor($r('app.color.text_primary'))
             .backgroundColor($r('app.color.surface_muted'))
             .borderRadius(10)
-            .selectedOptionBgColor($r('app.color.accent'))
+            .selectedOptionBgColor(accentColor())
             .selectedOptionFontColor($r('app.color.on_accent'))
             .optionBgColor($r('app.color.surface'))
             .optionFontColor($r('app.color.text_primary'))

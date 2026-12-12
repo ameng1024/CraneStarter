@@ -30,9 +30,9 @@ export class HttpClient {
   private readonly baseUrl: string;
   private readonly tokenProvider: TokenProvider;
   /** 401 统一出口：带 Token 仍被拒时清登录态并提示，业务层不用各写一遍。 */
-  private readonly onUnauthorized?: () => void;
+  private readonly onUnauthorized?: (token: string) => Promise<void>;
 
-  constructor(baseUrl: string, tokenProvider: TokenProvider, onUnauthorized?: () => void) {
+  constructor(baseUrl: string, tokenProvider: TokenProvider, onUnauthorized?: (token: string) => Promise<void>) {
     this.baseUrl = baseUrl;
     this.tokenProvider = tokenProvider;
     this.onUnauthorized = onUnauthorized;
@@ -46,6 +46,10 @@ export class HttpClient {
     return this.request<T>(http.RequestMethod.POST, path, undefined, JSON.stringify(body));
   }
 
+  async postExit(path: string, body: object, previous: string): Promise<void> {
+    await this.request<object>(http.RequestMethod.POST, path, undefined, JSON.stringify(body), previous);
+  }
+
   async put<T>(path: string, body: object): Promise<T> {
     return this.request<T>(http.RequestMethod.PUT, path, undefined, JSON.stringify(body));
   }
@@ -54,11 +58,17 @@ export class HttpClient {
     return this.request<T>(http.RequestMethod.DELETE, path, undefined, undefined);
   }
 
+  async acknowledge(path: string, body: object, method: http.RequestMethod = http.RequestMethod.POST): Promise<void> {
+    await this.request<object>(method, path, undefined, JSON.stringify(body), undefined, true);
+  }
+
   private async request<T>(
     method: http.RequestMethod,
     path: string,
     query: Record<string, string> | undefined,
-    body: string | undefined
+    body: string | undefined,
+    previous?: string,
+    ack: boolean = false
   ): Promise<T> {
     const client = http.createHttp();
     try {
@@ -66,7 +76,7 @@ export class HttpClient {
         'Accept': 'application/json',
         'Content-Type': 'application/json'
       };
-      const token = await this.tokenProvider();
+      const token = previous ?? await this.tokenProvider();
       const hadToken = token !== undefined && token.length > 0;
       if (hadToken) {
         headers['Authorization'] = `Bearer ${token}`;
@@ -76,15 +86,15 @@ export class HttpClient {
         method: method,
         header: headers,
         extraData: body,
-        connectTimeout: 15000,
-        readTimeout: 30000,
+        connectTimeout: previous ? 3500 : 15000,
+        readTimeout: previous ? 3500 : 30000,
         expectDataType: http.HttpDataType.STRING
       });
 
       if (response.responseCode === 401) {
         // 只有带着 Token 还被拒才是登录态失效；登录接口 401 是账号密码错误。
-        if (hadToken && this.onUnauthorized !== undefined) {
-          this.onUnauthorized();
+        if (token && this.onUnauthorized !== undefined) {
+          await this.onUnauthorized(token);
         }
         throw new ApiError('登录状态已失效，请重新登录', 401, false);
       }
@@ -94,8 +104,14 @@ export class HttpClient {
 
       const text = typeof response.result === 'string' ? response.result : JSON.stringify(response.result);
       const envelope = JSON.parse(text) as ApiEnvelope<T>;
+      if (envelope.code === 401 && token && this.onUnauthorized !== undefined) {
+        await this.onUnauthorized(token);
+      }
       if (envelope.code !== 0) {
         throw new ApiError(envelope.message, envelope.code, false);
+      }
+      if (ack) {
+        return envelope.data as T;
       }
       if (envelope.data === undefined) {
         throw new ApiError('响应缺少 data 字段', -1, false);

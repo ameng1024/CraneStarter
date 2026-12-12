@@ -18,16 +18,19 @@ export interface CodeTicket {
 }
 
 /** 手机号验证码只用于登录；注册、找回的验证码由官网发。 */
-export type PhoneScene = 'login';
+export type PhoneScene = 'login' | 'login_register';
 
 interface LoginPayload {
   type: string;
   audience: string;
-  username: string;
+  username?: string;
+  phone?: string;
   password: string;
 }
 
 interface PhoneLoginPayload {
+  agree: boolean;
+  auto_register: boolean;
   phone: string;
   code: string;
 }
@@ -53,21 +56,25 @@ export class AuthRepository {
     const payload: LoginPayload = {
       type: 'account',
       audience: 'web',
-      username: account.trim(),
       password: password
     };
+    if (AuthRepository.phoneIssue(account).length === 0) {
+      payload.phone = account.trim();
+    } else {
+      payload.username = account.trim();
+    }
     return await this.api.post<AuthSession>('/api/v1/auth/login', payload);
   }
 
   /** 手机号 + 验证码登录，验证码由 sendPhoneCode(...) 下发。 */
-  async loginByPhone(phone: string, code: string): Promise<AuthSession> {
-    const payload: PhoneLoginPayload = { phone: phone.trim(), code: code.trim() };
+  async loginByPhone(phone: string, code: string, agreed: boolean): Promise<AuthSession> {
+    const payload: PhoneLoginPayload = { agree: agreed, auto_register: true, phone: phone.trim(), code: code.trim() };
     return await this.api.post<AuthSession>('/api/v1/auth/phone/login', payload);
   }
 
-  /** 只发登录验证码；注册、找回的验证码由官网发。 */
+  /** 登录和首次注册共享验证码。 */
   async sendPhoneCode(phone: string): Promise<CodeTicket> {
-    const scene: PhoneScene = 'login';
+    const scene: PhoneScene = 'login_register';
     const payload: PhoneCodePayload = { phone: phone.trim(), scene: scene };
     return await this.api.post<CodeTicket>('/api/v1/auth/phone/code', payload);
   }

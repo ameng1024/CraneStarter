@@ -91,13 +91,10 @@ export class PresenceReporter {
   }
 
   /** 退出登录前调用：让后台立刻把本设备标为离线。失败不阻塞退出。 */
-  async offline(): Promise<void> {
-    if (!this.session.isLoggedIn) {
-      return;
-    }
+  async offline(token: string): Promise<void> {
     const payload: OfflinePayload = { device_id: this.deviceId };
     try {
-      await this.api.post<object>('/api/v1/presence/offline', payload);
+      await this.api.postExit('/api/v1/presence/offline', payload, token);
     } catch (error) {
       AppLog.debug(`presence offline skipped: ${(error as Error).message}`);
     }

@@ -1,5 +1,7 @@
+import { accentColor } from '../core/Accent';
+import { Account, Profile } from '../core/Account';
 import { AppConfig, AppContainer } from 'common';
-import { CraneCard, DocumentRow, SettingsRow, StatusPill } from '../components/Common';
+import { CraneCard, DocumentRow, SectionHeader, StatusPill } from '../components/Common';
 
 /**
  * 我的：可直接上线的个人信息页。
@@ -14,10 +16,54 @@ export struct ProfilePage {
     return this.container.session.token !== undefined;
   }
 
-  private signOut(): void {
-    this.container.signOut().then(() => {
-      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.profile_sign_out'), duration: 1500 });
+  @Local profile?: Profile;
+  @Local unread: number = 0;
+  @Local failed: boolean = false;
+  private generation: number = 0;
+
+  private refresh(): void {
+    const request = ++this.generation;
+    const token = this.container.session.token;
+    this.profile = undefined;
+    this.unread = 0;
+    this.failed = false;
+    if (!token) {
+      return;
+    }
+    const current = (): boolean => request === this.generation && token === this.container.session.token;
+    this.container.api.get<Profile>('/api/v1/account/profile').then((data: Profile) => {
+      if (current()) {
+        this.profile = data;
+      }
+    }).catch(() => {
+      if (current()) {
+        this.failed = true;
+      }
     });
+    Account.inbox(1, 1).then(data => {
+      if (current()) {
+        this.unread = data.unread;
+      }
+    }).catch(() => {
+      if (current()) {
+        this.failed = true;
+      }
+    });
+  }
+
+  private signOut(): void {
+    const token = this.container.session.token;
+    this.getUIContext().getPromptAction().showDialog({
+      message: $r('app.string.me_logout'),
+      buttons: [
+        { text: $r('app.string.common_cancel'), color: $r('app.color.text_secondary') },
+        { text: $r('app.string.profile_sign_out'), color: $r('app.color.danger') }
+      ]
+    }).then(result => {
+      if (result.index === 1 && token === this.container.session.token) {
+        void this.container.signOut();
+      }
+    }).catch(() => {});
   }
 
   @Builder
@@ -27,63 +73,68 @@ export struct ProfilePage {
         Image($r('app.media.brand_mark'))
           .width(56)
           .height(56)
-          .borderRadius(16)
+          .borderRadius(28)
           .opacity(this.loggedIn() ? 1 : 0.92)
 
         Column({ space: 5 }) {
           Row({ space: 8 }) {
-            Text(this.loggedIn() ? $r('app.string.profile_name_signed_in') : $r('app.string.profile_name_guest'))
+            Text(this.loggedIn() ? (this.profile?.nickname || this.container.session.displayName || this.profile?.username || $r('app.string.profile_name_signed_in')) : $r('app.string.profile_name_guest'))
               .fontSize(18)
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.text_primary'))
+              .flexShrink(1)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             if (this.loggedIn()) {
-              StatusPill({ text: $r('app.string.status_logged_in'), tint: $r('app.color.success') })
+              StatusPill({ text: this.profile?.role === 'admin' ? $r('app.string.me_admin') : $r('app.string.me_user'), tint: $r('app.color.success') })
             }
           }
           .alignItems(VerticalAlign.Center)
 
-          Text(this.loggedIn() ? $r('app.string.profile_hint_signed_in') : $r('app.string.profile_hint_guest'))
+          Text(this.loggedIn() ? (this.profile?.email || $r('app.string.profile_hint_signed_in')) : $r('app.string.profile_hint_guest'))
             .fontSize(12)
             .fontColor($r('app.color.text_tertiary'))
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
-        if (!this.loggedIn()) {
-          SymbolGlyph($r('sys.symbol.chevron_right'))
+        SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(16)
             .fontColor([$r('app.color.text_tertiary')])
-        }
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
       .onClick(() => {
-        if (!this.loggedIn()) {
-          this.pathStack.pushPathByName('login', '');
-        }
+        this.pathStack.pushPathByName(this.loggedIn() ? 'profileEdit' : 'login', '');
       })
     }
   }
 
   build() {
     Scroll() {
-      Column({ space: 20 }) {
-        Column({ space: 4 }) {
+      Column({ space: 16 }) {
+        Row() {
           Text($r('app.string.profile_title'))
-            .fontSize(32)
+            .fontSize(30)
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.text_primary'))
-            .width('100%')
-          Text($r('app.string.profile_subtitle'))
-            .fontSize(14)
-            .fontColor($r('app.color.text_secondary'))
-            .width('100%')
-        }
-        .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .margin({ top: 8 })
+            .layoutWeight(1)
+          Stack({ alignContent: Alignment.TopEnd }) {
+            Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+              SymbolGlyph($r('sys.symbol.bell')).fontSize(23).fontColor([$r('app.color.text_primary')])
+            }
+            .width(44).height(44)
+            .backgroundColor($r('app.color.surface_muted'))
+            .accessibilityText($r('app.string.me_messages'))
+            .onClick(() => this.pathStack.pushPathByName(this.loggedIn() ? 'messages' : 'login', ''))
+            if (this.loggedIn() && this.unread > 0) {
+              Text(this.unread > 99 ? '99+' : this.unread.toString())
+                .fontColor(Color.White).fontSize(11).padding({ left: 5, right: 5 })
+                .height(17).borderRadius(9).backgroundColor($r('app.color.danger'))
+                .hitTestBehavior(HitTestMode.None)
+            }
+          }
+        }.width('100%').margin({ top: 8 })
 
         if (this.container.session.expiredNotice) {
           Row({ space: 12 }) {
@@ -105,12 +156,17 @@ export struct ProfilePage {
         }
 
         this.accountCard()
+        if (this.loggedIn() && this.failed) {
+          Button($r('app.string.retry'), { buttonStyle: ButtonStyleMode.TEXTUAL })
+            .onClick(() => this.refresh())
+        }
+        SectionHeader({ title: $r('app.string.me_service') })
 
         CraneCard() {
           DocumentRow({
             icon: $r('sys.symbol.gearshape'),
             title: $r('app.string.profile_service_settings'),
-            tint: $r('app.color.accent'),
+            tint: accentColor(),
             onTap: () => {
               this.pathStack.pushPathByName('settings', '');
             }
@@ -178,5 +234,10 @@ export struct ProfilePage {
     .scrollBar(BarState.Off)
     .backgroundColor($r('app.color.background'))
     .align(Alignment.Top)
+    .onVisibleAreaChange([0], (visible: boolean) => {
+      if (visible) {
+        this.refresh();
+      }
+    })
   }
 }

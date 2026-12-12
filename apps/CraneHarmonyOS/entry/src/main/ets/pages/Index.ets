@@ -1,8 +1,16 @@
+import { PasswordLoginPage } from './PasswordLoginPage';
+import { GuidePage } from './GuidePage';
+import { accentColor } from '../core/Accent';
+import { AccountPage } from './AccountPage';
+import { AccountForm } from './AccountForm';
+import { InboxPage, MessagePage } from './InboxPage';
 import { CapabilitiesPage } from './CapabilitiesPage';
 import { ComponentsPage } from './ComponentsPage';
 import { BusinessPage } from './BusinessPage';
 import { ProfilePage } from './ProfilePage';
 import { SettingsPage } from './SettingsPage';
+import { OnlinePage } from './OnlinePage';
+import { LegalDoc } from '../core/WebLinks';
 import { AboutPage } from './AboutPage';
 import { HelpPage } from './HelpPage';
 import { FeedbackPage } from './FeedbackPage';
@@ -69,11 +77,11 @@ struct Index {
     Column({ space: 3 }) {
       SymbolGlyph(icon)
         .fontSize(22)
-        .fontColor([this.currentIndex === index ? $r('app.color.accent') : $r('app.color.text_tertiary')])
+        .fontColor([this.currentIndex === index ? accentColor() : $r('app.color.text_tertiary')])
       Text(title)
         .fontSize(10)
         .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.currentIndex === index ? $r('app.color.accent') : $r('app.color.text_tertiary'))
+        .fontColor(this.currentIndex === index ? accentColor() : $r('app.color.text_tertiary'))
     }
     .width('100%')
     .height(52)
@@ -121,12 +129,92 @@ struct Index {
       }
       .title($r('app.string.demo_nav_result_title'))
       .backgroundColor($r('app.color.background'))
-    } else if (name === 'login') {
+    } else if (name === 'profileEdit') {
       NavDestination() {
-        LoginPage({ pathStack: this.pathStack })
+        AccountPage({ pathStack: this.pathStack })
       }
-      .title($r('app.string.demo_login_title'))
+      .title($r('app.string.me_profile'))
       .backgroundColor($r('app.color.background'))
+    } else if (name === 'security') {
+      NavDestination() {
+        AccountPage({ pathStack: this.pathStack, security: true })
+      }
+      .title($r('app.string.me_security'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'messages') {
+      NavDestination() {
+        InboxPage({ pathStack: this.pathStack })
+      }
+      .title($r('app.string.me_messages'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'message') {
+      NavDestination() {
+        MessagePage({ messageId: String(param) })
+      }
+      .title($r('app.string.me_message'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'guide') {
+      NavDestination() {
+        GuidePage({ pathStack: this.pathStack })
+      }
+      .title($r('app.string.me_guide'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'socialBind') {
+      NavDestination() {
+        AccountForm({ pathStack: this.pathStack, action: name, bindTicket: String(param) })
+      }
+      .title($r('app.string.me_phone'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'register') {
+      NavDestination() {
+        AccountForm({ pathStack: this.pathStack, action: name })
+      }
+      .title($r('app.string.auth_register_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'reset') {
+      NavDestination() {
+        AccountForm({ pathStack: this.pathStack, action: name })
+      }
+      .title($r('app.string.auth_reset_title'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'phone') {
+      NavDestination() {
+        AccountForm({ pathStack: this.pathStack, action: name })
+      }
+      .title($r('app.string.me_phone'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'email') {
+      NavDestination() {
+        AccountForm({ pathStack: this.pathStack, action: name })
+      }
+      .title($r('app.string.me_email'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'password') {
+      NavDestination() {
+        AccountForm({ pathStack: this.pathStack, action: name })
+      }
+      .title($r('app.string.me_password'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'delete') {
+      NavDestination() {
+        AccountForm({ pathStack: this.pathStack, action: name, username: String(param) })
+      }
+      .title($r('app.string.me_delete'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'online') {
+      NavDestination() {
+        OnlinePage({ document: param as LegalDoc })
+      }
+      .title((param as LegalDoc).title)
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'passwordLogin') {
+      NavDestination() {
+        PasswordLoginPage({ pathStack: this.pathStack })
+      }
+      .title($r('app.string.auth_login_tab_password'))
+      .backgroundColor($r('app.color.background'))
+    } else if (name === 'login') {
+      LoginPage({ pathStack: this.pathStack })
     } else if (name === 'member') {
       NavDestination() {
         MemberPage({ pathStack: this.pathStack })
@@ -147,7 +235,7 @@ struct Index {
       .backgroundColor($r('app.color.background'))
     } else if (name === 'help') {
       NavDestination() {
-        HelpPage()
+        HelpPage({ pathStack: this.pathStack })
       }
       .title($r('app.string.help_title'))
       .backgroundColor($r('app.color.background'))
