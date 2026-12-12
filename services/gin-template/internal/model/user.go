@@ -63,10 +63,13 @@ const (
 
 // UserBinding 第三方账号 / 手机号绑定
 type UserBinding struct {
-	ID        string    `json:"id" gorm:"primaryKey;type:varchar(36)"`
-	UserID    string    `json:"user_id" gorm:"uniqueIndex:idx_user_provider;type:varchar(36);not null"`
-	Provider  string    `json:"provider" gorm:"uniqueIndex:idx_user_provider;type:varchar(20);not null"`
-	OpenID    string    `json:"open_id" gorm:"type:varchar(128);not null;default:''"`
+	ID       string `json:"id" gorm:"primaryKey;type:varchar(36)"`
+	UserID   string `json:"user_id" gorm:"uniqueIndex:idx_user_provider;type:varchar(36);not null"`
+	Provider string `json:"provider" gorm:"uniqueIndex:idx_user_provider;type:varchar(20);not null"`
+	OpenID   string `json:"open_id" gorm:"type:varchar(128);not null;default:''"`
+	// UnionID 微信开放平台同一主体下的多个应用（Android、iOS）openid 各不相同、unionid 相同，
+	// 靠它才能认出是同一个人。渠道没有返回时为空。
+	UnionID   string    `json:"union_id" gorm:"type:varchar(128);not null;default:''"`
 	Account   string    `json:"account" gorm:"type:varchar(100);not null;default:''"`  // 展示账号：手机号 / 第三方昵称
 	Nickname  string    `json:"nickname" gorm:"type:varchar(100);not null;default:''"` // 第三方昵称
 	Avatar    string    `json:"avatar" gorm:"type:varchar(500);not null;default:''"`

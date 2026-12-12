@@ -21,6 +21,26 @@ type Config struct {
 	SMS      SMSConfig      `mapstructure:"sms"`
 	Payment  PaymentConfig  `mapstructure:"payment"`
 	Apple    AppleConfig    `mapstructure:"apple"`
+	OAuth    OAuthConfig    `mapstructure:"oauth"`
+}
+
+// OAuthConfig 第三方登录配置（微信开放平台、QQ 互联的移动应用）。留空表示该渠道未启用。
+// 凭据只在服务端使用，不要下发给客户端；客户端只需要 AppID。
+type OAuthConfig struct {
+	WeChat WeChatOAuthConfig `mapstructure:"wechat"`
+	QQ     QQOAuthConfig     `mapstructure:"qq"`
+}
+
+// WeChatOAuthConfig 微信登录。服务端拿客户端带回的授权码换取 openid。
+type WeChatOAuthConfig struct {
+	AppID     string `mapstructure:"app_id"`
+	AppSecret string `mapstructure:"app_secret"`
+}
+
+// QQOAuthConfig QQ 登录。移动端 SDK 直接把 access_token 和 openid 交给客户端，
+// 服务端只拿 AppID 校验这个 token 是不是发给本应用的，不需要 AppSecret。
+type QQOAuthConfig struct {
+	AppID string `mapstructure:"app_id"`
 }
 
 // PaymentConfig 会员支付渠道配置。留空表示该渠道未启用。
@@ -250,6 +270,12 @@ func decode() (*Config, error) {
 	viper.SetDefault("payment.alipay.is_prod", false)
 	viper.SetDefault("apple.revoke_on_refund", true)
 	viper.SetDefault("apple.reconcile_enabled", true)
+	// 第三方登录凭据同理，可能只通过环境变量注入
+	for _, key := range []string{
+		"oauth.wechat.app_id", "oauth.wechat.app_secret", "oauth.qq.app_id",
+	} {
+		viper.SetDefault(key, "")
+	}
 	var config Config
 	if err := viper.Unmarshal(&config); err != nil {
 		return nil, err

@@ -114,6 +114,20 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		return nil, err
 	}
 
+	// 第三方登录靠 (渠道, openid) 反查账号，同一个第三方身份只能绑到一个用户。
+	// 手机号绑定和联调时模拟出来的绑定也在这张表里，所以只约束微信 / QQ 两种渠道的行。
+	if err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_user_bindings_provider_openid
+		ON user_bindings (provider, open_id)
+		WHERE open_id <> '' AND provider IN ('wechat', 'qq')`).Error; err != nil {
+		return nil, err
+	}
+	// 微信开放平台同一主体下 Android、iOS 的 openid 不同、unionid 相同，按 unionid 也要能找到同一个账号。
+	if err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_user_bindings_unionid
+		ON user_bindings (provider, union_id)
+		WHERE union_id <> ''`).Error; err != nil {
+		return nil, err
+	}
+
 	// 渠道交易号唯一：同一笔微信 / 支付宝 / 苹果交易只能对应一条订单，防止重复发放权益。
 	// 空交易号（未支付订单）不参与唯一约束，用部分索引。
 	if err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_orders_channel_trade

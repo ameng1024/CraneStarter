@@ -401,35 +401,14 @@ func (s *authService) RegisterByPhone(
 		return nil, ErrPhoneTaken
 	}
 
-	nickname := strings.TrimSpace(req.Nickname)
-	if nickname == "" {
-		nickname = "用户" + phone[len(phone)-4:]
-	}
-
-	user := &model.User{
-		ID:       uuid.New().String(),
-		Username: newPhoneUsername(),
-		Phone:    phone,
-		Role:     model.RoleUser,
-		Nickname: nickname,
-	}
+	user, phoneBinding := newPhoneAccount(phone, req.Nickname)
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, err
 	}
 
-	// 绑定关系是账户中心「已绑定手机号」的数据源；创建失败只记日志，
-	// 因为手机号登录本身只依赖 users.phone。
+	// 手机号绑定的写入规则见 newPhoneAccount
 	if s.accountRepo != nil {
-		binding := &model.UserBinding{
-			ID:       uuid.New().String(),
-			UserID:   user.ID,
-			Provider: model.BindingProviderPhone,
-			OpenID:   phone,
-			Account:  phone,
-			Nickname: phone,
-			BoundAt:  time.Now(),
-		}
-		if err := s.accountRepo.SaveBinding(ctx, binding); err != nil {
+		if err := s.accountRepo.SaveBinding(ctx, phoneBinding); err != nil {
 			logger.Warn("create phone binding failed",
 				zap.String("user_id", user.ID),
 				zap.Error(err),
@@ -490,6 +469,33 @@ func (s *authService) ResetPasswordByPhone(
 
 	logger.Info("password reset by phone code", zap.String("user_id", user.ID))
 	return nil
+}
+
+// newPhoneAccount 用手机号新建一个普通用户，返回用户和他的手机号绑定。
+// 手机号账号没有邮箱和初始密码，用户名是不会和用户输入冲突的占位串；昵称为空时用「用户 + 手机尾号」。
+// 手机号绑定是账户中心「已绑定手机号」的数据源；手机号登录本身只依赖 users.phone。
+func newPhoneAccount(phone, nickname string) (*model.User, *model.UserBinding) {
+	nickname = strings.TrimSpace(nickname)
+	if nickname == "" {
+		nickname = "用户" + phone[len(phone)-4:]
+	}
+	user := &model.User{
+		ID:       uuid.New().String(),
+		Username: newPhoneUsername(),
+		Phone:    phone,
+		Role:     model.RoleUser,
+		Nickname: nickname,
+	}
+	binding := &model.UserBinding{
+		ID:       uuid.New().String(),
+		UserID:   user.ID,
+		Provider: model.BindingProviderPhone,
+		OpenID:   phone,
+		Account:  phone,
+		Nickname: phone,
+		BoundAt:  time.Now(),
+	}
+	return user, binding
 }
 
 // newPhoneUsername 手机号账号没有用户名，生成一个不会与用户输入冲突的占位用户名。

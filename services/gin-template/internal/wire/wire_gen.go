@@ -33,6 +33,7 @@ func InitializeApp() (*App, error) {
 	phoneCodeService := ProvidePhoneCodeService(verifyCodeRepository, codeSender, config)
 	sender := ProvideMailer(config)
 	authService := ProvideAuthService(userRepository, accountRepository, emailCodeRepository, phoneCodeService, config, sender)
+	oAuthService := ProvideOAuthService(userRepository, accountRepository, phoneCodeService, config)
 	accountService := ProvideAccountService(userRepository, accountRepository, phoneCodeService, config)
 	articleRepository := ProvideArticleRepository(db)
 	articleService := ProvideArticleService(articleRepository, userRepository)
@@ -56,7 +57,7 @@ func InitializeApp() (*App, error) {
 	mediaRepository := ProvideMediaRepository(db)
 	mediaService := ProvideMediaService(mediaRepository)
 	dashboardService := ProvideDashboardService(db, service)
-	handler := ProvideHandler(userService, authService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service, membershipService, rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService)
+	handler := ProvideHandler(userService, authService, oAuthService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service, membershipService, rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService)
 	messagecenterService := ProvideMessageCenter(db, sender, config)
 	app := NewApp(handler, messagecenterService, membershipService)
 	return app, nil

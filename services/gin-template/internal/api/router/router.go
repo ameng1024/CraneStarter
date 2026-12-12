@@ -73,6 +73,10 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 			auth.POST("/phone/login", middleware.Validation(&dto.PhoneLoginRequest{}), h.LoginByPhone)
 			auth.POST("/phone/register", middleware.Validation(&dto.PhoneRegisterRequest{}), h.RegisterByPhone)
 			auth.POST("/phone/password/reset", middleware.Validation(&dto.PhoneResetPasswordRequest{}), h.ResetPasswordByPhone)
+			// 第三方登录（微信 / QQ）：凭据由服务端向平台核实，首次登录要先绑定手机号
+			auth.POST("/oauth/login", middleware.Validation(&dto.OAuthLoginRequest{}), h.OAuthLogin)
+			auth.POST("/oauth/phone/code", middleware.Validation(&dto.OAuthSendCodeRequest{}), h.OAuthSendCode)
+			auth.POST("/oauth/bind", middleware.Validation(&dto.OAuthBindRequest{}), h.OAuthBind)
 			auth.POST("/logout", middleware.Auth(cfg, h.CheckSession), h.Logout)
 		}
 

@@ -25,15 +25,18 @@ func TestOrderStatus(t *testing.T) {
 }
 
 func TestAlipayConfig(t *testing.T) {
+	// 私钥随手拼一个，测试里不放写死的密钥串
+	privateKey := "key-for-" + t.Name()
 	cfg := AlipayConfig{
 		AppID:      "test_app_id",
-		PrivateKey: "test_private_key", // pragma: allowlist secret
+		PrivateKey: privateKey,
 		NotifyURL:  "https://example.com/notify",
 		ReturnURL:  "https://example.com/return",
 		IsProd:     false,
 	}
 
 	assert.Equal(t, "test_app_id", cfg.AppID)
+	assert.Equal(t, privateKey, cfg.PrivateKey)
 	assert.False(t, cfg.IsProd)
 }
 

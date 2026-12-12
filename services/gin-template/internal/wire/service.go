@@ -20,6 +20,7 @@ var ServiceSet = wire.NewSet(
 	ProvideUserService,
 	ProvidePhoneCodeService,
 	ProvideAuthService,
+	ProvideOAuthService,
 	ProvideAccountService,
 	ProvideArticleService,
 	ProvideSiteAssetService,
@@ -76,6 +77,16 @@ func ProvideAuthService(
 	mailer mail.Sender,
 ) service.AuthService {
 	return service.NewAuthService(userRepo, accountRepo, codeRepo, phoneCodes, cfg, mailer)
+}
+
+// ProvideOAuthService 提供第三方登录（微信 / QQ）服务
+func ProvideOAuthService(
+	userRepo repository.UserRepository,
+	accountRepo repository.AccountRepository,
+	phoneCodes *service.PhoneCodeService,
+	cfg *config.Config,
+) service.OAuthService {
+	return service.NewOAuthService(userRepo, accountRepo, phoneCodes, cfg)
 }
 
 // ProvideAccountService 提供账户中心服务

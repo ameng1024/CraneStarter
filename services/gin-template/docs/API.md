@@ -447,6 +447,48 @@ POST /api/v1/auth/phone/password/reset
 重置成功后旧 token 全部失效；设置过密码后可以用 `POST /api/v1/auth/login`
 传 `{"phone":"...","password":"..."}` 密码登录。
 
+### 第三方登录（微信 / QQ）
+
+客户端 SDK 授权完成后把凭据交给服务端，由服务端向平台核实；密钥只在服务端。
+
+```
+POST /api/v1/auth/oauth/login
+```
+
+```json
+{ "provider": "wechat", "code": "微信 SDK 返回的授权码" }
+{ "provider": "qq", "access_token": "QQ SDK 返回的 token", "open_id": "QQ SDK 返回的 openid" }
+```
+
+- 这个第三方身份已绑定过手机号：直接返回登录态（`token / user_id / username / nickname / phone / role`）。
+- 第一次登录：返回 `bind_required: true`、`ticket`（10 分钟有效）和第三方昵称 `nickname`，客户端接着走下面两步。
+
+```
+POST /api/v1/auth/oauth/phone/code
+```
+
+```json
+{ "ticket": "上一步拿到的 ticket", "phone": "13800138000" }
+```
+
+发送规则与 `/auth/phone/code` 一致（60 秒冷却、一小时最多 5 条、5 分钟有效），未配置短信时开发环境返回 `debug_code`。没有有效 ticket 不发短信。
+
+```
+POST /api/v1/auth/oauth/bind
+```
+
+```json
+{ "ticket": "...", "phone": "13800138000", "code": "123456", "agree": true }
+```
+
+绑定即登录，返回登录态。手机号已有账号时，第三方身份绑到这个账号上；两边都没有时新建账号（没有密码）。
+
+不会自动合并账号：这个第三方身份已经属于账号 A 时，只能用 A 的手机号完成绑定，否则返回「该第三方账号已绑定了其他手机号」。
+
+错误：渠道未配置返回 503「该登录方式暂未开放」；凭据失效返回 400「授权已失效，请重新授权」；平台不可用返回 503；ticket 过期返回 400「授权信息已过期，请重新登录」。
+
+微信按 openid 找账号，找不到再按 unionid：开放平台同一主体下的 Android、iOS 应用 openid 不同、unionid 相同，能落到同一个账号上。
+
 ### 后台手机验证码登录
 
 `POST /api/v1/auth/sms-code` 只对绑定过手机号的系统账号下发验证码；

@@ -227,6 +227,22 @@ POST /api/v1/auth/phone/password/reset
 
 未配置腾讯云短信时，开发环境响应带 `debug_code`，生产环境返回 503「短信服务未配置」。
 
+**第三方登录（微信 / QQ，密钥只在服务端）：**
+
+```bash
+POST /api/v1/auth/oauth/login
+{"provider":"wechat","code":"微信 SDK 的授权码"}
+{"provider":"qq","access_token":"...","open_id":"..."}   # 第一次登录返回 bind_required + ticket
+
+POST /api/v1/auth/oauth/phone/code
+{"ticket":"...","phone":"13800138000"}
+
+POST /api/v1/auth/oauth/bind
+{"ticket":"...","phone":"13800138000","code":"123456","agree":true}   # 绑定即登录
+```
+
+渠道没配置时返回 503「该登录方式暂未开放」。细节见 [docs/API.md](docs/API.md)。
+
 ### 用户管理
 
 **获取用户列表：**
@@ -279,6 +295,8 @@ Authorization: Bearer <token>
 
 - **腾讯云（验证码）**：手机号登录、注册、重置密码、绑定手机号共用模板 `2797623`（`验证码为：{1}，您正在使用，若非本人操作，请勿泄露。`）。配置 `SMS_TENCENT_SECRET_ID`、`SMS_TENCENT_SECRET_KEY`、`SMS_TENCENT_SDK_APP_ID`、`SMS_TENCENT_SIGN_NAME`、`SMS_TENCENT_TEMPLATE_ID`，或配置文件的 `sms.tencent` 小节。缺任意一项视为未配置。
 - **阿里云（站内信提醒）**：使用不含变量的通知模板，配置 `SMS_ACCESS_KEY_ID`、`SMS_ACCESS_KEY_SECRET`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE`，或配置文件的 `sms` 小节。短信只发给有绑定验证记录的手机号。
+
+第三方登录配置 `OAUTH_WECHAT_APP_ID`、`OAUTH_WECHAT_APP_SECRET`（微信开放平台「移动应用」）和 `OAUTH_QQ_APP_ID`（QQ 互联），或配置文件的 `oauth` 小节。没配置的渠道，接口返回 503。
 
 外部提醒尊重用户的消息通知设置，正文保留在站内。「已提交」表示服务商接受了请求。发送进程中断后，无法确认结果的任务会显示为「待确认」。
 

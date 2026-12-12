@@ -117,7 +117,7 @@ func TestGetUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
 	expectedUser := &dto.UserResponse{
 		ID:       "1",
@@ -146,12 +146,14 @@ func TestCreateUser(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
+	// 口令按用例名现拼一个，测试里不放写死的口令
+	password := "pw-" + t.Name()
 	createReq := &dto.CreateUserRequest{
 		Username: "testuser",
 		Email:    "test@example.com",
-		Password: "password123", // pragma: allowlist secret
+		Password: password,
 	}
 
 	expectedUser := &dto.UserResponse{
@@ -190,7 +192,7 @@ func TestGetUserNotFound(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	mockService := new(MockUserService)
-	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	handler := NewHandler(mockService, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 
 	mockService.On("GetByID", mock.Anything, "999").Return(nil, service.ErrUserNotFound)
 

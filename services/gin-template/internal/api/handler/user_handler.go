@@ -28,6 +28,7 @@ var loginLimiter = ratelimit.New(5, 10*time.Minute, 10*time.Minute)
 type Handler struct {
 	userService       service.UserService
 	authService       service.AuthService
+	oauthService      service.OAuthService
 	accountService    service.AccountService
 	articleService    service.ArticleService
 	siteAssetService  service.SiteAssetService
@@ -48,6 +49,7 @@ type Handler struct {
 func NewHandler(
 	userService service.UserService,
 	authService service.AuthService,
+	oauthService service.OAuthService,
 	accountService service.AccountService,
 	articleService service.ArticleService,
 	siteAssetService service.SiteAssetService,
@@ -66,6 +68,7 @@ func NewHandler(
 	return &Handler{
 		userService:       userService,
 		authService:       authService,
+		oauthService:      oauthService,
 		accountService:    accountService,
 		articleService:    articleService,
 		siteAssetService:  siteAssetService,
