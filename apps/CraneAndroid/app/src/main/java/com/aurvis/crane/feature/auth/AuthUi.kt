@@ -1,6 +1,5 @@
 package com.aurvis.crane.feature.auth
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.MutableTransitionState
@@ -48,6 +47,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.aurvis.crane.core.web.LegalReader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,7 +66,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -76,7 +79,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,8 +86,6 @@ import com.aurvis.crane.R
 import com.aurvis.crane.core.design.PageTopBar
 import com.aurvis.crane.core.design.Success
 import com.aurvis.crane.core.design.Warning
-import com.aurvis.crane.core.web.WebLinks
-import com.aurvis.crane.core.web.openWebPage
 
 /** 只收数字且限长的输入约束，手机号和验证码共用。 */
 @Composable
@@ -436,6 +436,7 @@ fun AuthTextLinks(
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
     onMessage: (() -> Unit)? = null,
+    messageColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
@@ -448,7 +449,7 @@ fun AuthTextLinks(
         if (onMessage != null) {
             TextButton(
                 onClick = onMessage,
-                colors = ButtonDefaults.textButtonColors(contentColor = muted),
+                colors = ButtonDefaults.textButtonColors(contentColor = messageColor),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 Text(message, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -481,10 +482,10 @@ fun AuthTextLinks(
     }
 }
 
-/** 协议文案：[prefix] 后面接《用户协议》和《隐私政策》两个可点的链接，点了用浏览器打开官网页面。 */
 @Composable
-fun AuthAgreement(prefix: String, modifier: Modifier = Modifier, centered: Boolean = false) {
-    val context = LocalContext.current
+internal fun AuthAgreementText(prefix: String) {
+    var document by rememberSaveable { mutableStateOf<String?>(null) }
+    document?.let { LegalReader(it) { document = null } }
     val connector = stringResource(R.string.auth_agreement_connector)
     val terms = stringResource(R.string.auth_agreement_terms)
     val privacy = stringResource(R.string.auth_agreement_privacy)
@@ -492,19 +493,13 @@ fun AuthAgreement(prefix: String, modifier: Modifier = Modifier, centered: Boole
         style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.None),
     )
 
-    fun open(slug: String) {
-        if (!context.openWebPage(WebLinks.legalUrl(slug))) {
-            Toast.makeText(context, R.string.error_no_browser, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     val text = buildAnnotatedString {
         append(prefix)
         pushLink(
             LinkAnnotation.Clickable(
                 tag = "user-agreement",
                 styles = linkStyles,
-                linkInteractionListener = { open("user-agreement") },
+                linkInteractionListener = { document = "user-agreement" },
             ),
         )
         append(terms)
@@ -514,7 +509,7 @@ fun AuthAgreement(prefix: String, modifier: Modifier = Modifier, centered: Boole
             LinkAnnotation.Clickable(
                 tag = "privacy-policy",
                 styles = linkStyles,
-                linkInteractionListener = { open("privacy-policy") },
+                linkInteractionListener = { document = "privacy-policy" },
             ),
         )
         append(privacy)
@@ -525,9 +520,20 @@ fun AuthAgreement(prefix: String, modifier: Modifier = Modifier, centered: Boole
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-        modifier = modifier,
     )
+}
+
+@Composable
+fun AuthAgreement(consent: MutableState<Boolean>, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.auth_agreement_checkbox)
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = consent.value,
+            onCheckedChange = { consent.value = it },
+            modifier = Modifier.semantics { contentDescription = description },
+        )
+        AuthAgreementText(stringResource(R.string.auth_agreement_prefix))
+    }
 }
 
 /**

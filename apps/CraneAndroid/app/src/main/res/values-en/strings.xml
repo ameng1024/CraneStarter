@@ -157,10 +157,10 @@
     <string name="components_subtitle">Shared components live here, grouped by type</string>
     <string name="components_empty_title">Component library in progress</string>
     <string name="components_empty_message">Buttons, forms, cards and state pages will be listed here once they land.</string>
-    <string name="business_title">Business</string>
-    <string name="business_subtitle">The product main flow lives here</string>
-    <string name="business_empty_title">Business pages pending</string>
-    <string name="business_empty_message">Once the APIs and screens are ready, plug them into this tab. The navigation stays the same.</string>
+    <string name="business_title">Shop</string>
+    <string name="business_empty_title">No shop promotions yet</string>
+    <string name="business_banner_load_error">Couldn’t load shop promotions. Please try again.</string>
+    <string name="business_banner_link_unavailable">This promotion page is unavailable.</string>
 
     <!-- Sign in -->
     <string name="login_signed_in_hint">This account is signed in, you can sign out</string>
@@ -179,7 +179,6 @@
     <string name="help_faq_3_a">Usually within 1–2 business days. Requests with contact details are answered first, or you can email us directly.</string>
 
     <!-- Feedback -->
-    <string name="feedback_intro">The more detail you give, the faster we can locate the problem.</string>
     <string name="feedback_content_label">What happened</string>
     <string name="feedback_content_hint">Describe the issue, the steps to reproduce and what you expected</string>
     <string name="feedback_contact_label">Contact (optional)</string>
@@ -293,7 +292,9 @@
     <string name="auth_reset_done_notice">Password updated. The old one no longer works.</string>
     <string name="auth_phone_hint">11-digit mobile number</string>
     <string name="auth_debug_code">Local debug code: %1$s</string>
-    <string name="auth_agreement_connector"> and </string>
+    <string name="auth_agreement_prefix">"I have read and agree to the "</string>
+    <string name="auth_agreement_checkbox">Agree to the User Agreement and Privacy Policy</string>
+    <string name="auth_agreement_connector">" and "</string>
     <string name="auth_agreement_terms">User Agreement</string>
     <string name="auth_agreement_privacy">Privacy Policy</string>
 
@@ -312,19 +313,19 @@
     <string name="auth_session_expired">Session expired. Please sign in again.</string>
 
     <!-- Sign-in pages: entry, password, code, sign-up, reset -->
-    <string name="auth_welcome_login">Hello,\nWelcome to %1$s</string>
-    <string name="auth_welcome_register">Hello,\nCreate your %1$s account</string>
+    <string name="auth_phone_login_title">Sign in with phone number</string>
     <string name="auth_sms_login">Sign in with code</string>
     <string name="auth_account_login">Sign in with password</string>
+    <string name="auth_login_subtitle">Native app starter for multiple platforms</string>
     <string name="auth_other_login_methods">Or continue with</string>
+    <string name="auth_provider_title">Sign in with %1$s</string>
+    <string name="auth_provider_agreement">"Before signing in, please read and agree to the "</string>
+    <string name="auth_agree_and_login">Agree and sign in</string>
     <string name="auth_third_party_wechat">WeChat</string>
     <string name="auth_third_party_qq">QQ</string>
     <string name="auth_third_party_unavailable">%1$s sign-in isn\'t available yet. Please use another method.</string>
     <string name="auth_third_party_not_installed">Install %1$s to sign in with it</string>
     <string name="auth_third_party_failed">Authorization didn\'t finish. Please try again.</string>
-    <string name="auth_agreement_login_prefix">By signing in, you agree to the </string>
-    <string name="auth_agreement_register_prefix">By signing up, you agree to the </string>
-    <string name="auth_agreement_bind_prefix">By linking your phone, you agree to the </string>
     <!-- First time signing in with WeChat / QQ: link a phone number -->
     <string name="auth_oauth_bind_title">Link your phone number</string>
     <string name="auth_oauth_bind_greeting">Hi, %1$s</string>
@@ -413,9 +414,10 @@
     <string name="about_section_privacy">Privacy &amp; terms</string>
     <string name="about_version_value">Version %1$s</string>
     <string name="profile_save">Save</string>
-    <string name="profile_retry">Profile refresh failed. Tap to retry.</string>
-    <string name="badge_retry">Unread count unavailable. Tap to retry.</string>
+    <string name="profile_retry">Profile refresh failed.</string>
+    <string name="badge_retry">Unread count unavailable.</string>
     <string name="cache_clear_failed">Some cached files remain. Try again.</string>
     <string name="profile_exiting">Signing out…</string>
     <string name="profile_logout_failed">Could not clear the local session. Try again.</string>
+    <string name="legal_load_failed">Unable to load the document. Check your connection and try again.</string>
 </resources>

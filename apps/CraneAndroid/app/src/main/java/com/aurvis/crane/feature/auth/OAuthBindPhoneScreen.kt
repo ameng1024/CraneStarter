@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ internal fun ThirdPartyProvider.label(): String = stringResource(
  */
 @Composable
 fun OAuthBindPhoneScreen(
+    consent: MutableState<Boolean>,
     repository: AuthRepository,
     thirdPartyLogin: ThirdPartyLogin,
     onBack: () -> Unit,
@@ -103,13 +105,13 @@ fun OAuthBindPhoneScreen(
             CodeField(
                 state = code,
                 actionText = codeActionText,
-                actionEnabled = phoneValid && state.cooldown == 0 && !state.sendingCode,
+                actionEnabled = consent.value && phoneValid && state.cooldown == 0 && !state.sendingCode,
                 onAction = { viewModel.sendCode(phoneText) },
                 placeholder = stringResource(R.string.auth_code_label),
                 imeAction = ImeAction.Done,
             )
             AuthFormNotice(state)
-            AuthAgreement(prefix = stringResource(R.string.auth_agreement_bind_prefix))
+            AuthAgreement(consent)
             Spacer(modifier = Modifier.height(32.dp))
             AuthButton(
                 text = stringResource(R.string.auth_oauth_bind_button),
@@ -117,7 +119,7 @@ fun OAuthBindPhoneScreen(
                     keyboard?.hide()
                     viewModel.bind(phoneText, codeText)
                 },
-                enabled = phoneValid && codeValid,
+                enabled = consent.value && phoneValid && codeValid,
                 loading = state.submitting,
             )
         }

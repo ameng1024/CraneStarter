@@ -260,6 +260,7 @@ fun SettingsRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     tint: Color = MaterialTheme.colorScheme.secondary,
+    iconSize: Dp = 17.dp,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -267,7 +268,7 @@ fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CraneSpacing.item),
     ) {
-        SettingsIcon(icon, tint)
+        SettingsIcon(icon, tint, iconSize)
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -291,7 +292,7 @@ fun SettingsRow(
 }
 
 @Composable
-private fun SettingsIcon(icon: ImageVector, tint: Color) {
+private fun SettingsIcon(icon: ImageVector, tint: Color, iconSize: Dp = 17.dp) {
     Box(
         modifier = Modifier
             .size(34.dp)
@@ -299,7 +300,7 @@ private fun SettingsIcon(icon: ImageVector, tint: Color) {
             .background(tint.copy(alpha = 0.12f)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
     }
 }
 

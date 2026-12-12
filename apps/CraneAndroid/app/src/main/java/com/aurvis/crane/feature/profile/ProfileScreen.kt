@@ -1,5 +1,15 @@
 package com.aurvis.crane.feature.profile
 
+import android.icu.text.BreakIterator
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +65,7 @@ import com.aurvis.crane.R
 import com.aurvis.crane.core.AppConfig
 import com.aurvis.crane.core.design.CraneCard
 import com.aurvis.crane.core.design.CraneSpacing
-import com.aurvis.crane.core.design.SectionHeader
+import com.aurvis.crane.core.design.SectionTitle
 import com.aurvis.crane.core.design.SettingsRow
 import com.aurvis.crane.core.design.StatusPill
 import com.aurvis.crane.core.design.Success
@@ -76,9 +86,9 @@ fun ProfileScreen(
     sessionProfile: AuthProfile?,
     viewModel: ProfileAccountViewModel,
     messages: MessageRepository,
+    snackbarHostState: SnackbarHostState,
     versionName: String,
     onSignIn: () -> Unit,
-    onSignUp: () -> Unit,
     signingOut: Boolean,
     onSignOut: () -> Unit,
     onEditProfile: () -> Unit,
@@ -114,119 +124,134 @@ fun ProfileScreen(
         if (loggedIn) viewModel.load()
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = CraneSpacing.screen)
-            .padding(top = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.profile_title),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f),
+    val retry = stringResource(R.string.retry)
+    val profileFailure = stringResource(R.string.profile_retry)
+    val badgeFailure = stringResource(R.string.badge_retry)
+    LaunchedEffect(loggedIn, state.error, badgeFailed, badgeAttempt) {
+        if (loggedIn && (state.error != null || badgeFailed)) {
+            val result = snackbarHostState.showSnackbar(
+                message = if (state.error != null) profileFailure else badgeFailure,
+                actionLabel = retry,
+                duration = SnackbarDuration.Long,
             )
-            IconButton(onClick = onOpenMessages) {
-                BadgedBox(badge = {
-                    if (unread > 0) {
-                        Badge { Text(if (unread > 99) "99+" else unread.toString()) }
-                    }
-                }) {
-                    Icon(
-                        imageVector = Icons.Filled.Notifications,
-                        contentDescription = if (unread > 0) {
-                            stringResource(R.string.messages_bell_unread, unread)
-                        } else {
-                            stringResource(R.string.messages_title)
-                        },
-                    )
+            if (result == SnackbarResult.ActionPerformed) {
+                if (state.error != null) viewModel.load()
+                if (badgeFailed) {
+                    badgeFailed = false
+                    badgeAttempt++
                 }
             }
         }
+    }
 
-        AccountCard(
-            loggedIn = loggedIn,
-            sessionProfile = sessionProfile,
-            remote = state.profile,
-            onSignIn = onSignIn,
-            onSignUp = onSignUp,
-            onEditProfile = onEditProfile,
-        )
-
-        if (loggedIn && (state.error != null || badgeFailed)) {
-            TextButton(onClick = {
-                if (state.error != null) viewModel.load()
-                if (badgeFailed) badgeAttempt++
-            }) {
-                Text(stringResource(if (state.error != null) R.string.profile_retry else R.string.badge_retry))
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionHeader(stringResource(R.string.profile_section_service))
-
-            CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                ProfileEntry(
-                    icon = Icons.Filled.Settings,
-                    title = stringResource(R.string.profile_service_settings),
-                    onClick = onOpenSettings,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                EntryDivider()
-                ProfileEntry(
-                    icon = ImageVector.vectorResource(R.drawable.ic_profile_help),
-                    title = stringResource(R.string.profile_service_help),
-                    onClick = onOpenHelp,
-                    tint = Warning,
-                )
-                EntryDivider()
-                ProfileEntry(
-                    icon = Icons.Filled.Email,
-                    title = stringResource(R.string.profile_service_feedback),
-                    onClick = onOpenFeedback,
-                    tint = Success,
-                )
-                EntryDivider()
-                ProfileEntry(
-                    icon = ImageVector.vectorResource(R.drawable.ic_profile_about),
-                    title = stringResource(R.string.profile_service_about),
-                    onClick = onOpenAbout,
-                )
-            }
-        }
-
-        if (loggedIn) {
-            CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                ProfileEntry(
-                    icon = Icons.AutoMirrored.Filled.ExitToApp,
-                    title = stringResource(if (signingOut) R.string.profile_exiting else R.string.profile_sign_out),
-                    enabled = !signingOut,
-                    onClick = { confirmSignOut = true },
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
-
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(horizontal = CraneSpacing.screen)
+                .padding(top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
         ) {
-            Text(
-                text = stringResource(R.string.app_version_footer, versionName),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.profile_title),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onOpenMessages) {
+                    BadgedBox(badge = {
+                        if (unread > 0) {
+                            Badge { Text(if (unread > 99) "99+" else unread.toString()) }
+                        }
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.Notifications,
+                            contentDescription = if (unread > 0) {
+                                stringResource(R.string.messages_bell_unread, unread)
+                            } else {
+                                stringResource(R.string.messages_title)
+                            },
+                        )
+                    }
+                }
+            }
+
+            AccountCard(
+                loggedIn = loggedIn,
+                sessionProfile = sessionProfile,
+                remote = state.profile,
+                onSignIn = onSignIn,
+                onEditProfile = onEditProfile,
             )
-            Text(
-                text = AppConfig.copyright,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                textAlign = TextAlign.Center,
-            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTitle(stringResource(R.string.profile_section_service))
+
+                CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                    ProfileEntry(
+                        icon = Icons.Filled.Settings,
+                        title = stringResource(R.string.profile_service_settings),
+                        onClick = onOpenSettings,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    EntryDivider()
+                    ProfileEntry(
+                        icon = ImageVector.vectorResource(R.drawable.ic_profile_help),
+                        title = stringResource(R.string.profile_service_help),
+                        onClick = onOpenHelp,
+                        tint = Warning,
+                    )
+                    EntryDivider()
+                    ProfileEntry(
+                        icon = Icons.Filled.Email,
+                        title = stringResource(R.string.profile_service_feedback),
+                        onClick = onOpenFeedback,
+                        tint = Success,
+                    )
+                    EntryDivider()
+                    ProfileEntry(
+                        icon = ImageVector.vectorResource(R.drawable.ic_profile_about),
+                        title = stringResource(R.string.profile_service_about),
+                        onClick = onOpenAbout,
+                    )
+                }
+            }
+
+            if (loggedIn) {
+                CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                    ProfileEntry(
+                        icon = Icons.AutoMirrored.Filled.ExitToApp,
+                        title = stringResource(if (signingOut) R.string.profile_exiting else R.string.profile_sign_out),
+                        showArrow = false,
+                        enabled = !signingOut,
+                        onClick = { confirmSignOut = true },
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.app_version_footer, versionName),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = AppConfig.copyright,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 
@@ -263,7 +288,6 @@ private fun AccountCard(
     sessionProfile: AuthProfile?,
     remote: AccountProfile?,
     onSignIn: () -> Unit,
-    onSignUp: () -> Unit,
     onEditProfile: () -> Unit,
 ) {
     val displayName = remote?.nickname?.takeIf { it.isNotBlank() }
@@ -284,39 +308,35 @@ private fun AccountCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(15.dp),
         ) {
-            Image(
-                painter = painterResource(R.drawable.brand_mark),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-            )
+            val avatar = Modifier.size(64.dp).clip(RoundedCornerShape(18.dp))
+            if (loggedIn && displayName.isNotBlank()) {
+                val initial = remember(displayName) {
+                    val name = displayName.trim()
+                    val end = BreakIterator.getCharacterInstance().apply { setText(name) }.next()
+                    name.substring(0, end)
+                }
+                Box(avatar.background(MaterialTheme.colorScheme.primaryContainer), Alignment.Center) {
+                    Text(
+                        text = initial,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            } else {
+                Image(painterResource(R.drawable.brand_mark), contentDescription = null, modifier = avatar)
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = if (loggedIn) displayName else stringResource(R.string.profile_name_guest),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (loggedIn) {
-                        StatusPill(
-                            text = stringResource(
-                                if (isAdmin) R.string.profile_role_admin else R.string.profile_role_user,
-                            ),
-                            tint = if (isAdmin) Warning else Success,
-                        )
-                    }
-                }
+                Text(
+                    text = if (loggedIn) displayName else stringResource(R.string.profile_name_guest),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     text = when {
                         loggedIn && email.isNotBlank() -> email
@@ -326,9 +346,21 @@ private fun AccountCard(
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (loggedIn) {
+                    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+                    StatusPill(
+                        text = stringResource(if (isAdmin) R.string.profile_role_admin else R.string.profile_role_user),
+                        tint = when {
+                            isAdmin && light -> Color(0xFF804800)
+                            light -> Color(0xFF246524)
+                            isAdmin -> Color(0xFFFFCE75)
+                            else -> Color(0xFF96DD75)
+                        },
+                    )
+                }
             }
 
             Icon(
@@ -336,29 +368,6 @@ private fun AccountCard(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-
-        if (!loggedIn) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onSignUp)
-                    .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.profile_no_account),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(R.string.auth_register),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
         }
     }
 }
@@ -369,13 +378,23 @@ private fun ProfileEntry(
     title: String,
     onClick: () -> Unit,
     tint: Color = MaterialTheme.colorScheme.secondary,
-    subtitle: String? = null,
+    showArrow: Boolean = true,
     enabled: Boolean = true,
 ) {
     SettingsRow(
         icon = icon,
         title = title,
-        subtitle = subtitle,
+        iconSize = 20.dp,
+        trailing = if (showArrow) {
+            {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else null,
         tint = tint,
         modifier = Modifier
             .fillMaxWidth()
@@ -385,7 +404,7 @@ private fun ProfileEntry(
 }
 
 @Composable
-private fun EntryDivider(start: Dp = 62.dp) {
+private fun EntryDivider(start: Dp = CraneSpacing.card + 34.dp + CraneSpacing.item) {
     HorizontalDivider(
         modifier = Modifier.padding(start = start),
         color = MaterialTheme.colorScheme.outlineVariant,

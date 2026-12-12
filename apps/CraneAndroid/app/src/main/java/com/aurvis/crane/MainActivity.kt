@@ -8,6 +8,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +61,13 @@ class MainActivity : ComponentActivity() {
             // 语言切换只替换组合里的 Context，界面即时换文案，Activity 不重建。
             CompositionLocalProvider(LocalContext provides localizedContext) {
                 CraneTheme(appearance = loaded.appearance, themeColor = loaded.themeColor) {
+                    val lightBackground = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                    SideEffect {
+                        WindowCompat.getInsetsController(window, window.decorView).apply {
+                            isAppearanceLightStatusBars = lightBackground
+                            isAppearanceLightNavigationBars = lightBackground
+                        }
+                    }
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (showMain) CraneApp(container = container)
                         // 还没看过引导页：首次启动时它就是全部，从设置里重看时盖在主界面上

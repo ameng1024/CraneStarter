@@ -10,7 +10,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +53,7 @@ import com.aurvis.crane.core.design.PageTopBar
 
 /**
  * 登录入口页：Logo 从上方落下来，底部的入口区从下方升上去。
- * 验证码登录是主按钮，账号密码登录是描边按钮，下面是第三方登录和协议。
+ * 验证码登录是主按钮，账号密码登录是描边按钮，底部是第三方登录。
  *
  * 微信、QQ 走的是真实登录：SDK 授权后把凭据交给后端核实。这个身份第一次使用时要先绑定手机号，
  * 由 [onOpenBindPhone] 去绑定页。没配 AppID 的渠道点了给提示。
@@ -105,7 +111,28 @@ fun LoginScreen(
         }
     }
 
-    Box(
+    var pendingProvider by rememberSaveable { mutableStateOf<ThirdPartyProvider?>(null) }
+    pendingProvider?.let { provider ->
+        AlertDialog(
+            onDismissRequest = { pendingProvider = null },
+            title = { Text(stringResource(R.string.auth_provider_title, provider.label())) },
+            text = { AuthAgreementText(stringResource(R.string.auth_provider_agreement)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.authorizing,
+                    onClick = {
+                        pendingProvider = null
+                        viewModel.login(activity, provider)
+                    },
+                ) { Text(stringResource(R.string.auth_agree_and_login)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingProvider = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface),
@@ -113,6 +140,8 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -126,14 +155,29 @@ fun LoginScreen(
                     ),
                 ),
             ) {
-                Image(
-                    painter = painterResource(R.drawable.brand_mark),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(top = 80.dp, bottom = 30.dp)
-                        .size(120.dp)
-                        .clip(MaterialTheme.shapes.extraLarge),
-                )
+                Column(
+                    modifier = Modifier.padding(top = 80.dp, bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.brand_mark),
+                        contentDescription = null,
+                        modifier = Modifier.size(120.dp).clip(MaterialTheme.shapes.extraLarge),
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.auth_login_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -153,15 +197,32 @@ fun LoginScreen(
                 ) {
                     AuthButton(
                         text = stringResource(R.string.auth_sms_login),
+                        enabled = !state.authorizing,
                         onClick = onOpenSmsLogin,
                     )
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                     AuthButton(
                         text = stringResource(R.string.auth_account_login),
+                        enabled = !state.authorizing,
                         onClick = onOpenAccountLogin,
                         outlined = true,
                     )
-                    Spacer(modifier = Modifier.height(48.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            AnimatedVisibility(
+                visibleState = animationState,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = tween(durationMillis = 500, delayMillis = 100),
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(
                         text = stringResource(R.string.auth_other_login_methods),
                         style = MaterialTheme.typography.bodyMedium,
@@ -179,20 +240,16 @@ fun LoginScreen(
                         ThirdPartyLoginButton(
                             icon = R.drawable.ic_login_wechat,
                             name = stringResource(R.string.auth_third_party_wechat),
-                            onClick = { viewModel.login(activity, ThirdPartyProvider.WeChat) },
+                            enabled = !state.authorizing,
+                            onClick = { pendingProvider = ThirdPartyProvider.WeChat },
                         )
                         ThirdPartyLoginButton(
                             icon = R.drawable.ic_login_qq,
                             name = stringResource(R.string.auth_third_party_qq),
-                            onClick = { viewModel.login(activity, ThirdPartyProvider.QQ) },
+                            enabled = !state.authorizing,
+                            onClick = { pendingProvider = ThirdPartyProvider.QQ },
                         )
                     }
-
-                    AuthAgreement(
-                        prefix = stringResource(R.string.auth_agreement_login_prefix),
-                        centered = true,
-                        modifier = Modifier.padding(top = 32.dp),
-                    )
                 }
             }
         }
@@ -203,11 +260,12 @@ fun LoginScreen(
 
 /** 第三方登录入口：图标在上、名字在下。 */
 @Composable
-private fun ThirdPartyLoginButton(icon: Int, name: String, onClick: () -> Unit) {
+private fun ThirdPartyLoginButton(icon: Int, name: String, enabled: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        IconButton(onClick = onClick) {
+        IconButton(enabled = enabled, onClick = onClick) {
             Image(
                 painter = painterResource(icon),
+                alpha = if (enabled) 1f else 0.4f,
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(32.dp),

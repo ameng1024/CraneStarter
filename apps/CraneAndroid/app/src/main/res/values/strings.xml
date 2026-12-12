@@ -157,10 +157,10 @@
     <string name="components_subtitle">通用组件按分类陈列在这里</string>
     <string name="components_empty_title">组件库整理中</string>
     <string name="components_empty_message">按钮、表单、卡片、状态页这些通用件接进来后，会按分类铺在这一页。</string>
-    <string name="business_title">业务</string>
-    <string name="business_subtitle">产品的主流程放在这里</string>
-    <string name="business_empty_title">业务页面待接入</string>
-    <string name="business_empty_message">业务接口和页面定下来后，直接接进这条导航，不用再动导航结构。</string>
+    <string name="business_title">轻商城</string>
+    <string name="business_empty_title">暂无商城活动</string>
+    <string name="business_banner_load_error">商城活动加载失败，请重试</string>
+    <string name="business_banner_link_unavailable">此活动页面暂不可用</string>
 
     <!-- 登录 -->
     <string name="login_signed_in_hint">当前账号已登录，可直接退出</string>
@@ -179,7 +179,6 @@
     <string name="help_faq_3_a">一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。</string>
 
     <!-- 意见反馈 -->
-    <string name="feedback_intro">描述越具体，我们越容易定位问题。</string>
     <string name="feedback_content_label">问题描述</string>
     <string name="feedback_content_hint">说说遇到的情况、复现步骤和期望结果</string>
     <string name="feedback_contact_label">联系方式（选填）</string>
@@ -293,9 +292,11 @@
     <string name="auth_reset_done_notice">密码已重置，旧密码已失效。</string>
     <string name="auth_phone_hint">11 位手机号</string>
     <string name="auth_debug_code">本地调试验证码：%1$s</string>
+    <string name="auth_agreement_prefix">我阅读并同意</string>
+    <string name="auth_agreement_checkbox">同意用户协议与隐私协议</string>
     <string name="auth_agreement_connector">与</string>
     <string name="auth_agreement_terms">《用户协议》</string>
-    <string name="auth_agreement_privacy">《隐私政策》</string>
+    <string name="auth_agreement_privacy">《隐私协议》</string>
 
     <!-- 版本更新 -->
     <string name="settings_check_update">检查更新</string>
@@ -312,19 +313,19 @@
     <string name="auth_session_expired">登录已失效，请重新登录</string>
 
     <!-- 登录相关页面：入口页、账号密码登录、验证码登录、注册、重置密码 -->
-    <string name="auth_welcome_login">你好，\n欢迎登录 %1$s</string>
-    <string name="auth_welcome_register">你好，\n欢迎注册 %1$s</string>
+    <string name="auth_phone_login_title">手机号登录</string>
     <string name="auth_sms_login">验证码登录</string>
     <string name="auth_account_login">账号密码登录</string>
+    <string name="auth_login_subtitle">原生多端 App 工程模板</string>
     <string name="auth_other_login_methods">其他登录方式</string>
+    <string name="auth_provider_title">%1$s登录</string>
+    <string name="auth_provider_agreement">登录前，请阅读并同意\n</string>
+    <string name="auth_agree_and_login">同意并登录</string>
     <string name="auth_third_party_wechat">微信</string>
     <string name="auth_third_party_qq">QQ</string>
     <string name="auth_third_party_unavailable">%1$s登录暂未开放，请先用其他方式登录</string>
     <string name="auth_third_party_not_installed">请先安装%1$s，再用它登录</string>
     <string name="auth_third_party_failed">授权没有完成，请重试</string>
-    <string name="auth_agreement_login_prefix">登录即代表您已阅读并同意</string>
-    <string name="auth_agreement_register_prefix">注册即代表您已阅读并同意</string>
-    <string name="auth_agreement_bind_prefix">绑定即代表您已阅读并同意</string>
     <!-- 第三方登录第一次使用：绑定手机号 -->
     <string name="auth_oauth_bind_title">绑定手机号</string>
     <string name="auth_oauth_bind_greeting">你好，%1$s</string>
@@ -413,9 +414,10 @@
     <string name="about_section_privacy">隐私与协议</string>
     <string name="about_version_value">版本 %1$s</string>
     <string name="profile_save">保存</string>
-    <string name="profile_retry">资料更新失败，点此重试</string>
-    <string name="badge_retry">未读数量更新失败，点此重试</string>
+    <string name="profile_retry">资料更新失败</string>
+    <string name="badge_retry">未读数量更新失败</string>
     <string name="cache_clear_failed">缓存未完全清除，请重试</string>
     <string name="profile_exiting">正在退出…</string>
     <string name="profile_logout_failed">本机登录状态清除失败，请重试</string>
+    <string name="legal_load_failed">协议加载失败，请检查网络后重试</string>
 </resources>

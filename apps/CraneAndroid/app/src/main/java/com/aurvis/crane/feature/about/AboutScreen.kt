@@ -35,6 +35,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.aurvis.crane.core.web.LegalReader
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -311,6 +313,8 @@ private fun AboutScrollContent(
     onOpenFeedback: () -> Unit,
 ) {
     val context = LocalContext.current
+    var reading by rememberSaveable { mutableStateOf<String?>(null) }
+    reading?.let { LegalReader(it) { reading = null } }
     val websiteUrl = WebLinks.website.removeSuffix("/")
     val mailSubject = stringResource(R.string.help_mail_subject)
     val mailBody = stringResource(
@@ -373,9 +377,7 @@ private fun AboutScrollContent(
             documents.forEachIndexed { index, document ->
                 ListRow(
                     title = stringResource(document.titleRes),
-                    onClick = {
-                        if (!context.openWebPage(WebLinks.legalUrl(document))) noBrowserHint()
-                    },
+                    onClick = { reading = document.slug },
                 )
                 if (index < documents.lastIndex) {
                     ListRowDivider()

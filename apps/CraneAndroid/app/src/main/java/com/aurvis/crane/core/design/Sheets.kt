@@ -2,6 +2,9 @@ package com.aurvis.crane.core.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,15 +29,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** 底部单选弹层里的一个选项；[swatch] 非空时在单选点左边多一个色块，选主题色用。 */
+/** 底部单选弹层里的一个选项；[swatch] 非空时用色块和浅色外圈表示选择状态。 */
 data class ChoiceOption<T>(val value: T, val label: String, val swatch: Color? = null)
 
 /**
- * 底部单选弹层：拖动条、居中标题，下面一张白色卡片，每行一个选项，最右是单选点。
+ * 底部单选弹层：拖动条、居中标题，下面一张白色卡片，每行一个选项，最右是单选点或色块。
  * 只在需要展示时才组合它。选中后先把弹层收起的动画播完，再把结果交给 [onSelect]，
  * 否则页面会直接闪没；点遮罩、下滑、按返回都走 [onDismiss]。
  */
@@ -82,7 +86,10 @@ fun <T> ChoiceSheet(
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            CraneCard(contentPadding = PaddingValues(0.dp)) {
+            CraneCard(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                contentPadding = PaddingValues(0.dp),
+            ) {
                 options.forEachIndexed { index, option ->
                     OptionRow(
                         option = option,
@@ -106,7 +113,10 @@ private fun <T> OptionRow(option: ChoiceOption<T>, selected: Boolean, onClick: (
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .then(
+                if (option.swatch == null) Modifier.clickable(onClick = onClick)
+                else Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+            )
             .padding(horizontal = CraneSpacing.card, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -117,14 +127,19 @@ private fun <T> OptionRow(option: ChoiceOption<T>, selected: Boolean, onClick: (
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        option.swatch?.let { color ->
+        val color = option.swatch
+        if (color == null) {
+            RadioButton(selected = selected, onClick = null)
+        } else {
             Box(
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(if (selected) color.copy(alpha = 0.18f) else Color.Transparent)
+                    .padding(8.dp)
                     .clip(CircleShape)
                     .background(color),
             )
         }
-        RadioButton(selected = selected, onClick = null)
     }
 }

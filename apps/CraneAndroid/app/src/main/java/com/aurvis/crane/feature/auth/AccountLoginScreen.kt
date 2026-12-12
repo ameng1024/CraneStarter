@@ -3,7 +3,9 @@ package com.aurvis.crane.feature.auth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -23,6 +25,7 @@ import com.aurvis.crane.R
  */
 @Composable
 fun AccountLoginScreen(
+    consent: MutableState<Boolean>,
     repository: AuthRepository,
     onBack: () -> Unit,
     onOpenRegister: () -> Unit,
@@ -48,10 +51,9 @@ fun AccountLoginScreen(
         viewModel.clearError()
     }
 
-    val agreementPrefix = stringResource(R.string.auth_agreement_login_prefix)
 
     AuthPage(
-        title = stringResource(R.string.auth_welcome_login, stringResource(R.string.app_name)),
+        title = stringResource(R.string.auth_account_login),
         onBack = onBack,
         modifier = modifier,
     ) {
@@ -66,7 +68,7 @@ fun AccountLoginScreen(
             placeholder = stringResource(R.string.auth_password_hint),
         )
         AuthFormNotice(state)
-        AuthAgreement(prefix = agreementPrefix)
+        AuthAgreement(consent)
         Spacer(modifier = Modifier.height(32.dp))
         AuthButton(
             text = stringResource(R.string.auth_login_action),
@@ -74,12 +76,13 @@ fun AccountLoginScreen(
                 keyboard?.hide()
                 viewModel.login(accountText, passwordText)
             },
-            enabled = accountText.isNotBlank() && passwordText.isNotEmpty(),
+            enabled = consent.value && accountText.isNotBlank() && passwordText.isNotEmpty(),
             loading = state.submitting,
         )
         AuthTextLinks(
-            message = stringResource(R.string.auth_go_register),
+            message = stringResource(R.string.auth_register),
             onMessage = onOpenRegister,
+            messageColor = MaterialTheme.colorScheme.primary,
             action = stringResource(R.string.auth_forgot_password),
             onAction = onOpenReset,
         )

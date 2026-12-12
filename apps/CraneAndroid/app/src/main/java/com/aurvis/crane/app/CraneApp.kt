@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -205,8 +206,7 @@ fun CraneApp(container: AppContainer) {
     }
 
     // 认证流程结束后回到进入前的页面：登录相关的几个页面全部退掉。
-    // 注册页也可能从「我的」直接进来，所以不认固定层级，只看当前还是不是登录相关的页面。
-    fun onAuthRoute(): Boolean = navController.currentDestination?.let { destination ->
+    fun onAuthRoute(route: NavDestination? = navController.currentDestination): Boolean = route?.let { destination ->
         destination.hasRoute<AuthLoginRoute>() ||
             destination.hasRoute<AuthAccountLoginRoute>() ||
             destination.hasRoute<AuthSmsLoginRoute>() ||
@@ -214,6 +214,7 @@ fun CraneApp(container: AppContainer) {
             destination.hasRoute<AuthResetPasswordRoute>() ||
             destination.hasRoute<AuthOAuthBindRoute>()
     } == true
+
 
     fun requireLogin(target: String) {
         navController.navigate(AuthLoginRoute) { launchSingleTop = true }
@@ -267,7 +268,8 @@ fun CraneApp(container: AppContainer) {
 
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Color.Transparent,
+            // NavHost 在系统栏内布局，认证页的底色需要从外层延伸到系统栏。
+            color = if (onAuthRoute(currentDestination)) MaterialTheme.colorScheme.surface else Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
             Scaffold(
@@ -358,7 +360,23 @@ fun CraneApp(container: AppContainer) {
                     }
 
                     composable<BusinessRoute> {
-                        BusinessScreen()
+                        BusinessScreen(
+                            repository = container.siteBanners,
+                            onOpenAppPage = openAppPage@ { path ->
+                                val slug = path.removePrefix("cranestarter://")
+                                    .removePrefix("/pages/").removePrefix("/").removeSuffix("/index")
+                                when (slug) {
+                                    "home", "business" -> switchTab(BusinessRoute)
+                                    "profile" -> switchTab(ProfileRoute)
+                                    "settings" -> navController.navigate(SettingsRoute) { launchSingleTop = true }
+                                    "help" -> navController.navigate(HelpRoute) { launchSingleTop = true }
+                                    "feedback" -> navController.navigate(FeedbackRoute) { launchSingleTop = true }
+                                    "about" -> navController.navigate(AboutRoute) { launchSingleTop = true }
+                                    else -> return@openAppPage false
+                                }
+                                true
+                            },
+                        )
                     }
 
                     composable<ProfileRoute> {
@@ -367,9 +385,9 @@ fun CraneApp(container: AppContainer) {
                             sessionProfile = sessionProfile,
                             viewModel = viewModel(key = profileViewModelKey, factory = profileViewModelFactory),
                             messages = container.messages,
+                            snackbarHostState = snackbarHostState,
                             versionName = container.config.versionName,
                             onSignIn = { navController.navigate(AuthLoginRoute) },
-                            onSignUp = { navController.navigate(AuthRegisterRoute) },
                             signingOut = signingOut,
                             onSignOut = {
                                 if (!signingOut && token != null) {
@@ -557,6 +575,7 @@ fun CraneApp(container: AppContainer) {
 
                     composable<AuthAccountLoginRoute> {
                         AccountLoginScreen(
+                            consent = rememberSaveable { mutableStateOf(false) },
                             repository = container.auth,
                             onBack = { navController.popBackStack() },
                             onOpenRegister = { navController.navigate(AuthRegisterRoute) },
@@ -567,6 +586,7 @@ fun CraneApp(container: AppContainer) {
 
                     composable<AuthSmsLoginRoute> {
                         SmsLoginScreen(
+                            consent = rememberSaveable { mutableStateOf(false) },
                             repository = container.auth,
                             onBack = { navController.popBackStack() },
                             onOpenRegister = { navController.navigate(AuthRegisterRoute) },
@@ -577,6 +597,7 @@ fun CraneApp(container: AppContainer) {
 
                     composable<AuthRegisterRoute> {
                         RegisterScreen(
+                            consent = rememberSaveable { mutableStateOf(false) },
                             repository = container.auth,
                             onBack = { navController.popBackStack() },
                             onSignedIn = onSignedIn,
@@ -586,6 +607,7 @@ fun CraneApp(container: AppContainer) {
                     // 微信、QQ 第一次登录时先绑定手机号，登录态落在这一步
                     composable<AuthOAuthBindRoute> {
                         OAuthBindPhoneScreen(
+                            consent = rememberSaveable { mutableStateOf(false) },
                             repository = container.auth,
                             thirdPartyLogin = container.thirdPartyLogin,
                             onBack = { navController.popBackStack() },

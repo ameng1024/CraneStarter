@@ -107,13 +107,6 @@ fun FeedbackScreen(
                 )
             }
         } else {
-            Text(
-                text = stringResource(R.string.feedback_intro),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-
             CraneCard {
                 Text(
                     text = stringResource(R.string.feedback_kind_label),

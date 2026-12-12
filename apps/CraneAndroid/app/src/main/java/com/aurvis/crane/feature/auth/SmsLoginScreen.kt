@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import com.aurvis.crane.R
  */
 @Composable
 fun SmsLoginScreen(
+    consent: MutableState<Boolean>,
     repository: AuthRepository,
     onBack: () -> Unit,
     onOpenRegister: () -> Unit,
@@ -48,7 +50,6 @@ fun SmsLoginScreen(
         viewModel.clearError()
     }
 
-    val agreementPrefix = stringResource(R.string.auth_agreement_login_prefix)
     val codeActionText = when {
         state.cooldown > 0 -> stringResource(R.string.auth_code_resend, state.cooldown)
         state.sendingCode -> stringResource(R.string.auth_code_sending)
@@ -56,7 +57,7 @@ fun SmsLoginScreen(
     }
 
     AuthPage(
-        title = stringResource(R.string.auth_welcome_login, stringResource(R.string.app_name)),
+        title = stringResource(R.string.auth_phone_login_title),
         onBack = onBack,
         modifier = modifier,
     ) {
@@ -68,12 +69,12 @@ fun SmsLoginScreen(
         CodeField(
             state = code,
             actionText = codeActionText,
-            actionEnabled = phoneValid && state.cooldown == 0 && !state.sendingCode,
+            actionEnabled = consent.value && phoneValid && state.cooldown == 0 && !state.sendingCode,
             onAction = { viewModel.sendCode(phoneText) },
             placeholder = stringResource(R.string.auth_code_label),
         )
         AuthFormNotice(state)
-        AuthAgreement(prefix = agreementPrefix)
+        AuthAgreement(consent)
         Spacer(modifier = Modifier.height(32.dp))
         AuthButton(
             text = stringResource(R.string.auth_login_action),
@@ -81,7 +82,7 @@ fun SmsLoginScreen(
                 keyboard?.hide()
                 viewModel.login(phoneText, codeText)
             },
-            enabled = phoneValid && codeValid,
+            enabled = consent.value && phoneValid && codeValid,
             loading = state.submitting,
         )
         AuthTextLinks(
