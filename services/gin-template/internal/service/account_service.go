@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math/rand"
 	"strings"
 	"time"
 
@@ -54,8 +53,8 @@ type AccountService interface {
 	ListBindings(ctx context.Context, userID string) ([]dto.BindingItem, error)
 	Bind(ctx context.Context, userID string, req *dto.BindProviderRequest) (*dto.BindingItem, error)
 	Unbind(ctx context.Context, userID, provider string) error
-	SendCode(ctx context.Context, userID string, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error)
-	SendLoginCode(ctx context.Context, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error)
+	SendCode(ctx context.Context, userID string, req *dto.SendCodeRequest, ip string) (*dto.SendCodeResponse, error)
+	SendLoginCode(ctx context.Context, req *dto.SendCodeRequest, ip string) (*dto.SendCodeResponse, error)
 	LoginByPhone(ctx context.Context, phone, code, ip string) (*dto.LoginResponse, error)
 	ChangePassword(ctx context.Context, userID string, req *dto.ChangePasswordRequest) (*dto.PasswordStrengthResponse, error)
 	DeleteAccount(ctx context.Context, userID string, req *dto.DeleteAccountRequest) error
@@ -67,6 +66,7 @@ type AccountService interface {
 type accountService struct {
 	userRepo    repository.UserRepository
 	accountRepo repository.AccountRepository
+	phoneCodes  *PhoneCodeService
 	cfg         *config.Config
 }
 
@@ -74,11 +74,13 @@ type accountService struct {
 func NewAccountService(
 	userRepo repository.UserRepository,
 	accountRepo repository.AccountRepository,
+	phoneCodes *PhoneCodeService,
 	cfg *config.Config,
 ) AccountService {
 	return &accountService{
 		userRepo:    userRepo,
 		accountRepo: accountRepo,
+		phoneCodes:  phoneCodes,
 		cfg:         cfg,
 	}
 }
@@ -239,25 +241,40 @@ func (s *accountService) Bind(ctx context.Context, userID string, req *dto.BindP
 
 	switch req.Provider {
 	case model.BindingProviderPhone:
-		if req.Phone == "" || req.Code == "" {
+		phone := normalizePhone(req.Phone)
+		if phone == "" || req.Code == "" {
 			return nil, ErrVerifyCodeInvalid
 		}
-		if !isPhone(req.Phone) {
+		if !isPhone(phone) {
 			return nil, ErrVerifyCodeInvalid
 		}
-		code, err := s.accountRepo.GetValidVerifyCode(ctx, req.Phone, "bind_phone", req.Code)
+		// 一个手机号只能绑一个账号，否则手机号登录会落到谁身上就不确定了。
+		owner, err := s.userRepo.GetByPhone(ctx, phone)
 		if err != nil {
 			return nil, err
 		}
-		if code == nil {
+		if owner != nil && owner.ID != userID {
+			return nil, ErrPhoneBound
+		}
+		if err := s.phoneCodes.Consume(ctx, phone, PhoneSceneBind, req.Code); err != nil {
 			return nil, ErrVerifyCodeInvalid
 		}
-		if err := s.accountRepo.MarkVerifyCodeUsed(ctx, code.ID); err != nil {
+
+		user, err := s.userRepo.GetByID(ctx, userID)
+		if err != nil {
 			return nil, err
 		}
-		binding.Account = req.Phone
-		binding.OpenID = req.Phone
-		binding.Nickname = req.Phone
+		if user == nil {
+			return nil, ErrUserNotFound
+		}
+		user.Phone = phone
+		if err := s.userRepo.Update(ctx, user); err != nil {
+			return nil, err
+		}
+
+		binding.Account = phone
+		binding.OpenID = phone
+		binding.Nickname = phone
 
 	case model.BindingProviderWeChat, model.BindingProviderQQ:
 		// 真实环境这里应使用 OAuth 授权码换取 openid；当前为联调用模拟授权，
@@ -299,16 +316,28 @@ func (s *accountService) Unbind(ctx context.Context, userID, provider string) er
 	if binding == nil {
 		return ErrBindingNotFound
 	}
+	if provider == model.BindingProviderPhone {
+		user, err := s.userRepo.GetByID(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if user != nil && user.Phone != "" {
+			user.Phone = ""
+			if err := s.userRepo.Update(ctx, user); err != nil {
+				return err
+			}
+		}
+	}
 	return s.accountRepo.DeleteBinding(ctx, userID, provider)
 }
 
-func (s *accountService) SendCode(ctx context.Context, _ string, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error) {
-	return s.createCode(ctx, req.Phone, "bind_phone")
+func (s *accountService) SendCode(ctx context.Context, _ string, req *dto.SendCodeRequest, ip string) (*dto.SendCodeResponse, error) {
+	return s.sendPhoneCode(ctx, req.Phone, PhoneSceneBind, ip)
 }
 
 // SendLoginCode 下发后台登录验证码。仅系统账号绑定的手机号才会收到，
 // 避免对任意手机号都能触发短信。
-func (s *accountService) SendLoginCode(ctx context.Context, req *dto.SendCodeRequest) (*dto.SendCodeResponse, error) {
+func (s *accountService) SendLoginCode(ctx context.Context, req *dto.SendCodeRequest, ip string) (*dto.SendCodeResponse, error) {
 	if !isPhone(req.Phone) {
 		return nil, ErrInvalidPhone
 	}
@@ -321,7 +350,7 @@ func (s *accountService) SendLoginCode(ctx context.Context, req *dto.SendCodeReq
 		return nil, ErrNotSystemAccount
 	}
 
-	return s.createCode(ctx, req.Phone, "login")
+	return s.sendPhoneCode(ctx, req.Phone, PhoneSceneLogin, ip)
 }
 
 // LoginByPhone 手机号 + 验证码登录，只允许系统账号。
@@ -333,14 +362,6 @@ func (s *accountService) LoginByPhone(ctx context.Context, phone, code, ip strin
 		return nil, ErrVerifyCodeInvalid
 	}
 
-	item, err := s.accountRepo.GetValidVerifyCode(ctx, phone, "login", code)
-	if err != nil {
-		return nil, err
-	}
-	if item == nil {
-		return nil, ErrVerifyCodeInvalid
-	}
-
 	user, err := s.systemUserByPhone(ctx, phone)
 	if err != nil {
 		return nil, err
@@ -348,56 +369,56 @@ func (s *accountService) LoginByPhone(ctx context.Context, phone, code, ip strin
 	if user == nil {
 		return nil, ErrNotSystemAccount
 	}
+	if user.Disabled {
+		return nil, ErrAccountDisabled
+	}
 
-	if err := s.accountRepo.MarkVerifyCodeUsed(ctx, item.ID); err != nil {
-		return nil, err
+	if err := s.phoneCodes.Consume(ctx, phone, PhoneSceneLogin, code); err != nil {
+		return nil, ErrVerifyCodeInvalid
 	}
 
 	return issueLoginToken(ctx, s.userRepo, s.cfg, user, ip)
 }
 
-// systemUserByPhone 按手机号绑定找到系统账号；找不到或不是系统账号都返回 nil。
+// systemUserByPhone 按手机号找到系统账号；找不到或不是系统账号都返回 nil。
+// 优先用 users.phone（新数据），再回落 user_bindings（历史数据 / 账户中心绑定）。
 func (s *accountService) systemUserByPhone(ctx context.Context, phone string) (*model.User, error) {
-	binding, err := s.accountRepo.GetBindingByAccount(ctx, model.BindingProviderPhone, phone)
+	user, err := s.userRepo.GetByPhone(ctx, phone)
 	if err != nil {
 		return nil, err
-	}
-	if binding == nil {
-		return nil, nil
 	}
 
-	user, err := s.userRepo.GetByID(ctx, binding.UserID)
-	if err != nil {
-		return nil, err
+	if user == nil {
+		binding, err := s.accountRepo.GetBindingByAccount(ctx, model.BindingProviderPhone, phone)
+		if err != nil {
+			return nil, err
+		}
+		if binding == nil {
+			return nil, nil
+		}
+		user, err = s.userRepo.GetByID(ctx, binding.UserID)
+		if err != nil {
+			return nil, err
+		}
 	}
+
 	if user == nil || user.Role == model.RoleUser {
 		return nil, nil
 	}
 	return user, nil
 }
 
-// createCode 生成验证码并落库；非 release 环境直接回传，便于本地联调。
-func (s *accountService) createCode(ctx context.Context, phone, scene string) (*dto.SendCodeResponse, error) {
-	code := fmt.Sprintf("%06d", rand.Intn(1000000))
-	item := &model.VerifyCode{
-		Phone:     phone,
-		Code:      code,
-		Scene:     scene,
-		ExpiresAt: time.Now().Add(5 * time.Minute),
-	}
-	if err := s.accountRepo.CreateVerifyCode(ctx, item); err != nil {
+// sendPhoneCode 把统一验证码服务的结果转成后台接口沿用的小写响应结构。
+func (s *accountService) sendPhoneCode(ctx context.Context, phone, scene, ip string) (*dto.SendCodeResponse, error) {
+	resp, err := s.phoneCodes.Send(ctx, phone, scene, ip)
+	if err != nil {
 		return nil, err
 	}
-
-	resp := &dto.SendCodeResponse{
+	return &dto.SendCodeResponse{
 		Phone:     phone,
-		ExpiresIn: 300,
-	}
-	// 生产环境不返回验证码，交由短信通道下发；开发环境直接回传便于联调。
-	if s.cfg.Server.Mode != "release" {
-		resp.Code = code
-	}
-	return resp, nil
+		Code:      resp.DebugCode,
+		ExpiresIn: resp.ExpiresIn,
+	}, nil
 }
 
 func (s *accountService) ChangePassword(ctx context.Context, userID string, req *dto.ChangePasswordRequest) (*dto.PasswordStrengthResponse, error) {
@@ -490,13 +511,15 @@ func (s *accountService) SaveAvatar(ctx context.Context, userID, avatarURL strin
 }
 
 func (s *accountService) toProfile(ctx context.Context, user *model.User) (*dto.ProfileResponse, error) {
-	phone := ""
-	binding, err := s.accountRepo.GetBinding(ctx, user.ID, model.BindingProviderPhone)
-	if err != nil {
-		return nil, err
-	}
-	if binding != nil {
-		phone = binding.Account
+	phone := user.Phone
+	if phone == "" {
+		binding, err := s.accountRepo.GetBinding(ctx, user.ID, model.BindingProviderPhone)
+		if err != nil {
+			return nil, err
+		}
+		if binding != nil {
+			phone = binding.Account
+		}
 	}
 
 	nickname := user.Nickname
@@ -593,7 +616,8 @@ func isPhone(value string) bool {
 			return false
 		}
 	}
-	return value[0] == '1'
+	// 国内手机号：1 开头，第二位 3-9
+	return value[0] == '1' && value[1] >= '3' && value[1] <= '9'
 }
 
 func maskPhone(phone string) string {
@@ -636,10 +660,22 @@ func (s *accountService) DeleteAccount(ctx context.Context, userID string, req *
 	}
 	user.Username = "deleted_" + suffix
 	user.Email = "deleted-" + user.ID + "@deleted.local"
+	// 释放手机号：注销后同一个号可以重新注册 / 绑定
+	user.Phone = ""
 	user.Nickname = "已注销用户"
 	user.Password = "" // pragma: allowlist secret
 	user.PasswordStrength = ""
 	if err := s.userRepo.Update(ctx, user); err != nil {
+		return err
+	}
+	// 绑定关系也一并清掉，否则账户中心仍显示旧手机号
+	if err := s.accountRepo.DeleteBinding(ctx, user.ID, model.BindingProviderPhone); err != nil {
+		return err
+	}
+	if err := s.accountRepo.DeleteBinding(ctx, user.ID, model.BindingProviderWeChat); err != nil {
+		return err
+	}
+	if err := s.accountRepo.DeleteBinding(ctx, user.ID, model.BindingProviderQQ); err != nil {
 		return err
 	}
 	return s.userRepo.Delete(ctx, user.ID)

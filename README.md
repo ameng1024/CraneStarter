@@ -12,7 +12,8 @@
 | 环境配置（Debug/Release） | `AppConfig` | `AppConfig` + BuildConfig | `AppConfig` |
 | 网络层（统一 `code/message/data` 契约） | `APIClient` actor | `ApiClient` + OkHttp | `HttpClient` |
 | Token 存储 | Keychain + `SessionStore` | DataStore + `SessionStore` | Preferences + `SessionStore` |
-| 账号体系（登录 / 注册 / 找回密码） | — | `feature/auth`，接真实接口 | — |
+| 账号体系（仅登录，注册 / 找回跳官网） | `Core/Auth` + `Features/Profile/LoginView` | `feature/auth/LoginScreen` | `core/AuthRepository` + `pages/LoginPage` |
+| 401 统一处理 | `APIClient` 回调 → 清 Token + 顶部提示 | `ApiClient` 回调 → 清 DataStore + Snackbar | `HttpClient` 回调 → 清 Preferences + 我的页提示条 |
 | 偏好设置 | `SettingsStore` | `SettingsStore` | `SettingsStore` |
 | 外观（跟随系统/浅色/深色） | ✅ | ✅ | ✅ |
 | 中英文资源 | String Catalog | `values` / `values-en` | `base` / `en_US` |
@@ -28,8 +29,8 @@
 - 能力 `feature/playground`：对齐 Compose / Flutter / 鸿蒙三个参考项目后收下来的三章（核心、导航、拓展），每条都能点进一个可运行示例。
 - 组件 `feature/components`：通用组件陈列位，暂时留空，接入组件库后按分类铺开。
 - 业务 `feature/business`：产品主流程的落点，暂时留空，业务页面定下来直接接进这条导航。
-- 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录、下方还有注册入口；登录后展示服务端返回的昵称、邮箱和角色胶囊（普通用户 / 管理员），退出登录走 `/auth/logout` 后再清本机 Token；下面是设置、帮助中心、意见反馈、关于我们。
-- 账号 `feature/auth`：`LoginScreen`（账号或邮箱 + 密码）、`RegisterScreen`（用户名 + 邮箱 + 邮箱验证码 + 密码 + 协议）、`ResetPasswordScreen`（邮箱验证码 → 新密码）三页，分别对应 `POST /api/v1/auth/login`（`audience=web`）、`/auth/register`、`/auth/password/code`、`/auth/password/reset`。校验口径与后端 binding 对齐，放在 `AuthValidation`，单测在 `AuthValidationTest`；Token 与账号摘要一起落 DataStore，登录后各页读同一份 `session.profile`。
+- 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录、下方还有注册入口（跳官网）；登录后展示服务端返回的昵称、邮箱和角色胶囊（普通用户 / 管理员），退出登录走 `/auth/logout` 后再清本机 Token；下面是设置、帮助中心、意见反馈、关于我们。
+- 账号 `feature/auth`：**原生端只做登录**，只有 `LoginScreen` 一页，分「密码登录 / 验证码登录」，分别走 `/auth/login`、`/auth/phone/code` + `/auth/phone/login`。注册（`/register`）、找回密码（`/forgot-password`）属非常见流程，一律用浏览器打开官网页完成，App 内不放这两类页面——这是项目约定，新增功能时不要往原生端补注册页。校验口径与后端 binding 对齐，放在 `AuthValidation`，单测在 `AuthValidationTest`；Token 与账号摘要一起落 DataStore。
 - 设置 `feature/settings`：主题、语言、清缓存三张卡由 `SettingsCards` 提供，能力页拓展章节复用同一份实现；调试包额外显示环境、API、Bundle ID。
 - 我的 → 帮助中心 `feature/help`：就地展开的常见问题 + 邮件联系（邮箱取 `AppConfig.supportEmail`）。
 - 我的 → 意见反馈 `feature/feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
@@ -48,6 +49,7 @@
 - 组件 `Features/Components`：通用组件陈列位，暂时留空。
 - 业务 `Features/Business`：产品主流程落点，暂时留空。
 - 我的 `Features/Profile`：未登录卡片直接进登录页，登录后展示昵称、已登录状态与退出登录；下面是设置、帮助中心、意见反馈、关于我们。
+- 账号 `Features/Profile/LoginView`：**原生端只做登录**，一页两段式（密码 / 验证码），底部「忘记密码」「注册新账号」直接用 `Link` 打开官网 `/forgot-password`、`/register`，App 内没有对应的原生页面。登录前必须勾选协议（未勾会弹窗确认，确认后自动勾选并继续）。校验规则在 `Core/Auth/AuthValidation`，表单组件（验证码冷却、错误条、提示条）在 `AuthFields`。
 - 设置 `Features/Settings`：主题、语言、清缓存由 `SettingsCards` 提供，能力页拓展章节复用同一份实现；DEBUG 额外显示环境、API、Bundle ID。
 - 帮助中心 `Features/Help`：就地展开的常见问题 + 邮件联系（邮箱取 `AppConfig.supportEmail`）。
 - 意见反馈 `Features/Feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
@@ -64,12 +66,13 @@
 - 能力 `pages/CapabilitiesPage`：核心（工程信息 + 网络四态、分页、本地存储）、导航（带参跳转、结果回传、登录）、拓展（`SettingsCards` 三张卡）。
 - 组件 / 业务 `pages/ComponentsPage`、`pages/BusinessPage`：陈列位，暂时留空。
 - 我的 `pages/ProfilePage`：未登录点卡片进登录页，登录后展示昵称、已登录状态与退出登录；下面是设置、帮助中心、意见反馈、关于我们。
+- 账号 `pages/LoginPage`：**原生端只做登录**，密码 / 验证码两种方式；底部「忘记密码」「注册」通过 `WebLinks` 拉起浏览器打开官网，App 内没有注册页与找回页（路由表里也不再有 `register` / `resetPassword`）。登录前必须勾选协议（未勾会弹窗确认，确认后自动勾选并继续），接口与校验都在 `core/AuthRepository`；Token 落 Preferences，昵称单独存一份只用于展示。
 - 设置 `pages/SettingsPage`：主题、语言、清缓存与能力页拓展章节共用 `components/SettingsCards`；调试包额外显示环境、API、Bundle ID。
 - 帮助 `pages/HelpPage`：就地展开的常见问题 + 邮件联系（`mailto:` 拉起系统邮件，邮箱取 `AppConfig.supportEmail`）。
 - 意见反馈 `pages/FeedbackPage`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
 - 示例页 `pages/demo/`：网络四态（含模拟空数据开关）、分页（滚到底自动续页）、本地存储（Preferences 计数 + FileCache 读写）、带参跳转、结果回传。
 - 路由名与参数包集中在 `pages/Index.ets`：二级页用 `pushPathByName` 压栈，`NavDestination` 自带返回；结果回传走 `pushPathByName` 的 `onPop` 回调 + `pop(result)`。
-- 登录态 `SessionStore` 改成 `@ObservedV2` + `@Trace`，登录/退出后能力页与我的页自动刷新。
+- 登录态 `SessionStore` 改成 `@ObservedV2` + `@Trace`，登录/退出后能力页与我的页自动刷新；401 清完 Token 会在我的页顶部留一条「登录已失效」提示，点「知道了」收起。
 - 底部 Tab 只在四个一级页面出现，二级页由 `NavDestination` 整页覆盖。
 
 上线前要改的配置：`commons/common/src/main/ets/core/AppConfig.ets` 的 `bundleName`、`apiBaseUrl`、`supportEmail`，以及 `AppScope` 与 `entry` 里的应用名、图标。
@@ -94,15 +97,38 @@ scripts/bootstrap.sh   克隆后一键改名
 # 1. 复制仓库（不要保留原仓库的 .git）
 cp -R CraneStarter MyApp && cd MyApp && rm -rf .git
 
-# 2. 改名：应用名、包名/Bundle ID
-./scripts/bootstrap.sh MyApp com.example.myapp
+# 2. 先看改名计划，不改任何文件
+./scripts/bootstrap.sh MyApp com.example.myapp --domain example.com --dry-run
 
-# 3. 三端分别打开构建
+# 3. 确认后执行；不给 --icon 会生成首字母占位图
+./scripts/bootstrap.sh MyApp com.example.myapp --domain example.com --icon ~/app-icon.png --yes
+
+# 4. 三端分别打开构建
 ```
 
-应用名使用大驼峰（会生成 `MyAppIOS`、`MyAppAndroid`、`MyAppHarmonyOS`），包名同时用作 iOS Bundle ID、Android `applicationId` 和鸿蒙 `bundleName`。
+应用名使用大驼峰（生成 `MyAppIOS`、`MyAppAndroid`、`MyAppHarmonyOS`），包名同时用作 iOS Bundle ID、Android `applicationId` 和鸿蒙 `bundleName`。
 
-改名脚本会同步处理目录名、Xcode target/scheme、Gradle 命名空间、鸿蒙模块引用和显示名称。后端 Go module 不自动改，按需手动调整。
+一次改名覆盖的范围：
+
+- **目录**：三端 App、官网 `apps/myapp-web`、后台 `apps/myapp-admin`（含 `src/services/crane` → `src/services/myapp`）、Android 源码包目录。
+- **文本**：Bundle ID、Xcode target/scheme、Gradle namespace、鸿蒙模块引用与 `vendor`、Go module 路径（`aurvis.cn/crane-starter` → 你的域名倒序）、线上域名、仓库地址、深链 scheme、本地存储键与库表前缀、类名前缀（`CraneCard` → `MyAppCard`，文件一起改名）。
+- **图标**：iOS 1024、Android 五档 mipmap 与自适应图标、鸿蒙 `app_icon` / `brand_mark`、`assets/logo`；传 `--icon` 用品牌图，不传按首字母生成占位图。
+- **文档**：移除原项目业务文档，生成 `docs/after-bootstrap.md` 列出剩余人工项。
+- **不碰**：`deploy/`（本地生产配置，不随仓库分发）、`.git`、各端构建产物。
+
+| 选项 | 说明 |
+| --- | --- |
+| `--slug` | 前端与资源前缀，默认应用名小写 |
+| `--module` | Go module 根路径，默认 Bundle ID 倒序 + slug |
+| `--domain` | 线上域名，默认 `example.com` |
+| `--repo` | 代码托管地址，默认 `github.com/your-org/<slug>` |
+| `--company` | 法务文本里的运营主体，默认「你的公司主体」 |
+| `--icon` | 1024×1024 PNG |
+| `--keep-docs` | 保留 `docs/` 下原项目文档 |
+| `--no-icons` | 跳过图标生成 |
+| `--dry-run` | 只打印计划与替换量 |
+
+执行结束会扫一遍残留的 `aurvis` / `Crane*` 并逐条列出，改完再提交。
 
 ## 构建
 
@@ -129,7 +155,7 @@ cd apps/crane-web && npm install && npm run dev   # http://localhost:3000
 cd apps/crane-admin && npm install && npm run dev # http://localhost:8000/admin/
 ```
 
-官网账号体系（注册 / 登录 / 找回密码）：
+官网账号体系（注册 / 登录 / 找回密码）：**注册与找回密码只在这里提供，原生 App 不再实现这两类页面，登录页只放外链跳过来。**
 
 | 页面 | 说明 |
 |---|---|

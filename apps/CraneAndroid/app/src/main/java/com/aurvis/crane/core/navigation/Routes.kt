@@ -63,12 +63,6 @@ data object NavResultDemoRoute
 data object AuthLoginRoute
 
 @Serializable
-data object AuthRegisterRoute
-
-@Serializable
-data object AuthResetRoute
-
-@Serializable
 data object MemberDemoRoute
 
 @Serializable

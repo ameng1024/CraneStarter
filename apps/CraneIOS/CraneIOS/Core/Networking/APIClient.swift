@@ -11,15 +11,19 @@ actor APIClient {
     private let baseURL: URL
     private let session: URLSession
     private let tokenProvider: @Sendable () async -> String?
+    /// 401 统一出口：清登录态、提示重新登录。业务层不必各自处理。
+    private let onUnauthorized: @Sendable () async -> Void
 
     init(
         baseURL: URL,
         session: URLSession = .shared,
-        tokenProvider: @escaping @Sendable () async -> String? = { nil }
+        tokenProvider: @escaping @Sendable () async -> String? = { nil },
+        onUnauthorized: @escaping @Sendable () async -> Void = {}
     ) {
         self.baseURL = baseURL
         self.session = session
         self.tokenProvider = tokenProvider
+        self.onUnauthorized = onUnauthorized
     }
 
     /// 解码标准响应信封，`code != 0` 抛业务错误。
@@ -74,7 +78,9 @@ actor APIClient {
         for (field, value) in endpoint.headers {
             request.setValue(value, forHTTPHeaderField: field)
         }
-        if let token = await tokenProvider(), !token.isEmpty {
+        let attachedToken = await tokenProvider()
+        let hadToken = attachedToken?.isEmpty == false
+        if let token = attachedToken, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
 
@@ -92,6 +98,11 @@ actor APIClient {
             case 200..<300:
                 return data
             case 401:
+                // 只有带着 Token 还被拒才算登录态失效；登录接口本身 401 是账号密码错误。
+                if hadToken {
+                    AppLog.network.info("Unauthorized, clearing session")
+                    await onUnauthorized()
+                }
                 throw APIError.unauthorized
             default:
                 throw APIError.http(

@@ -32,3 +32,39 @@ type ResetPasswordRequest struct {
 	Code     string `json:"code" binding:"required,len=6,numeric"`
 	Password string `json:"password" binding:"required,min=8,max=64"`
 }
+
+// SendPhoneCodeRequest 发送手机验证码请求
+// Scene：login 登录、register 注册、reset 重置密码，共用同一个短信模板。
+type SendPhoneCodeRequest struct {
+	Phone string `json:"phone" binding:"required,len=11,numeric"`
+	Scene string `json:"scene" binding:"omitempty,oneof=login register reset"`
+}
+
+// SendPhoneCodeResponse 手机验证码下发结果
+// DebugCode 只在非 release 环境、且短信通道未配置时返回。
+type SendPhoneCodeResponse struct {
+	ExpiresIn int    `json:"expires_in"`
+	Cooldown  int    `json:"cooldown"`
+	DebugCode string `json:"debug_code,omitempty"`
+}
+
+// PhoneLoginRequest 手机号验证码登录
+type PhoneLoginRequest struct {
+	Phone string `json:"phone" binding:"required,len=11,numeric"`
+	Code  string `json:"code" binding:"required,len=6,numeric"`
+}
+
+// PhoneRegisterRequest 手机号注册（注册即登录）
+type PhoneRegisterRequest struct {
+	Phone    string `json:"phone" binding:"required,len=11,numeric"`
+	Code     string `json:"code" binding:"required,len=6,numeric"`
+	Nickname string `json:"nickname" binding:"omitempty,max=24"`
+	Agree    bool   `json:"agree"`
+}
+
+// PhoneResetPasswordRequest 手机号验证码重置密码
+type PhoneResetPasswordRequest struct {
+	Phone    string `json:"phone" binding:"required,len=11,numeric"`
+	Code     string `json:"code" binding:"required,len=6,numeric"`
+	Password string `json:"password" binding:"required,min=8,max=64"`
+}

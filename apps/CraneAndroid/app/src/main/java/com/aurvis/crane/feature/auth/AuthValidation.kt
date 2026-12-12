@@ -6,6 +6,7 @@ package com.aurvis.crane.feature.auth
  */
 object AuthValidation {
     private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+    private val PHONE = Regex("^1[3-9]\\d{9}$")
     private val HAS_LETTER = Regex("[A-Za-z]")
     private val HAS_DIGIT = Regex("\\d")
 
@@ -44,6 +45,16 @@ object AuthValidation {
         !HAS_LETTER.containsMatchIn(password) || !HAS_DIGIT.containsMatchIn(password) ->
             "密码需同时包含字母和数字"
         else -> null
+    }
+
+    /** 国内手机号：11 位、1 开头、第二位 3–9，与后端 `isPhone` 一致。 */
+    fun phoneIssue(phone: String): String? {
+        val value = phone.trim()
+        return when {
+            value.isEmpty() -> "请填写手机号"
+            !PHONE.matches(value) -> "请输入正确的 11 位手机号"
+            else -> null
+        }
     }
 
     fun codeIssue(code: String): String? = when {

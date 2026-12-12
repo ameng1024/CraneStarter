@@ -7,7 +7,7 @@ import com.aurvis.crane.core.storage.SessionStore
 import kotlinx.serialization.json.Json
 
 /**
- * 账号相关的接口封装：登录、注册、找回密码、退出。
+ * 账号相关的接口封装：只服务登录与退出。注册、找回密码在官网完成。
  * Token 落盘交给 [SessionStore]，页面只拿 [AuthUser] 或异常。
  */
 class AuthRepository(
@@ -24,50 +24,30 @@ class AuthRepository(
             body = json.encodeToString(LoginPayload.serializer(), payload),
             deserializer = AuthUser.serializer(),
         )
-        session.save(user.token, user.username, email = null, role = user.role)
+        session.save(user.token, user.displayName, email = null, role = user.role)
         return user
     }
 
-    suspend fun register(
-        username: String,
-        email: String,
-        password: String,
-        code: String,
-    ): AuthUser {
-        val payload = RegisterPayload(
-            username = username.trim(),
-            email = email.trim(),
-            password = password,
-            code = code.trim(),
-        )
-        val user = api.post(
-            path = "/api/v1/auth/register",
-            body = json.encodeToString(RegisterPayload.serializer(), payload),
-            deserializer = AuthUser.serializer(),
-        )
-        // 注册即登录：后端直接把 Token 一起发回来。
-        session.save(user.token, user.username, email.trim(), user.role)
-        return user
-    }
-
-    /** 发送邮箱验证码；scene=register 用于注册验证，scene=reset 用于找回密码。 */
-    suspend fun sendCode(email: String, scene: String): ResetCodeTicket {
-        val payload = ResetCodePayload(email = email.trim(), scene = scene)
+    /** 发送登录用手机验证码；注册、找回的验证码由官网发。 */
+    suspend fun sendPhoneCode(phone: String): ResetCodeTicket {
+        val payload = PhoneCodePayload(phone = phone.trim(), scene = "login")
         return api.post(
-            path = "/api/v1/auth/password/code",
-            body = json.encodeToString(ResetCodePayload.serializer(), payload),
+            path = "/api/v1/auth/phone/code",
+            body = json.encodeToString(PhoneCodePayload.serializer(), payload),
             deserializer = ResetCodeTicket.serializer(),
         )
     }
 
-    suspend fun sendResetCode(email: String): ResetCodeTicket = sendCode(email, "reset")
-
-    suspend fun resetPassword(email: String, code: String, password: String) {
-        val payload = ResetPasswordPayload(email = email.trim(), code = code.trim(), password = password)
-        api.postAck(
-            path = "/api/v1/auth/password/reset",
-            body = json.encodeToString(ResetPasswordPayload.serializer(), payload),
+    /** 手机号 + 验证码登录，验证码由 [sendPhoneCode] 下发。 */
+    suspend fun loginByPhone(phone: String, code: String): AuthUser {
+        val payload = PhoneLoginPayload(phone = phone.trim(), code = code.trim())
+        val user = api.post(
+            path = "/api/v1/auth/phone/login",
+            body = json.encodeToString(PhoneLoginPayload.serializer(), payload),
+            deserializer = AuthUser.serializer(),
         )
+        session.save(user.token, user.displayName, email = null, role = user.role)
+        return user
     }
 
     /** 退出登录：先下线、再通知服务端作废 Token，任何一步失败都照样清本机，避免卡在登录态。 */

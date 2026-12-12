@@ -18,6 +18,7 @@ import (
 // ServiceSet 服务层 Provider 集合
 var ServiceSet = wire.NewSet(
 	ProvideUserService,
+	ProvidePhoneCodeService,
 	ProvideAuthService,
 	ProvideAccountService,
 	ProvideArticleService,
@@ -56,23 +57,35 @@ func ProvideUserService(
 	return service.NewUserService(userRepo, cfg)
 }
 
-// ProvideAuthService 提供官网注册 / 找回密码服务
+// ProvidePhoneCodeService 提供统一的手机验证码服务
+func ProvidePhoneCodeService(
+	repo repository.VerifyCodeRepository,
+	sender sms.CodeSender,
+	cfg *config.Config,
+) *service.PhoneCodeService {
+	return service.NewPhoneCodeService(repo, sender, cfg)
+}
+
+// ProvideAuthService 提供官网注册 / 找回密码 / 手机号登录服务
 func ProvideAuthService(
 	userRepo repository.UserRepository,
+	accountRepo repository.AccountRepository,
 	codeRepo repository.EmailCodeRepository,
+	phoneCodes *service.PhoneCodeService,
 	cfg *config.Config,
 	mailer mail.Sender,
 ) service.AuthService {
-	return service.NewAuthService(userRepo, codeRepo, cfg, mailer)
+	return service.NewAuthService(userRepo, accountRepo, codeRepo, phoneCodes, cfg, mailer)
 }
 
 // ProvideAccountService 提供账户中心服务
 func ProvideAccountService(
 	userRepo repository.UserRepository,
 	accountRepo repository.AccountRepository,
+	phoneCodes *service.PhoneCodeService,
 	cfg *config.Config,
 ) service.AccountService {
-	return service.NewAccountService(userRepo, accountRepo, cfg)
+	return service.NewAccountService(userRepo, accountRepo, phoneCodes, cfg)
 }
 
 // ProvideArticleService 提供文章管理服务

@@ -220,6 +220,13 @@ func SeedArticleCategories(db *gorm.DB) error {
 
 // ensurePhoneBinding 用户还没有手机号绑定时，写入种子手机号；已有则保留用户自己的绑定。
 func ensurePhoneBinding(db *gorm.DB, userID, id, phone string) error {
+	// users.phone 是手机号登录的查询入口，和绑定关系保持一致；只在为空时补。
+	if err := db.Model(&model.User{}).
+		Where("id = ? AND (phone = '' OR phone IS NULL)", userID).
+		Update("phone", phone).Error; err != nil {
+		return err
+	}
+
 	var count int64
 	if err := db.Model(&model.UserBinding{}).
 		Where("user_id = ? AND provider = ?", userID, model.BindingProviderPhone).

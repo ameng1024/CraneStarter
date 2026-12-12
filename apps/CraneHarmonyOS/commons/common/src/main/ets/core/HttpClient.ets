@@ -29,10 +29,13 @@ export type TokenProvider = () => Promise<string | undefined>;
 export class HttpClient {
   private readonly baseUrl: string;
   private readonly tokenProvider: TokenProvider;
+  /** 401 统一出口：带 Token 仍被拒时清登录态并提示，业务层不用各写一遍。 */
+  private readonly onUnauthorized?: () => void;
 
-  constructor(baseUrl: string, tokenProvider: TokenProvider) {
+  constructor(baseUrl: string, tokenProvider: TokenProvider, onUnauthorized?: () => void) {
     this.baseUrl = baseUrl;
     this.tokenProvider = tokenProvider;
+    this.onUnauthorized = onUnauthorized;
   }
 
   async get<T>(path: string, query?: Record<string, string>): Promise<T> {
@@ -64,7 +67,8 @@ export class HttpClient {
         'Content-Type': 'application/json'
       };
       const token = await this.tokenProvider();
-      if (token !== undefined && token.length > 0) {
+      const hadToken = token !== undefined && token.length > 0;
+      if (hadToken) {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
@@ -78,6 +82,10 @@ export class HttpClient {
       });
 
       if (response.responseCode === 401) {
+        // 只有带着 Token 还被拒才是登录态失效；登录接口 401 是账号密码错误。
+        if (hadToken && this.onUnauthorized !== undefined) {
+          this.onUnauthorized();
+        }
         throw new ApiError('登录状态已失效，请重新登录', 401, false);
       }
       if (response.responseCode < 200 || response.responseCode >= 300) {

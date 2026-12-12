@@ -16,7 +16,10 @@ const (
 type User struct {
 	ID       string `json:"id" gorm:"primaryKey;type:varchar(36)"`
 	Username string `json:"username" gorm:"uniqueIndex;type:varchar(50);not null"`
-	Email    string `json:"email" gorm:"uniqueIndex;type:varchar(100);not null"`
+	Email    string `json:"email" gorm:"type:varchar(100);not null;default:'';index"`
+	// Phone 手机号，手机号注册的用户用它登录；邮箱注册的用户在绑定手机号后也会写入。
+	// 唯一性用部分索引保证（空手机号不参与），见 database.InitDB。
+	Phone    string `json:"phone" gorm:"type:varchar(20);not null;default:'';index"`
 	Password string `json:"-" gorm:"type:varchar(255);not null"`
 	Age      int    `json:"age" gorm:"type:int"`
 	Role     string `json:"role" gorm:"type:varchar(20);not null;default:'user';index"`
@@ -92,15 +95,20 @@ func (UserNotificationSetting) TableName() string {
 	return "user_notification_settings"
 }
 
-// VerifyCode 手机号绑定验证码。开发环境由接口直接回传，生产环境应接短信通道。
+// VerifyCode 手机验证码。登录 / 注册 / 重置密码 / 绑定手机号共用一条记录表，
+// 用 scene 区分场景。新记录只存 sha256(secret:code)，Code 列保留兼容历史数据。
 type VerifyCode struct {
-	ID        uint      `json:"id" gorm:"primaryKey;autoIncrement"`
-	Phone     string    `json:"phone" gorm:"index;type:varchar(20);not null"`
-	Code      string    `json:"code" gorm:"type:varchar(10);not null"`
-	Scene     string    `json:"scene" gorm:"type:varchar(20);not null"`
-	ExpiresAt time.Time `json:"expires_at"`
-	Used      bool      `json:"used" gorm:"not null;default:false"`
-	CreatedAt time.Time `json:"created_at"`
+	ID        uint       `json:"id" gorm:"primaryKey;autoIncrement"`
+	Phone     string     `json:"phone" gorm:"index:idx_phone_scene;type:varchar(20);not null"`
+	Code      string     `json:"-" gorm:"type:varchar(10);not null;default:''"` // 历史字段，新记录为空
+	CodeHash  string     `json:"-" gorm:"type:varchar(64);not null;default:''"`
+	Scene     string     `json:"scene" gorm:"index:idx_phone_scene;type:varchar(20);not null"`
+	IP        string     `json:"ip" gorm:"type:varchar(64);not null;default:''"`
+	Attempts  int        `json:"attempts" gorm:"not null;default:0"`
+	ExpiresAt time.Time  `json:"expires_at"`
+	Used      bool       `json:"used" gorm:"not null;default:false"`
+	UsedAt    *time.Time `json:"used_at"`
+	CreatedAt time.Time  `json:"created_at"`
 }
 
 // TableName 指定表名

@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// 官网上的合规文件。slug 与 `apps/crane-web/app/legal/documents.ts` 一一对应，
 /// 两边任一处增删文档时另一处要同步改，否则会跳到 404。
@@ -22,6 +23,15 @@ enum WebLinks {
 
     static var website: URL {
         URL(string: baseURL + "/") ?? URL(string: "https://crane.aurvis.com.cn")!
+    }
+
+    /// 注册、找回密码只在官网提供，原生端不开页面。
+    static var registerURL: URL {
+        URL(string: baseURL + "/register") ?? URL(string: "https://crane.aurvis.com.cn/register")!
+    }
+
+    static var forgotPasswordURL: URL {
+        URL(string: baseURL + "/forgot-password") ?? URL(string: "https://crane.aurvis.com.cn/forgot-password")!
     }
 
     /// 每次读取都重新取文案，App 内切换语言后立刻生效。
@@ -70,6 +80,11 @@ enum WebLinks {
                 tint: AppColor.secondary
             ),
         ]
+    }
+
+    /// 统一走 UIApplication 打开外链；回调告诉调用方有没有成功，失败时页面可以提示。
+    static func open(_ url: URL, completion: @escaping (Bool) -> Void = { _ in }) {
+        UIApplication.shared.open(url, options: [:], completionHandler: completion)
     }
 
     static func legalURL(_ document: LegalDocument) -> URL? {

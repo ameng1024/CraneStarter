@@ -351,6 +351,9 @@ func (h *Handler) Login(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.LoginRequest](c)
 
 	limiterKey := fmt.Sprintf("login:%s:%s", c.ClientIP(), strings.ToLower(strings.TrimSpace(req.Username)))
+	if req.Type == "mobile" {
+		limiterKey = fmt.Sprintf("login:%s:%s", c.ClientIP(), req.Phone)
+	}
 	if wait := loginLimiter.Blocked(limiterKey); wait > 0 {
 		minutes := int(wait.Minutes()) + 1
 		response.Error(c, 429, fmt.Sprintf("登录失败次数过多，请 %d 分钟后再试", minutes))
@@ -425,15 +428,23 @@ func (h *Handler) Login(c *gin.Context) {
 func (h *Handler) SendLoginCode(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.SendCodeRequest](c)
 
-	resp, err := h.accountService.SendLoginCode(c.Request.Context(), req)
+	resp, err := h.accountService.SendLoginCode(c.Request.Context(), req, c.ClientIP())
 	if err != nil {
 		switch {
 		case errors.Is(err, service.ErrNotSystemAccount):
 			response.Forbidden(c, "该手机号未绑定系统账号")
 		case errors.Is(err, service.ErrInvalidPhone):
 			response.BadRequest(c, "请输入正确的手机号")
+		case errors.Is(err, service.ErrCodeTooFrequent):
+			response.BadRequest(c, "验证码发送过于频繁，请 60 秒后再试")
+		case errors.Is(err, service.ErrCodeTooMany):
+			response.BadRequest(c, "该手机号今日验证码发送次数过多，请稍后再试")
+		case errors.Is(err, service.ErrSMSNotConfigured):
+			response.Error(c, 503, "短信服务未配置，暂时无法发送验证码")
 		default:
-			response.InternalError(c, err)
+			if !writeSMSProviderError(c, err) {
+				response.InternalError(c, err)
+			}
 		}
 		return
 	}

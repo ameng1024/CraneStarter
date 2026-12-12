@@ -11,6 +11,7 @@ import (
 var RepositorySet = wire.NewSet(
 	ProvideUserRepository,
 	ProvideEmailCodeRepository,
+	ProvideVerifyCodeRepository,
 	ProvideAccountRepository,
 	ProvideArticleRepository,
 	ProvideSiteAssetRepository,
@@ -75,4 +76,9 @@ func ProvideDictionaryRepository(db *gorm.DB) repository.DictionaryRepository {
 // ProvideMediaRepository 提供媒体素材仓储
 func ProvideMediaRepository(db *gorm.DB) repository.MediaRepository {
 	return repository.NewMediaRepository(db)
+}
+
+// ProvideVerifyCodeRepository 提供手机验证码仓储
+func ProvideVerifyCodeRepository(db *gorm.DB) repository.VerifyCodeRepository {
+	return repository.NewVerifyCodeRepository(db)
 }

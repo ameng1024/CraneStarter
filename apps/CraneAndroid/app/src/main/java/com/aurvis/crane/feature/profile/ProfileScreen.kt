@@ -260,6 +260,7 @@ private fun AccountCard(
         ?: sessionProfile?.username
         ?: stringResource(R.string.profile_name_signed_in)
     val email = remote?.email?.takeIf { it.isNotBlank() } ?: sessionProfile?.email.orEmpty()
+    val phone = remote?.phone?.takeIf { it.isNotBlank() }.orEmpty()
     val role = remote?.role?.takeIf { it.isNotBlank() } ?: sessionProfile?.role.orEmpty()
     val isAdmin = role.equals("admin", ignoreCase = true)
 
@@ -308,6 +309,7 @@ private fun AccountCard(
                 Text(
                     text = when {
                         loggedIn && email.isNotBlank() -> email
+                        loggedIn && phone.isNotBlank() -> phone
                         loggedIn -> stringResource(R.string.profile_hint_signed_in)
                         else -> stringResource(R.string.profile_hint_guest)
                     },

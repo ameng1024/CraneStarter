@@ -31,6 +31,15 @@ class AuthValidationTest {
     }
 
     @Test
+    fun `phone must be eleven digits starting with 1 3-9`() {
+        assertNull(AuthValidation.phoneIssue("13712340001"))
+        assertEquals("请填写手机号", AuthValidation.phoneIssue("  "))
+        assertEquals("请输入正确的 11 位手机号", AuthValidation.phoneIssue("1371234000"))
+        assertEquals("请输入正确的 11 位手机号", AuthValidation.phoneIssue("12712340001"))
+        assertEquals("请输入正确的 11 位手机号", AuthValidation.phoneIssue("1371234000a"))
+    }
+
+    @Test
     fun `code must be six digits`() {
         assertNull(AuthValidation.codeIssue("123456"))
         assertEquals("验证码为 6 位数字", AuthValidation.codeIssue("12345"))

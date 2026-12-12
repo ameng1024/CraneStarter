@@ -208,18 +208,23 @@ func (s *userService) Delete(ctx context.Context, id string) error {
 
 func (s *userService) Login(ctx context.Context, req *dto.LoginRequest, ip string) (*dto.LoginResponse, error) {
 	username := strings.TrimSpace(req.Username)
-	if username == "" || req.Password == "" {
+	phone := normalizePhone(req.Phone)
+	if (username == "" && phone == "") || req.Password == "" {
 		return nil, ErrUserNotFound
 	}
 
-	// 用户名或邮箱都能登录
+	// 用户名、邮箱、手机号都能登录。手机号账号默认没有密码，
+	// 走「手机号验证码重置密码」设置后才可用。
 	var (
 		user *model.User
 		err  error
 	)
-	if strings.Contains(username, "@") {
+	switch {
+	case username == "":
+		user, err = s.userRepo.GetByPhone(ctx, phone)
+	case strings.Contains(username, "@"):
 		user, err = s.userRepo.GetByEmail(ctx, strings.ToLower(username))
-	} else {
+	default:
 		user, err = s.userRepo.GetByUsername(ctx, username)
 	}
 	if err != nil {
@@ -267,10 +272,16 @@ func issueLoginToken(
 		return nil, err
 	}
 
+	nickname := user.Nickname
+	if nickname == "" {
+		nickname = user.Username
+	}
 	return &dto.LoginResponse{
 		Token:    token,
 		UserID:   user.ID,
 		Username: user.Username,
+		Nickname: nickname,
+		Phone:    user.Phone,
 		Role:     user.Role,
 	}, nil
 }
@@ -408,6 +419,7 @@ func (s *userService) toUserResponse(user *model.User) *dto.UserResponse {
 		Username:    user.Username,
 		Nickname:    user.Nickname,
 		Email:       user.Email,
+		Phone:       user.Phone,
 		Avatar:      user.Avatar,
 		Role:        user.Role,
 		Age:         user.Age,

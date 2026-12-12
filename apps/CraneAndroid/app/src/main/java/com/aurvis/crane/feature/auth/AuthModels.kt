@@ -9,8 +9,13 @@ data class AuthUser(
     val token: String,
     @SerialName("user_id") val userId: String = "",
     val username: String = "",
+    val nickname: String = "",
+    val phone: String = "",
     val role: String = "",
-)
+) {
+    /** 手机号注册的账号 username 是占位串，优先用昵称展示。 */
+    val displayName: String get() = nickname.ifBlank { phone.ifBlank { username } }
+}
 
 /** `POST /api/v1/auth/login` 请求体，`audience=web` 才允许普通用户登录。 */
 @Serializable
@@ -21,24 +26,6 @@ internal data class LoginPayload(
     val password: String,
 )
 
-/** `POST /api/v1/auth/register` 请求体，`agree` 必须为 true。 */
-@Serializable
-internal data class RegisterPayload(
-    val username: String,
-    val email: String,
-    val password: String,
-    val code: String,
-    val nickname: String = "",
-    val agree: Boolean = true,
-)
-
-/** `POST /api/v1/auth/password/code` 请求体。 */
-@Serializable
-internal data class ResetCodePayload(
-    val email: String,
-    val scene: String = "reset",
-)
-
 /** 发码结果；本地未配 SMTP 时后端会在 `debug_code` 里回验证码。 */
 @Serializable
 data class ResetCodeTicket(
@@ -47,12 +34,18 @@ data class ResetCodeTicket(
     @SerialName("debug_code") val debugCode: String? = null,
 )
 
-/** `POST /api/v1/auth/password/reset` 请求体。 */
+/** `POST /api/v1/auth/login` 的手机号验证码登录请求体。 */
 @Serializable
-internal data class ResetPasswordPayload(
-    val email: String,
+internal data class PhoneLoginPayload(
+    val phone: String,
     val code: String,
-    val password: String,
+)
+
+/** `POST /api/v1/auth/phone/code` 请求体，场景固定 login。 */
+@Serializable
+internal data class PhoneCodePayload(
+    val phone: String,
+    val scene: String,
 )
 
 /** `/account/profile` 返回体里 App 要展示的部分。 */
@@ -62,6 +55,7 @@ data class AccountProfile(
     val username: String = "",
     val nickname: String = "",
     val email: String = "",
+    val phone: String = "",
     val role: String = "",
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("last_login_at") val lastLoginAt: String = "",

@@ -26,9 +26,14 @@ final class AppContainer {
         cache = FileCache()
 
         let baseURL = config.apiBaseURL ?? URL(string: "https://api.invalid")!
-        let apiClient = APIClient(baseURL: baseURL) { [session] in
-            await session.token
-        }
+        let apiClient = APIClient(
+            baseURL: baseURL,
+            tokenProvider: { [session] in await session.token },
+            onUnauthorized: { [session] in
+                // 任一接口 401 都走这里：清 Token，根视图弹「登录已失效」。
+                await MainActor.run { session.expire() }
+            }
+        )
         api = apiClient
         updates = AppUpdateCenter(currentVersion: config.version) { version in
             try await AppUpdateRepository(api: apiClient).check(version: version)

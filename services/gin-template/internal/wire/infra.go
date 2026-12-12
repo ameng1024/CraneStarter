@@ -13,6 +13,7 @@ import (
 	"aurvis.cn/crane-starter/gin-template/pkg/config"
 	"aurvis.cn/crane-starter/gin-template/pkg/database"
 	"aurvis.cn/crane-starter/gin-template/pkg/mail"
+	"aurvis.cn/crane-starter/gin-template/pkg/sms"
 	"aurvis.cn/crane-starter/gin-template/pkg/storage"
 )
 
@@ -31,6 +32,7 @@ var InfraSet = wire.NewSet(
 	ProvidePresenceService,
 	ProvideStorage,
 	ProvideMailer,
+	ProvideCodeSender,
 )
 
 // ProvideConfig 提供配置
@@ -67,4 +69,9 @@ func ProvideMailer(cfg *config.Config) mail.Sender {
 // ProvideStorage 提供静态文件存储（腾讯云 COS）
 func ProvideStorage(cfg *config.Config) storage.Uploader {
 	return storage.NewCOS(cfg.COS)
+}
+
+// ProvideCodeSender 提供腾讯云短信验证码通道（登录 / 注册 / 重置密码共用）
+func ProvideCodeSender(cfg *config.Config) sms.CodeSender {
+	return sms.NewCodeSender(cfg.SMS.Tencent)
 }

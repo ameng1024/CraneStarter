@@ -70,6 +70,11 @@ export class WebLinks {
 
   static readonly icpQuery: string = 'https://beian.miit.gov.cn/';
 
+  /** 注册、找回密码只在官网做，原生端不开页面。 */
+  static readonly registerUrl: string = `${AppConfig.webBaseUrl}/register`;
+
+  static readonly forgotPasswordUrl: string = `${AppConfig.webBaseUrl}/forgot-password`;
+
   static legalUrl(slug: string): string {
     return `${AppConfig.webBaseUrl}/legal/${slug}`;
   }

@@ -88,6 +88,32 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 		return nil, err
 	}
 
+	// 手机号注册的用户没有邮箱：邮箱唯一约束改成「非空才唯一」的部分索引，
+	// 否则第二个手机号用户的空邮箱会撞唯一键。
+	// 旧版本 users.email 上有全量唯一索引，先拆掉再建部分索引（幂等）。
+	if err := db.Exec(`DROP INDEX IF EXISTS idx_users_email`).Error; err != nil {
+		return nil, err
+	}
+	if err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique
+		ON users (email) WHERE email <> ''`).Error; err != nil {
+		return nil, err
+	}
+	// 历史库的手机号只存在 user_bindings 里，先回填到 users.phone，手机号登录才能命中。
+	if err := db.Exec(`UPDATE users u SET phone = b.account
+		FROM (
+			SELECT DISTINCT ON (account) user_id, account
+			FROM user_bindings
+			WHERE provider = 'phone' AND account <> ''
+			ORDER BY account, bound_at
+		) b
+		WHERE b.user_id = u.id AND u.phone = ''`).Error; err != nil {
+		return nil, err
+	}
+	if err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone_unique
+		ON users (phone) WHERE phone <> ''`).Error; err != nil {
+		return nil, err
+	}
+
 	// 渠道交易号唯一：同一笔微信 / 支付宝 / 苹果交易只能对应一条订单，防止重复发放权益。
 	// 空交易号（未支付订单）不参与唯一约束，用部分索引。
 	if err := db.Exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_orders_channel_trade

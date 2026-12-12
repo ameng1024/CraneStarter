@@ -15,12 +15,15 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,11 +47,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.aurvis.crane.R
+import com.aurvis.crane.core.web.WebLinks
+import com.aurvis.crane.core.web.openWebPage
 import com.aurvis.crane.core.design.CraneBackground
 import com.aurvis.crane.core.navigation.AboutRoute
 import com.aurvis.crane.core.navigation.AuthLoginRoute
-import com.aurvis.crane.core.navigation.AuthRegisterRoute
-import com.aurvis.crane.core.navigation.AuthResetRoute
 import com.aurvis.crane.core.navigation.BusinessRoute
 import com.aurvis.crane.core.navigation.ComponentsRoute
 import com.aurvis.crane.core.navigation.DatabaseDemoRoute
@@ -71,8 +74,6 @@ import com.aurvis.crane.feature.business.BusinessScreen
 import com.aurvis.crane.feature.components.ComponentsScreen
 import com.aurvis.crane.feature.demo.DatabaseDemoScreen
 import com.aurvis.crane.feature.auth.LoginScreen
-import com.aurvis.crane.feature.auth.RegisterScreen
-import com.aurvis.crane.feature.auth.ResetPasswordScreen
 import com.aurvis.crane.feature.demo.MemberDemoScreen
 import com.aurvis.crane.feature.demo.ScreenAdaptDemoScreen
 import com.aurvis.crane.feature.demo.NavArgsDemoScreen
@@ -102,11 +103,21 @@ private const val READ_MESSAGE_RESULT = "read_message_id"
  */
 @Composable
 fun CraneApp(container: AppContainer) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val navController = rememberNavController()
     val token by container.session.token.collectAsStateWithLifecycle(initialValue = null)
     val sessionProfile by container.session.profile.collectAsStateWithLifecycle(initialValue = null)
     val loggedIn = !token.isNullOrBlank()
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val sessionExpiredText = stringResource(R.string.auth_session_expired)
+
+    // 任一接口带着 Token 被 401：容器已清登录态，这里只负责提示一次。
+    LaunchedEffect(container) {
+        container.sessionExpired.collect {
+            snackbarHostState.showSnackbar(sessionExpiredText)
+        }
+    }
 
     // 在线状态：前台立即心跳、之后每 30s 一次，切后台停止；服务端 TTL 90s 会自动判离线。
     // 未登录时上报器内部直接跳过，不做无意义请求。
@@ -174,6 +185,7 @@ fun CraneApp(container: AppContainer) {
         ) {
             Scaffold(
                 containerColor = Color.Transparent,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (showBottomBar) {
                         val itemColors = NavigationBarItemDefaults.colors(
@@ -267,7 +279,7 @@ fun CraneApp(container: AppContainer) {
                             messages = container.messages,
                             versionName = container.config.versionName,
                             onSignIn = { navController.navigate(AuthLoginRoute) },
-                            onSignUp = { navController.navigate(AuthRegisterRoute) },
+                            onSignUp = { context.openWebPage(WebLinks.registerUrl) },
                             onSignOut = { scope.launch { container.auth.logout() } },
                             onOpenMessages = {
                                 navController.navigate(MessagesRoute)
@@ -401,8 +413,8 @@ fun CraneApp(container: AppContainer) {
                         LoginScreen(
                             repository = container.auth,
                             onBack = { navController.popBackStack() },
-                            onOpenRegister = { navController.navigate(AuthRegisterRoute) },
-                            onOpenReset = { navController.navigate(AuthResetRoute) },
+                            onOpenRegister = { context.openWebPage(WebLinks.registerUrl) },
+                            onOpenReset = { context.openWebPage(WebLinks.forgotPasswordUrl) },
                             onSignedIn = {
                                 scope.launch { container.presence.beat() }
                                 leaveAuth()
@@ -410,30 +422,7 @@ fun CraneApp(container: AppContainer) {
                         )
                     }
 
-                    composable<AuthRegisterRoute> {
-                        RegisterScreen(
-                            repository = container.auth,
-                            onBack = { navController.popBackStack() },
-                            onOpenLogin = { navController.navigate(AuthLoginRoute) { launchSingleTop = true } },
-                            onDone = {
-                                scope.launch { container.presence.beat() }
-                                leaveAuth()
-                            },
-                        )
-                    }
 
-                    composable<AuthResetRoute> {
-                        ResetPasswordScreen(
-                            repository = container.auth,
-                            onBack = { navController.popBackStack() },
-                            onOpenLogin = {
-                                navController.navigate(AuthLoginRoute) {
-                                    popUpTo<AuthResetRoute> { inclusive = true }
-                                    launchSingleTop = true
-                                }
-                            },
-                        )
-                    }
 
                     composable<ScreenAdaptDemoRoute> {
                         ScreenAdaptDemoScreen(

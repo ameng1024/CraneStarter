@@ -52,10 +52,19 @@ mail:
   from: ""
   from_name: CraneStarter
 
-# 可选的站内消息短信提醒。使用不含变量的阿里云审核通过的通知模板。
+# 短信通道。
+# 腾讯云：验证码短信，登录 / 注册 / 重置密码 / 绑定手机号共用同一个模板，模板变量 {1}=验证码。
+# 阿里云：可选的站内信提醒，使用不含变量的审核通过通知模板。
 sms:
   region: cn-hangzhou
   access_key_id: ""
   access_key_secret: ""
   sign_name: ""
   template_code: ""
+  tencent:
+    secret_id: ""
+    secret_key: ""
+    sdk_app_id: ""
+    sign_name: "" # 腾讯云短信签名，如「杭州极光新视科技」（需报备成功）
+    template_id: "2797623" # 验证码为：{1}，您正在使用，若非本人操作，请勿泄露。
+    region: ap-guangzhou

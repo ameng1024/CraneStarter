@@ -1035,6 +1035,202 @@
     {
       "name": "update_failed",
       "value": "检查更新失败，请稍后重试"
+    },
+    {
+      "name": "auth_login_tab_password",
+      "value": "密码登录"
+    },
+    {
+      "name": "auth_login_tab_phone",
+      "value": "验证码登录"
+    },
+    {
+      "name": "auth_phone_label",
+      "value": "手机号"
+    },
+    {
+      "name": "auth_phone_hint",
+      "value": "11 位手机号"
+    },
+    {
+      "name": "auth_code_label",
+      "value": "验证码"
+    },
+    {
+      "name": "auth_code_hint",
+      "value": "6 位验证码"
+    },
+    {
+      "name": "auth_send_code",
+      "value": "获取验证码"
+    },
+    {
+      "name": "auth_resend_code",
+      "value": "重新获取"
+    },
+    {
+      "name": "auth_send_code_sending",
+      "value": "发送中"
+    },
+    {
+      "name": "auth_debug_code_filled",
+      "value": "测试环境验证码已自动填入"
+    },
+    {
+      "name": "auth_forgot",
+      "value": "忘记密码"
+    },
+    {
+      "name": "auth_register_link",
+      "value": "注册新账号"
+    },
+    {
+      "name": "auth_register_title",
+      "value": "注册"
+    },
+    {
+      "name": "auth_register_tab_email",
+      "value": "邮箱注册"
+    },
+    {
+      "name": "auth_register_tab_phone",
+      "value": "手机号注册"
+    },
+    {
+      "name": "auth_username_label",
+      "value": "用户名"
+    },
+    {
+      "name": "auth_username_hint",
+      "value": "6–20 位，不含空格"
+    },
+    {
+      "name": "auth_email_label",
+      "value": "邮箱"
+    },
+    {
+      "name": "auth_email_hint",
+      "value": "name@example.com"
+    },
+    {
+      "name": "auth_password_label",
+      "value": "密码"
+    },
+    {
+      "name": "auth_password_hint",
+      "value": "至少 8 位，含字母和数字"
+    },
+    {
+      "name": "auth_confirm_password",
+      "value": "确认密码"
+    },
+    {
+      "name": "auth_confirm_password_hint",
+      "value": "再输入一次"
+    },
+    {
+      "name": "auth_nickname_optional",
+      "value": "昵称（选填）"
+    },
+    {
+      "name": "auth_nickname_hint",
+      "value": "留空则自动生成"
+    },
+    {
+      "name": "auth_register_action",
+      "value": "注册"
+    },
+    {
+      "name": "auth_register_success",
+      "value": "注册成功"
+    },
+    {
+      "name": "auth_register_success_hint",
+      "value": "已自动登录"
+    },
+    {
+      "name": "auth_start",
+      "value": "开始使用"
+    },
+    {
+      "name": "auth_has_account",
+      "value": "已有账号，去登录"
+    },
+    {
+      "name": "auth_reset_title",
+      "value": "找回密码"
+    },
+    {
+      "name": "auth_reset_tab_email",
+      "value": "邮箱找回"
+    },
+    {
+      "name": "auth_reset_tab_phone",
+      "value": "手机号找回"
+    },
+    {
+      "name": "auth_new_password",
+      "value": "新密码"
+    },
+    {
+      "name": "auth_confirm_new_password",
+      "value": "确认新密码"
+    },
+    {
+      "name": "auth_reset_action",
+      "value": "重置密码"
+    },
+    {
+      "name": "auth_reset_success",
+      "value": "密码已重置"
+    },
+    {
+      "name": "auth_reset_success_hint",
+      "value": "旧登录已全部失效，请用新密码重新登录"
+    },
+    {
+      "name": "auth_back_login",
+      "value": "返回登录"
+    },
+    {
+      "name": "auth_current_account",
+      "value": "当前账号"
+    },
+    {
+      "name": "auth_session_expired",
+      "value": "登录已失效，请重新登录"
+    },
+    {
+      "name": "auth_session_expired_action",
+      "value": "知道了"
+    },
+    {
+      "name": "auth_agreement_prefix",
+      "value": "我已阅读并同意"
+    },
+    {
+      "name": "auth_agreement_terms",
+      "value": "《用户协议》"
+    },
+    {
+      "name": "auth_agreement_and",
+      "value": "和"
+    },
+    {
+      "name": "auth_agreement_privacy",
+      "value": "《隐私政策》"
+    },
+    {
+      "name": "auth_agree_dialog_title",
+      "value": "请先勾选协议"
+    },
+    {
+      "name": "auth_agree_dialog_body",
+      "value": "登录前需要勾选并同意《用户协议》与《隐私政策》。"
+    },
+    {
+      "name": "auth_agree_dialog_confirm",
+      "value": "同意并继续"
     }
   ]
 }

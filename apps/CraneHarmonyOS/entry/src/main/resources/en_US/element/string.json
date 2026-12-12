@@ -1035,6 +1035,202 @@
     {
       "name": "update_failed",
       "value": "Couldn't check for updates. Please try again later."
+    },
+    {
+      "name": "auth_login_tab_password",
+      "value": "Password"
+    },
+    {
+      "name": "auth_login_tab_phone",
+      "value": "Code"
+    },
+    {
+      "name": "auth_phone_label",
+      "value": "Phone"
+    },
+    {
+      "name": "auth_phone_hint",
+      "value": "11-digit phone number"
+    },
+    {
+      "name": "auth_code_label",
+      "value": "Code"
+    },
+    {
+      "name": "auth_code_hint",
+      "value": "6-digit code"
+    },
+    {
+      "name": "auth_send_code",
+      "value": "Send code"
+    },
+    {
+      "name": "auth_resend_code",
+      "value": "Resend"
+    },
+    {
+      "name": "auth_send_code_sending",
+      "value": "Sending"
+    },
+    {
+      "name": "auth_debug_code_filled",
+      "value": "Test code filled in automatically"
+    },
+    {
+      "name": "auth_forgot",
+      "value": "Forgot password"
+    },
+    {
+      "name": "auth_register_link",
+      "value": "Create account"
+    },
+    {
+      "name": "auth_register_title",
+      "value": "Sign up"
+    },
+    {
+      "name": "auth_register_tab_email",
+      "value": "Email"
+    },
+    {
+      "name": "auth_register_tab_phone",
+      "value": "Phone"
+    },
+    {
+      "name": "auth_username_label",
+      "value": "Username"
+    },
+    {
+      "name": "auth_username_hint",
+      "value": "6–20 characters, no spaces"
+    },
+    {
+      "name": "auth_email_label",
+      "value": "Email"
+    },
+    {
+      "name": "auth_email_hint",
+      "value": "name@example.com"
+    },
+    {
+      "name": "auth_password_label",
+      "value": "Password"
+    },
+    {
+      "name": "auth_password_hint",
+      "value": "At least 8 characters, letters and numbers"
+    },
+    {
+      "name": "auth_confirm_password",
+      "value": "Confirm password"
+    },
+    {
+      "name": "auth_confirm_password_hint",
+      "value": "Enter it again"
+    },
+    {
+      "name": "auth_nickname_optional",
+      "value": "Nickname (optional)"
+    },
+    {
+      "name": "auth_nickname_hint",
+      "value": "Leave blank to auto-generate"
+    },
+    {
+      "name": "auth_register_action",
+      "value": "Sign up"
+    },
+    {
+      "name": "auth_register_success",
+      "value": "Signed up"
+    },
+    {
+      "name": "auth_register_success_hint",
+      "value": "Signed in automatically"
+    },
+    {
+      "name": "auth_start",
+      "value": "Get started"
+    },
+    {
+      "name": "auth_has_account",
+      "value": "Already have an account? Sign in"
+    },
+    {
+      "name": "auth_reset_title",
+      "value": "Reset password"
+    },
+    {
+      "name": "auth_reset_tab_email",
+      "value": "Email"
+    },
+    {
+      "name": "auth_reset_tab_phone",
+      "value": "Phone"
+    },
+    {
+      "name": "auth_new_password",
+      "value": "New password"
+    },
+    {
+      "name": "auth_confirm_new_password",
+      "value": "Confirm new password"
+    },
+    {
+      "name": "auth_reset_action",
+      "value": "Reset password"
+    },
+    {
+      "name": "auth_reset_success",
+      "value": "Password reset"
+    },
+    {
+      "name": "auth_reset_success_hint",
+      "value": "All previous sessions are invalid. Sign in with your new password."
+    },
+    {
+      "name": "auth_back_login",
+      "value": "Back to sign in"
+    },
+    {
+      "name": "auth_current_account",
+      "value": "Current account"
+    },
+    {
+      "name": "auth_session_expired",
+      "value": "Session expired. Please sign in again."
+    },
+    {
+      "name": "auth_session_expired_action",
+      "value": "Got it"
+    },
+    {
+      "name": "auth_agreement_prefix",
+      "value": "I have read and agree to "
+    },
+    {
+      "name": "auth_agreement_terms",
+      "value": "Terms of Service"
+    },
+    {
+      "name": "auth_agreement_and",
+      "value": " and "
+    },
+    {
+      "name": "auth_agreement_privacy",
+      "value": "Privacy Policy"
+    },
+    {
+      "name": "auth_agree_dialog_title",
+      "value": "Please check the agreement first"
+    },
+    {
+      "name": "auth_agree_dialog_body",
+      "value": "To continue, please accept the Terms of Service and Privacy Policy."
+    },
+    {
+      "name": "auth_agree_dialog_confirm",
+      "value": "Agree and continue"
     }
   ]
 }

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -334,5 +335,28 @@ fun AuthSwitchLine(
                 .clickable(onClick = onClick)
                 .padding(horizontal = 4.dp, vertical = 2.dp),
         )
+    }
+}
+
+/** 登录 / 注册 / 找回密码的方式切换：同一张卡里二选一，不额外占页面高度。 */
+@Composable
+fun AuthModeTabs(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        options.forEachIndexed { index, label ->
+            FilterChip(
+                selected = index == selectedIndex,
+                onClick = { onSelect(index) },
+                label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }

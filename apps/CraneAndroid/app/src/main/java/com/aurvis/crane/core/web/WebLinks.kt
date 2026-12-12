@@ -27,6 +27,12 @@ object WebLinks {
         LegalDocument("open-source-notices", R.string.legal_open_source),
     )
 
+    /** 注册走官网，原生端不提供注册页。 */
+    val registerUrl: String get() = "${AppConfig.webBaseUrl}/register"
+
+    /** 找回密码同样走官网。 */
+    val forgotPasswordUrl: String get() = "${AppConfig.webBaseUrl}/forgot-password"
+
     /** 单份合规文件的地址，例如 https://crane.aurvis.com.cn/legal/privacy-policy */
     fun legalUrl(slug: String): String = "${AppConfig.webBaseUrl}/legal/$slug"
 

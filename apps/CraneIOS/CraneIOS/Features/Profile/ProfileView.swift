@@ -62,7 +62,7 @@ struct ProfileView: View {
                     HStack(spacing: 8) {
                         Group {
                             if isSignedIn {
-                                Text(L("CraneStarter 用户"))
+                                Text(container.session.displayName ?? L("当前账号"))
                             } else {
                                 Text(L("登录 / 注册"))
                             }

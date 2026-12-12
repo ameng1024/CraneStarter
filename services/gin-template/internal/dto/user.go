@@ -75,6 +75,8 @@ type LoginResponse struct {
 	Token    string `json:"token"`
 	UserID   string `json:"user_id"`
 	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+	Phone    string `json:"phone"`
 	Role     string `json:"role"`
 }
 
@@ -84,6 +86,7 @@ type UserResponse struct {
 	Username    string `json:"username"`
 	Nickname    string `json:"nickname"`
 	Email       string `json:"email"`
+	Phone       string `json:"phone"`
 	Avatar      string `json:"avatar"`
 	Role        string `json:"role"`
 	Age         int    `json:"age"`

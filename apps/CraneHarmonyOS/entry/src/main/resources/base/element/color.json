@@ -55,6 +55,14 @@
     {
       "name": "start_window_background",
       "value": "#F6F2E9"
+    },
+    {
+      "name": "danger",
+      "value": "#A93A3A"
+    },
+    {
+      "name": "danger_soft",
+      "value": "#F7E7E7"
     }
   ]
 }

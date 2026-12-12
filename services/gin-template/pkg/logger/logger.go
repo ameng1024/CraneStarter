@@ -41,21 +41,33 @@ func Sync() {
 
 // Info 信息日志
 func Info(msg string, fields ...zap.Field) {
+	if log == nil {
+		return
+	}
 	log.Info(msg, fields...)
 }
 
 // Error 错误日志
 func Error(msg string, fields ...zap.Field) {
+	if log == nil {
+		return
+	}
 	log.Error(msg, fields...)
 }
 
 // Warn 警告日志
 func Warn(msg string, fields ...zap.Field) {
+	if log == nil {
+		return
+	}
 	log.Warn(msg, fields...)
 }
 
 // Debug 调试日志
 func Debug(msg string, fields ...zap.Field) {
+	if log == nil {
+		return
+	}
 	log.Debug(msg, fields...)
 }
 

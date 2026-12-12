@@ -246,3 +246,38 @@ private func makeCheck(
         releaseNote: "修复已知问题"
     )
 }
+
+/// 表单校验口径：与后端 binding 对齐，前端只是提前拦一层。
+struct AuthValidationTests {
+    @Test
+    func usernameRules() {
+        #expect(AuthValidation.usernameIssue("abc") != nil)
+        #expect(AuthValidation.usernameIssue("abc123") == nil)
+        #expect(AuthValidation.usernameIssue("abc 123") != nil)
+        #expect(AuthValidation.usernameIssue(String(repeating: "a", count: 21)) != nil)
+    }
+
+    @Test
+    func accountRoutesByAtSign() {
+        #expect(AuthValidation.accountIssue("demo@example.com") == nil)
+        #expect(AuthValidation.accountIssue("demo@example") != nil)
+        #expect(AuthValidation.accountIssue("demo") != nil)
+        #expect(AuthValidation.accountIssue("goodname") == nil)
+    }
+
+    @Test
+    func passwordRules() {
+        #expect(AuthValidation.loginPasswordIssue("12345") != nil)
+        #expect(AuthValidation.loginPasswordIssue("123456") == nil)
+    }
+
+    @Test
+    func phoneAndCodeRules() {
+        #expect(AuthValidation.phoneIssue("13800138000") == nil)
+        #expect(AuthValidation.phoneIssue("12800138000") != nil)
+        #expect(AuthValidation.phoneIssue("1380013800") != nil)
+        #expect(AuthValidation.codeIssue("123456") == nil)
+        #expect(AuthValidation.codeIssue("12345") != nil)
+        #expect(AuthValidation.codeIssue("12345a") != nil)
+    }
+}

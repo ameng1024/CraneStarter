@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -19,10 +18,6 @@ type AccountRepository interface {
 
 	ListNotifications(ctx context.Context, userID string) ([]*model.UserNotificationSetting, error)
 	SaveNotification(ctx context.Context, item *model.UserNotificationSetting) error
-
-	CreateVerifyCode(ctx context.Context, code *model.VerifyCode) error
-	GetValidVerifyCode(ctx context.Context, phone, scene, code string) (*model.VerifyCode, error)
-	MarkVerifyCodeUsed(ctx context.Context, id uint) error
 }
 
 type accountRepository struct {
@@ -95,30 +90,4 @@ func (r *accountRepository) SaveNotification(ctx context.Context, item *model.Us
 	}
 	existing.Enabled = item.Enabled
 	return r.db.WithContext(ctx).Save(&existing).Error
-}
-
-func (r *accountRepository) CreateVerifyCode(ctx context.Context, code *model.VerifyCode) error {
-	return r.db.WithContext(ctx).Create(code).Error
-}
-
-func (r *accountRepository) GetValidVerifyCode(ctx context.Context, phone, scene, code string) (*model.VerifyCode, error) {
-	var item model.VerifyCode
-	err := r.db.WithContext(ctx).
-		Where("phone = ? AND scene = ? AND code = ? AND used = ? AND expires_at > ?", phone, scene, code, false, time.Now()).
-		Order("id DESC").
-		First(&item).Error
-	if err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return &item, nil
-}
-
-func (r *accountRepository) MarkVerifyCodeUsed(ctx context.Context, id uint) error {
-	return r.db.WithContext(ctx).
-		Model(&model.VerifyCode{}).
-		Where("id = ?", id).
-		Update("used", true).Error
 }

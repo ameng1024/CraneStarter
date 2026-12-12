@@ -201,10 +201,31 @@ Content-Type: application/json
   "data": {
     "token": "eyJhbGciOiJIUzI1NiIs...",
     "user_id": "123",
-    "username": "testuser"
+    "username": "testuser",
+    "nickname": "测试用户",
+    "phone": "13800138000",
+    "role": "user"
   }
 }
 ```
+
+**手机号验证码登录（登录 / 注册 / 重置密码共用腾讯云模板 `2797623`）：**
+
+```bash
+POST /api/v1/auth/phone/code
+{"phone":"13800138000","scene":"login"}   # scene: login / register / reset
+
+POST /api/v1/auth/phone/login
+{"phone":"13800138000","code":"123456"}
+
+POST /api/v1/auth/phone/register
+{"phone":"13800138000","code":"123456","nickname":"可选","agree":true}
+
+POST /api/v1/auth/phone/password/reset
+{"phone":"13800138000","code":"123456","password":"abc12345"}
+```
+
+未配置腾讯云短信时，开发环境响应带 `debug_code`，生产环境返回 503「短信服务未配置」。
 
 ### 用户管理
 
@@ -254,7 +275,10 @@ Authorization: Bearer <token>
 | `POST /api/v1/system/messages` | 管理员发布消息，请求的 `id` 使用 UUID，同一个 ID 最多发布一次 |
 | `GET /api/v1/system/messages/channels` | 查询管理员可用的外部提醒渠道 |
 
-邮件沿用 `MAIL_*` SMTP 配置。短信使用阿里云通知模板，配置 `SMS_ACCESS_KEY_ID`、`SMS_ACCESS_KEY_SECRET`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE`，或填写配置文件的 `sms` 小节。短信模板使用固定提醒文案，无需变量。短信只发给有绑定验证记录的手机号。
+邮件沿用 `MAIL_*` SMTP 配置。短信分两条通道：
+
+- **腾讯云（验证码）**：手机号登录、注册、重置密码、绑定手机号共用模板 `2797623`（`验证码为：{1}，您正在使用，若非本人操作，请勿泄露。`）。配置 `SMS_TENCENT_SECRET_ID`、`SMS_TENCENT_SECRET_KEY`、`SMS_TENCENT_SDK_APP_ID`、`SMS_TENCENT_SIGN_NAME`、`SMS_TENCENT_TEMPLATE_ID`，或配置文件的 `sms.tencent` 小节。缺任意一项视为未配置。
+- **阿里云（站内信提醒）**：使用不含变量的通知模板，配置 `SMS_ACCESS_KEY_ID`、`SMS_ACCESS_KEY_SECRET`、`SMS_SIGN_NAME`、`SMS_TEMPLATE_CODE`，或配置文件的 `sms` 小节。短信只发给有绑定验证记录的手机号。
 
 外部提醒尊重用户的消息通知设置，正文保留在站内。「已提交」表示服务商接受了请求。发送进程中断后，无法确认结果的任务会显示为「待确认」。
 

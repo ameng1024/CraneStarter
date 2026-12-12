@@ -12,6 +12,17 @@
         }
       }
     },
+    "11 位手机号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "11-digit phone number"
+          }
+        }
+      }
+    },
     "4 行内容按 %lld 列排": {
       "extractionState": "manual",
       "localizations": {
@@ -19,6 +30,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "4 rows, %lld per row"
+          }
+        }
+      }
+    },
+    "6 位验证码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6-digit code"
+          }
+        }
+      }
+    },
+    "6–20 位，不含空格": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6–20 characters, no spaces"
           }
         }
       }
@@ -157,6 +190,37 @@
         }
       }
     },
+    "name@example.com": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "name@example.com"
+          }
+        }
+      }
+    },
+    "《用户协议》": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terms of Service"
+          }
+        }
+      }
+    },
+    "《隐私政策》": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Policy"
+          }
+        }
+      }
+    },
     "一段随窗口放大的标题": {
       "extractionState": "manual",
       "localizations": {
@@ -234,6 +298,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Business pages pending"
+          }
+        }
+      }
+    },
+    "两次输入的密码不一致": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwords do not match"
           }
         }
       }
@@ -374,6 +449,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Push another level"
+          }
+        }
+      }
+    },
+    "再输入一次": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter it again"
           }
         }
       }
@@ -530,12 +616,44 @@
         }
       }
     },
+    "发现新版本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update available"
+          }
+        }
+      }
+    },
     "发起请求": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Send request"
+          }
+        }
+      }
+    },
+    "发送中": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending"
+          }
+        }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
           }
         }
       }
@@ -556,6 +674,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Same route, argument %lld"
+          }
+        }
+      }
+    },
+    "同意并继续": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agree and continue"
+          }
+        }
+      }
+    },
+    "同意用户协议与隐私政策": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept Terms of Service and Privacy Policy"
+          }
+        }
+      }
+    },
+    "和": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and "
           }
         }
       }
@@ -691,6 +839,72 @@
         }
       }
     },
+    "密码已重置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password reset"
+          }
+        }
+      }
+    },
+    "密码最长 64 位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password must be at most 64 characters"
+          }
+        }
+      }
+    },
+    "密码登录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        }
+      }
+    },
+    "密码至少 6 位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password must be at least 6 characters"
+          }
+        }
+      }
+    },
+    "密码至少 8 位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password must be at least 8 characters"
+          }
+        }
+      }
+    },
+    "密码需同时包含字母和数字": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password needs both letters and numbers"
+          }
+        }
+      }
+    },
     "导航": {
       "localizations": {
         "en": {
@@ -752,6 +966,16 @@
         }
       }
     },
+    "已勾选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked"
+          }
+        }
+      }
+    },
     "已收到你的反馈": {
       "localizations": {
         "en": {
@@ -772,6 +996,17 @@
         }
       }
     },
+    "已有账号，去登录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already have an account? Sign in"
+          }
+        }
+      }
+    },
     "已登录": {
       "localizations": {
         "en": {
@@ -788,6 +1023,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Signed in, member page unlocked"
+          }
+        }
+      }
+    },
+    "已自动登录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in automatically"
           }
         }
       }
@@ -862,6 +1108,17 @@
         }
       }
     },
+    "开始使用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get started"
+          }
+        }
+      }
+    },
     "开始改造": {
       "localizations": {
         "en": {
@@ -912,6 +1169,17 @@
         }
       }
     },
+    "当前已是最新版本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're on the latest version"
+          }
+        }
+      }
+    },
     "当前断点": {
       "extractionState": "manual",
       "localizations": {
@@ -919,6 +1187,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Breakpoint"
+          }
+        }
+      }
+    },
+    "当前版本 %@ → 最新版本 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current %@ → Latest %@"
+          }
+        }
+      }
+    },
+    "当前版本已停止支持，更新后才能继续使用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version is no longer supported. Update to continue."
           }
         }
       }
@@ -933,12 +1223,34 @@
         }
       }
     },
+    "当前账号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current account"
+          }
+        }
+      }
+    },
     "当前账号已登录，可直接退出": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "You are signed in and can sign out here."
+          }
+        }
+      }
+    },
+    "忘记密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forgot password"
           }
         }
       }
@@ -983,12 +1295,33 @@
         }
       }
     },
+    "我已阅读并同意": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I have read and agree to "
+          }
+        }
+      }
+    },
     "我的": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Profile"
+          }
+        }
+      }
+    },
+    "手机号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone"
           }
         }
       }
@@ -1003,12 +1336,56 @@
         }
       }
     },
+    "手机号找回": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone"
+          }
+        }
+      }
+    },
+    "手机号注册": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone"
+          }
+        }
+      }
+    },
     "打不开链接": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Cannot open link"
+          }
+        }
+      }
+    },
+    "找回密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset password"
+          }
+        }
+      }
+    },
+    "找回方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery method"
           }
         }
       }
@@ -1237,6 +1614,28 @@
         }
       }
     },
+    "新密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New password"
+          }
+        }
+      }
+    },
+    "新账号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New account"
+          }
+        }
+      }
+    },
     "方块 %lld pt": {
       "extractionState": "manual",
       "localizations": {
@@ -1258,12 +1657,45 @@
         }
       }
     },
+    "旧登录已全部失效，请用新密码重新登录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All previous sessions are invalid. Sign in with your new password."
+          }
+        }
+      }
+    },
+    "昵称（选填）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nickname (optional)"
+          }
+        }
+      }
+    },
     "暂无内容": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nothing here"
+          }
+        }
+      }
+    },
+    "暂未配置下载地址，请联系客服。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No download link is configured. Please contact support."
           }
         }
       }
@@ -1285,6 +1717,27 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last result: %@"
+          }
+        }
+      }
+    },
+    "有新版本可用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new version is available"
+          }
+        }
+      }
+    },
+    "未勾选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked"
           }
         }
       }
@@ -1379,6 +1832,28 @@
         }
       }
     },
+    "检查更新": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates"
+          }
+        }
+      }
+    },
+    "检查更新失败，请稍后重试": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't check for updates. Please try again later."
+          }
+        }
+      }
+    },
     "模拟失败": {
       "localizations": {
         "en": {
@@ -1399,12 +1874,34 @@
         }
       }
     },
+    "正在检查…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        }
+      }
+    },
     "正式环境": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Production"
+          }
+        }
+      }
+    },
+    "此版本已停止支持": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version is no longer supported"
           }
         }
       }
@@ -1459,12 +1956,89 @@
         }
       }
     },
+    "注册": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign up"
+          }
+        }
+      }
+    },
+    "注册成功": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed up"
+          }
+        }
+      }
+    },
+    "注册手机号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registered phone"
+          }
+        }
+      }
+    },
+    "注册新账号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create account"
+          }
+        }
+      }
+    },
+    "注册方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-up method"
+          }
+        }
+      }
+    },
+    "注册邮箱": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registered email"
+          }
+        }
+      }
+    },
     "浅色": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Light"
+          }
+        }
+      }
+    },
+    "测试环境验证码已自动填入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test code filled in automatically"
           }
         }
       }
@@ -1549,12 +2123,67 @@
         }
       }
     },
+    "用户名": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username"
+          }
+        }
+      }
+    },
+    "用户名不能包含空格": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username cannot contain spaces"
+          }
+        }
+      }
+    },
+    "用户名最长 20 个字符": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username must be at most 20 characters"
+          }
+        }
+      }
+    },
+    "用户名至少 6 个字符": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username must be at least 6 characters"
+          }
+        }
+      }
+    },
     "界面语言": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Language"
+          }
+        }
+      }
+    },
+    "留空则自动生成": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave blank to auto-generate"
           }
         }
       }
@@ -1579,6 +2208,16 @@
         }
       }
     },
+    "登录前需要勾选并同意《用户协议》与《隐私政策》。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To continue, please accept the Terms of Service and Privacy Policy."
+          }
+        }
+      }
+    },
     "登录即表示同意《用户协议》与《隐私政策》": {
       "localizations": {
         "en": {
@@ -1595,6 +2234,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in to sync your data"
+          }
+        }
+      }
+    },
+    "登录已失效，请重新登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session expired. Please sign in again."
           }
         }
       }
@@ -1619,12 +2268,45 @@
         }
       }
     },
+    "登录方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in method"
+          }
+        }
+      }
+    },
     "登录状态已失效": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Session expired"
+          }
+        }
+      }
+    },
+    "确认密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm password"
+          }
+        }
+      }
+    },
+    "确认新密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm new password"
           }
         }
       }
@@ -1639,6 +2321,17 @@
         }
       }
     },
+    "稍后再说": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        }
+      }
+    },
     "窗口宽度": {
       "extractionState": "manual",
       "localizations": {
@@ -1646,6 +2339,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Window width"
+          }
+        }
+      }
+    },
+    "立即更新": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update now"
           }
         }
       }
@@ -1861,6 +2565,28 @@
         }
       }
     },
+    "至少 8 位，含字母和数字": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least 8 characters, letters and numbers"
+          }
+        }
+      }
+    },
+    "获取验证码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send code"
+          }
+        }
+      }
+    },
     "记一条": {
       "localizations": {
         "en": {
@@ -1907,6 +2633,81 @@
           "stringUnit": {
             "state": "translated",
             "value": "What happened, how to reproduce it and what you expected"
+          }
+        }
+      }
+    },
+    "请先勾选协议": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please check the agreement first"
+          }
+        }
+      }
+    },
+    "请先阅读并同意《用户协议》与《隐私政策》": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please read and accept the Terms of Service and Privacy Policy first."
+          }
+        }
+      }
+    },
+    "请填写密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your password"
+          }
+        }
+      }
+    },
+    "请填写手机号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your phone number"
+          }
+        }
+      }
+    },
+    "请填写用户名": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a username"
+          }
+        }
+      }
+    },
+    "请填写账号或邮箱": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter account or email"
+          }
+        }
+      }
+    },
+    "请填写邮箱": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your email"
           }
         }
       }
@@ -1961,6 +2762,17 @@
         }
       }
     },
+    "请输入正确的 11 位手机号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid 11-digit phone number"
+          }
+        }
+      }
+    },
     "读取文件": {
       "localizations": {
         "en": {
@@ -2007,6 +2819,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Environment"
+          }
+        }
+      }
+    },
+    "返回登录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to sign in"
           }
         }
       }
@@ -2131,6 +2954,17 @@
         }
       }
     },
+    "邮箱": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
     "邮箱或手机号，方便我们回复": {
       "localizations": {
         "en": {
@@ -2141,12 +2975,89 @@
         }
       }
     },
+    "邮箱找回": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "邮箱格式不正确": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid email address"
+          }
+        }
+      }
+    },
+    "邮箱注册": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        }
+      }
+    },
+    "邮箱过长": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email is too long"
+          }
+        }
+      }
+    },
     "重启应用后计数和登录态都会保留，卸载才会清除。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The counter and session survive relaunch; only uninstalling clears them."
+          }
+        }
+      }
+    },
+    "重新获取": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resend in"
+          }
+        }
+      }
+    },
+    "重置密码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset password"
+          }
+        }
+      }
+    },
+    "重置成功": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password reset"
           }
         }
       }
@@ -2191,6 +3102,17 @@
         }
       }
     },
+    "需要更新": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update required"
+          }
+        }
+      }
+    },
     "项目 %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -2212,155 +3134,45 @@
         }
       }
     },
-    "发现新版本": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update available"
-          }
-        }
-      }
-    },
-    "需要更新": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update required"
-          }
-        }
-      }
-    },
-    "此版本已停止支持": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This version is no longer supported"
-          }
-        }
-      }
-    },
-    "有新版本可用": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A new version is available"
-          }
-        }
-      }
-    },
-    "当前版本 %@ → 最新版本 %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Current %@ → Latest %@"
-          }
-        }
-      }
-    },
-    "当前版本已停止支持，更新后才能继续使用。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This version is no longer supported. Update to continue."
-          }
-        }
-      }
-    },
-    "立即更新": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update now"
-          }
-        }
-      }
-    },
-    "稍后再说": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Later"
-          }
-        }
-      }
-    },
-    "检查更新": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check for updates"
-          }
-        }
-      }
-    },
-    "正在检查…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking…"
-          }
-        }
-      }
-    },
-    "当前已是最新版本": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're on the latest version"
-          }
-        }
-      }
-    },
-    "检查更新失败，请稍后重试": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't check for updates. Please try again later."
-          }
-        }
-      }
-    },
-    "暂未配置下载地址，请联系客服。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No download link is configured. Please contact support."
-          }
-        }
-      }
-    },
     "首页": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Home"
+          }
+        }
+      }
+    },
+    "验证码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      }
+    },
+    "验证码为 6 位数字": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code must be 6 digits"
+          }
+        }
+      }
+    },
+    "验证码登录": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
           }
         }
       }

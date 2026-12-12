@@ -85,6 +85,25 @@ export struct ProfilePage {
         .alignItems(HorizontalAlign.Start)
         .margin({ top: 8 })
 
+        if (this.container.session.expiredNotice) {
+          Row({ space: 12 }) {
+            Text($r('app.string.auth_session_expired'))
+              .fontSize(14)
+              .fontColor($r('app.color.danger'))
+              .layoutWeight(1)
+            Text($r('app.string.auth_session_expired_action'))
+              .fontSize(14)
+              .fontColor($r('app.color.danger'))
+              .onClick(() => {
+                this.container.session.dismissExpired();
+              })
+          }
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+          .backgroundColor($r('app.color.danger_soft'))
+          .borderRadius(14)
+        }
+
         this.accountCard()
 
         CraneCard() {

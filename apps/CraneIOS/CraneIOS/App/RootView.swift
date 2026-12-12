@@ -37,6 +37,18 @@ struct RootView: View {
             .injectingWindowWidth()
             .accessibilityHidden(container.updates.prompt != nil)
 
+            if container.session.expiredNotice {
+                SessionExpiredToast(text: L("登录已失效，请重新登录"))
+                    .padding(.horizontal, AppMetrics.screenPadding)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(9)
+                    .task {
+                        try? await Task.sleep(for: .seconds(4))
+                        container.session.dismissExpiredNotice()
+                    }
+            }
+
             if let prompt = container.updates.prompt {
                 AppUpdateDialog(update: prompt) {
                     container.updates.dismissPrompt()
@@ -46,6 +58,7 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: container.updates.prompt != nil)
+        .animation(.easeInOut(duration: 0.2), value: container.session.expiredNotice)
         .task {
             // 启动静默检查一次；失败不打扰用户，设置页仍可手动重试。
             await container.updates.check()
@@ -64,6 +77,26 @@ struct RootView: View {
                 break
             }
         }
+    }
+}
+
+/// 401 后的顶部提示条：不做路由跳转，用户点「我的」即可重新登录。
+private struct SessionExpiredToast: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+            Text(text)
+                .font(AppFont.callout())
+        }
+        .foregroundStyle(AppColor.danger)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(AppColor.danger.opacity(0.12), in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("session.expired")
     }
 }
 

@@ -51,6 +51,13 @@ export JWT_SECRET=your_jwt_secret
 
 # 覆盖 Redis 密码
 export REDIS_PASSWORD=your_redis_password
+
+# 腾讯云短信（手机号登录 / 注册 / 重置密码共用验证码模板）
+export SMS_TENCENT_SECRET_ID=your_secret_id
+export SMS_TENCENT_SECRET_KEY=your_secret_key
+export SMS_TENCENT_SDK_APP_ID=1400000000
+export SMS_TENCENT_SIGN_NAME=CraneStarter
+export SMS_TENCENT_TEMPLATE_ID=2797623
 ```
 
 ## 配置项说明

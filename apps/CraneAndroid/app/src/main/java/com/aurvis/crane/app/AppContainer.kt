@@ -13,6 +13,7 @@ import com.aurvis.crane.core.storage.SessionStore
 import com.aurvis.crane.feature.auth.AuthRepository
 import com.aurvis.crane.feature.demo.DemoRepository
 import com.aurvis.crane.feature.messages.MessageRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * 应用级依赖容器，只在 Application 里创建一次。
@@ -27,7 +28,17 @@ class AppContainer(context: Context) {
     val session = SessionStore(appContext)
     val cache = FileCache(appContext)
     val local = LocalKeyValueStore(appContext)
-    val api = ApiClient(AppConfig.apiBaseUrl) { session.currentToken() }
+    /** 401 后广播一次，由根界面弹提示；会话本身已在回调里清掉。 */
+    val sessionExpired = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    val api = ApiClient(
+        baseUrl = AppConfig.apiBaseUrl,
+        tokenProvider = { session.currentToken() },
+        onUnauthorized = {
+            session.save(token = null)
+            sessionExpired.tryEmit(Unit)
+        },
+    )
     val presence = PresenceReporter(appContext, api, session)
 
     val database: CraneDatabase by lazy { CraneDatabase.create(appContext) }

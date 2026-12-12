@@ -68,6 +68,11 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 			auth.POST("/register", middleware.Validation(&dto.RegisterRequest{}), h.Register)
 			auth.POST("/password/code", middleware.Validation(&dto.SendEmailCodeRequest{}), h.SendResetCode)
 			auth.POST("/password/reset", middleware.Validation(&dto.ResetPasswordRequest{}), h.ResetPassword)
+			// 手机号验证码：登录 / 注册 / 重置密码共用同一个腾讯云短信模板
+			auth.POST("/phone/code", middleware.Validation(&dto.SendPhoneCodeRequest{}), h.SendPhoneCode)
+			auth.POST("/phone/login", middleware.Validation(&dto.PhoneLoginRequest{}), h.LoginByPhone)
+			auth.POST("/phone/register", middleware.Validation(&dto.PhoneRegisterRequest{}), h.RegisterByPhone)
+			auth.POST("/phone/password/reset", middleware.Validation(&dto.PhoneResetPasswordRequest{}), h.ResetPasswordByPhone)
 			auth.POST("/logout", middleware.Auth(cfg, h.CheckSession), h.Logout)
 		}
 

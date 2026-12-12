@@ -24,6 +24,8 @@ import java.util.concurrent.TimeUnit
 class ApiClient(
     baseUrl: String,
     private val tokenProvider: suspend () -> String?,
+    /** 401 统一出口：清登录态并提示重新登录，业务层不用各写一遍。 */
+    private val onUnauthorized: suspend () -> Unit = {},
 ) {
     private val base = baseUrl.toHttpUrl()
     private val json = Json {
@@ -108,9 +110,8 @@ class ApiClient(
             .url(url)
             .header("Accept", "application/json")
 
-        tokenProvider()?.takeIf { it.isNotBlank() }?.let {
-            builder.header("Authorization", "Bearer $it")
-        }
+        val attachedToken = tokenProvider()?.takeIf { it.isNotBlank() }
+        attachedToken?.let { builder.header("Authorization", "Bearer $it") }
 
         when (method) {
             "GET" -> builder.get()
@@ -127,7 +128,14 @@ class ApiClient(
                 val text = response.body.string()
                 AppLog.d("$method ${url.encodedPath} -> ${response.code} ${System.currentTimeMillis() - startedAt}ms")
 
-                if (response.code == 401) throw ApiError.Unauthorized
+                if (response.code == 401) {
+                    // 只有带着 Token 还被拒才是登录态失效；登录接口 401 是账号密码错误。
+                    if (attachedToken != null) {
+                        AppLog.d("Unauthorized, clearing session")
+                        onUnauthorized()
+                    }
+                    throw ApiError.Unauthorized
+                }
                 if (!response.isSuccessful) {
                     throw ApiError.Http(response.code, parseMessage(text) ?: "HTTP ${response.code}")
                 }

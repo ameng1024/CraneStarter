@@ -206,9 +206,22 @@ func (h *Handler) SendBindCode(c *gin.Context) {
 	}
 	req := middleware.MustGetRequest[dto.SendCodeRequest](c)
 
-	result, err := h.accountService.SendCode(c.Request.Context(), userID, req)
+	result, err := h.accountService.SendCode(c.Request.Context(), userID, req, c.ClientIP())
 	if err != nil {
-		response.InternalError(c, err)
+		switch {
+		case errors.Is(err, service.ErrInvalidPhone):
+			response.BadRequest(c, "请输入正确的手机号")
+		case errors.Is(err, service.ErrCodeTooFrequent):
+			response.BadRequest(c, "验证码发送过于频繁，请 60 秒后再试")
+		case errors.Is(err, service.ErrCodeTooMany):
+			response.BadRequest(c, "该手机号今日验证码发送次数过多，请稍后再试")
+		case errors.Is(err, service.ErrSMSNotConfigured):
+			response.Error(c, 503, "短信服务未配置，暂时无法发送验证码")
+		default:
+			if !writeSMSProviderError(c, err) {
+				response.InternalError(c, err)
+			}
+		}
 		return
 	}
 	response.Success(c, result)

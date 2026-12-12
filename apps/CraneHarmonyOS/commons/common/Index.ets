@@ -7,6 +7,8 @@ export { SessionStore } from './src/main/ets/core/SessionStore';
 export { PresenceReporter } from './src/main/ets/core/PresenceReporter';
 export { SettingsStore, AppAppearance, AppLanguage } from './src/main/ets/core/SettingsStore';
 export { HttpClient, ApiError } from './src/main/ets/core/HttpClient';
+export { AuthRepository } from './src/main/ets/core/AuthRepository';
+export type { AuthSession, CodeTicket, PhoneScene } from './src/main/ets/core/AuthRepository';
 export type { ApiEnvelope, TokenProvider } from './src/main/ets/core/HttpClient';
 export {
   AppUpdateStore,

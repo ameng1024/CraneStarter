@@ -390,6 +390,69 @@ POST /api/v1/auth/password/reset
 
 重置成功后该账号所有历史 token 立即失效（token 版本号 +1），需重新登录。
 
+### 手机号验证码（登录 / 注册 / 重置密码共用）
+
+登录、注册、重置密码、绑定手机号共用腾讯云短信模板 `2797623`：
+`验证码为：{1}，您正在使用，若非本人操作，请勿泄露。`
+
+```
+POST /api/v1/auth/phone/code
+```
+
+```json
+{ "phone": "13800138000", "scene": "login" }
+```
+
+`scene` 取 `login` / `register` / `reset`：
+
+- `register`：手机号已注册直接返回「该手机号已注册」。
+- `login` / `reset`：未注册手机号也返回成功结构，但不落库、不发短信，避免账号枚举。
+- 同一手机号同一场景 60 秒冷却，一小时最多 5 条；验证码 5 分钟有效，错 5 次作废。
+- 未配置腾讯云短信时：开发环境返回 `debug_code`，生产环境返回 503「短信服务未配置」。
+
+### 手机号登录
+
+```
+POST /api/v1/auth/phone/login
+```
+
+```json
+{ "phone": "13800138000", "code": "123456" }
+```
+
+验证码一次有效；登录成功返回与账号密码登录一致的 `token / user_id / username / role`。
+
+### 手机号注册
+
+```
+POST /api/v1/auth/phone/register
+```
+
+```json
+{ "phone": "13800138000", "code": "123456", "nickname": "可选", "agree": true }
+```
+
+注册即登录。手机号账号默认没有密码，需要密码登录时走下面的重置密码设置。
+
+### 手机号重置密码
+
+```
+POST /api/v1/auth/phone/password/reset
+```
+
+```json
+{ "phone": "13800138000", "code": "123456", "password": "string (8-64, 字母+数字)" }
+```
+
+重置成功后旧 token 全部失效；设置过密码后可以用 `POST /api/v1/auth/login`
+传 `{"phone":"...","password":"..."}` 密码登录。
+
+### 后台手机验证码登录
+
+`POST /api/v1/auth/sms-code` 只对绑定过手机号的系统账号下发验证码；
+`POST /api/v1/auth/login` 传 `{"type":"mobile","phone":"...","code":"..."}` 完成登录。
+短信通道与上面的 C 端验证码共用。
+
 ### 后台用户运维接口
 
 | 方法 | 路径 | 说明 |

@@ -45,33 +45,45 @@ var (
 	ErrMailNotConfigured = errors.New("mail service not configured")
 )
 
-// AuthService 官网账号能力：注册、找回密码
+// AuthService 官网账号能力：注册、找回密码、手机号登录
 type AuthService interface {
 	Register(ctx context.Context, req *dto.RegisterRequest, ip string) (*dto.LoginResponse, error)
 	// SendCode 发送邮箱验证码，scene 区分找回密码（reset）与注册（register）
 	SendCode(ctx context.Context, req *dto.SendEmailCodeRequest, ip string) (*dto.SendEmailCodeResponse, error)
 	ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) error
+
+	// 手机号验证码：登录 / 注册 / 重置密码共用同一个腾讯云模板
+	SendPhoneCode(ctx context.Context, req *dto.SendPhoneCodeRequest, ip string) (*dto.SendPhoneCodeResponse, error)
+	LoginByPhone(ctx context.Context, req *dto.PhoneLoginRequest, ip string) (*dto.LoginResponse, error)
+	RegisterByPhone(ctx context.Context, req *dto.PhoneRegisterRequest, ip string) (*dto.LoginResponse, error)
+	ResetPasswordByPhone(ctx context.Context, req *dto.PhoneResetPasswordRequest) error
 }
 
 type authService struct {
-	userRepo repository.UserRepository
-	codeRepo repository.EmailCodeRepository
-	cfg      *config.Config
-	mailer   mail.Sender
+	userRepo    repository.UserRepository
+	accountRepo repository.AccountRepository
+	codeRepo    repository.EmailCodeRepository
+	phoneCodes  *PhoneCodeService
+	cfg         *config.Config
+	mailer      mail.Sender
 }
 
 // NewAuthService 创建账号服务
 func NewAuthService(
 	userRepo repository.UserRepository,
+	accountRepo repository.AccountRepository,
 	codeRepo repository.EmailCodeRepository,
+	phoneCodes *PhoneCodeService,
 	cfg *config.Config,
 	mailer mail.Sender,
 ) AuthService {
 	return &authService{
-		userRepo: userRepo,
-		codeRepo: codeRepo,
-		cfg:      cfg,
-		mailer:   mailer,
+		userRepo:    userRepo,
+		accountRepo: accountRepo,
+		codeRepo:    codeRepo,
+		phoneCodes:  phoneCodes,
+		cfg:         cfg,
+		mailer:      mailer,
 	}
 }
 
@@ -293,6 +305,196 @@ func (s *authService) ResetPassword(ctx context.Context, req *dto.ResetPasswordR
 
 func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
+}
+
+// SendPhoneCode 手机验证码下发。注册场景会明确提示手机号已注册；
+// 登录 / 重置密码场景对未注册手机号返回同样的成功结构，不做账号枚举。
+func (s *authService) SendPhoneCode(
+	ctx context.Context,
+	req *dto.SendPhoneCodeRequest,
+	ip string,
+) (*dto.SendPhoneCodeResponse, error) {
+	phone := normalizePhone(req.Phone)
+	if !isPhone(phone) {
+		return nil, ErrInvalidPhone
+	}
+
+	user, err := s.userRepo.GetByPhone(ctx, phone)
+	if err != nil {
+		return nil, err
+	}
+
+	scene := req.Scene
+	if scene == "" {
+		scene = PhoneSceneLogin
+	}
+	switch scene {
+	case PhoneSceneRegister:
+		if user != nil {
+			return nil, ErrPhoneTaken
+		}
+	case PhoneSceneLogin, PhoneSceneReset:
+		if user == nil {
+			// 未注册：不落库、不发短信，但返回与成功一致的结构
+			return &dto.SendPhoneCodeResponse{
+				ExpiresIn: int(PhoneCodeTTL.Seconds()),
+				Cooldown:  int(PhoneCodeCooldown.Seconds()),
+			}, nil
+		}
+	}
+
+	return s.phoneCodes.Send(ctx, phone, scene, ip)
+}
+
+// LoginByPhone 手机号 + 验证码登录（C 端）。后台登录仍走 accountService，
+// 只允许系统账号。
+func (s *authService) LoginByPhone(
+	ctx context.Context,
+	req *dto.PhoneLoginRequest,
+	ip string,
+) (*dto.LoginResponse, error) {
+	phone := normalizePhone(req.Phone)
+	user, err := s.userRepo.GetByPhone(ctx, phone)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, ErrPhoneNotRegistered
+	}
+	if user.Disabled {
+		return nil, ErrAccountDisabled
+	}
+
+	if err := s.phoneCodes.Consume(ctx, phone, PhoneSceneLogin, req.Code); err != nil {
+		return nil, err
+	}
+
+	return issueLoginToken(ctx, s.userRepo, s.cfg, user, ip)
+}
+
+// RegisterByPhone 手机号注册，注册即登录。手机号账号没有邮箱和初始密码，
+// 需要密码时走「手机号验证码重置密码」设置。
+func (s *authService) RegisterByPhone(
+	ctx context.Context,
+	req *dto.PhoneRegisterRequest,
+	ip string,
+) (*dto.LoginResponse, error) {
+	if !req.Agree {
+		return nil, ErrAgreementRequired
+	}
+
+	phone := normalizePhone(req.Phone)
+	if !isPhone(phone) {
+		return nil, ErrInvalidPhone
+	}
+
+	record, err := s.phoneCodes.Verify(ctx, phone, PhoneSceneRegister, req.Code)
+	if err != nil {
+		return nil, err
+	}
+
+	existing, err := s.userRepo.GetByPhone(ctx, phone)
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil {
+		return nil, ErrPhoneTaken
+	}
+
+	nickname := strings.TrimSpace(req.Nickname)
+	if nickname == "" {
+		nickname = "用户" + phone[len(phone)-4:]
+	}
+
+	user := &model.User{
+		ID:       uuid.New().String(),
+		Username: newPhoneUsername(),
+		Phone:    phone,
+		Role:     model.RoleUser,
+		Nickname: nickname,
+	}
+	if err := s.userRepo.Create(ctx, user); err != nil {
+		return nil, err
+	}
+
+	// 绑定关系是账户中心「已绑定手机号」的数据源；创建失败只记日志，
+	// 因为手机号登录本身只依赖 users.phone。
+	if s.accountRepo != nil {
+		binding := &model.UserBinding{
+			ID:       uuid.New().String(),
+			UserID:   user.ID,
+			Provider: model.BindingProviderPhone,
+			OpenID:   phone,
+			Account:  phone,
+			Nickname: phone,
+			BoundAt:  time.Now(),
+		}
+		if err := s.accountRepo.SaveBinding(ctx, binding); err != nil {
+			logger.Warn("create phone binding failed",
+				zap.String("user_id", user.ID),
+				zap.Error(err),
+			)
+		}
+	}
+
+	if err := s.phoneCodes.MarkUsed(ctx, record); err != nil {
+		logger.Warn("mark phone code used failed", zap.Error(err))
+	}
+
+	logger.Info("phone user registered",
+		zap.String("user_id", user.ID),
+		zap.String("phone", maskPhone(phone)),
+		zap.String("ip", ip),
+	)
+
+	return issueLoginToken(ctx, s.userRepo, s.cfg, user, ip)
+}
+
+// ResetPasswordByPhone 手机号验证码重置密码。手机号注册的账号借此设置初始密码，
+// 设置后可以走 /auth/login（phone + password）登录。
+func (s *authService) ResetPasswordByPhone(
+	ctx context.Context,
+	req *dto.PhoneResetPasswordRequest,
+) error {
+	phone := normalizePhone(req.Phone)
+	if !isStrongPassword(req.Password) {
+		return ErrWeakPassword
+	}
+
+	user, err := s.userRepo.GetByPhone(ctx, phone)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return ErrPhoneNotRegistered
+	}
+	if user.Disabled {
+		return ErrAccountDisabled
+	}
+
+	if err := s.phoneCodes.Consume(ctx, phone, PhoneSceneReset, req.Code); err != nil {
+		return err
+	}
+
+	hashed, err := hashPassword(req.Password)
+	if err != nil {
+		return err
+	}
+	user.Password = hashed // pragma: allowlist secret
+	user.PasswordStrength = "strong"
+	// 重置密码后让旧登录态全部失效
+	user.TokenVersion++
+	if err := s.userRepo.Update(ctx, user); err != nil {
+		return err
+	}
+
+	logger.Info("password reset by phone code", zap.String("user_id", user.ID))
+	return nil
+}
+
+// newPhoneUsername 手机号账号没有用户名，生成一个不会与用户输入冲突的占位用户名。
+func newPhoneUsername() string {
+	return "u" + strings.ReplaceAll(uuid.New().String(), "-", "")
 }
 
 // isStrongPassword 至少 8 位，同时包含字母和数字

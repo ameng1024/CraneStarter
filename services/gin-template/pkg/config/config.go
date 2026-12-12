@@ -69,12 +69,31 @@ type AppleConfig struct {
 	ReconcileEnabled bool `mapstructure:"reconcile_enabled"`
 }
 
+// SMSConfig 短信通道配置。
+// 腾讯云负责验证码短信（登录 / 注册 / 重置密码 / 绑定手机号共用同一个模板，
+// 模板变量 {1} 为 6 位验证码）；阿里云负责可选的站内信提醒（无变量静态模板）。
 type SMSConfig struct {
+	// 阿里云：站内信短信提醒
 	Region          string `mapstructure:"region"`
 	AccessKeyID     string `mapstructure:"access_key_id"`
 	AccessKeySecret string `mapstructure:"access_key_secret"`
 	SignName        string `mapstructure:"sign_name"`
 	TemplateCode    string `mapstructure:"template_code"`
+
+	// 腾讯云：验证码短信
+	Tencent TencentSMSConfig `mapstructure:"tencent"`
+}
+
+// TencentSMSConfig 腾讯云短信配置。
+// 五个字段都填齐才会真正发短信；缺任意一项视为未配置。
+type TencentSMSConfig struct {
+	SecretID   string `mapstructure:"secret_id"`
+	SecretKey  string `mapstructure:"secret_key"`
+	SdkAppID   string `mapstructure:"sdk_app_id"`
+	SignName   string `mapstructure:"sign_name"`
+	TemplateID string `mapstructure:"template_id"`
+	// Region 短信接口地域，默认 ap-guangzhou
+	Region string `mapstructure:"region"`
 }
 
 // MailConfig 邮件发送配置（SMTP）。
@@ -207,6 +226,13 @@ func decode() (*Config, error) {
 	for _, key := range []string{"access_key_id", "access_key_secret", "sign_name", "template_code"} {
 		viper.SetDefault("sms."+key, "")
 	}
+	for _, key := range []string{
+		"sms.tencent.secret_id", "sms.tencent.secret_key", "sms.tencent.sdk_app_id",
+		"sms.tencent.sign_name", "sms.tencent.template_id",
+	} {
+		viper.SetDefault(key, "")
+	}
+	viper.SetDefault("sms.tencent.region", "ap-guangzhou")
 
 	// 会员支付与苹果内购：容器里只通过环境变量注入，必须先声明默认键，
 	// 否则 viper.Unmarshal 拿不到这些 key（AutomaticEnv 只影响 Get，不影响 Unmarshal）。
