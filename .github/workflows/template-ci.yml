@@ -1,0 +1,131 @@
+name: template-ci
+
+# 模板自检：保证「从模板创建新应用」这条路一直是通的，而不是文档里写着通。
+# 覆盖 bootstrap 改名、后端编译测试、两个前端构建、iOS 编译；
+# 鸿蒙需要 DevEco SDK，不在 CI 里跑，本地按 README 的 assembleHap 命令验收。
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: template-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bootstrap:
+    name: bootstrap 改名自检
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装图标依赖
+        run: pip install --disable-pip-version-check pillow
+
+      - name: dry-run 必须正常退出
+        run: |
+          python3 scripts/bootstrap.py Demo com.example.demo \
+            --slug demo --domain example.com --module example.com/demo/demo \
+            --repo https://github.com/example/demo \
+            --company 示例科技有限公司 --dry-run
+
+      - name: 在副本上真实改名
+        run: |
+          rm -rf /tmp/demo-app
+          cp -R . /tmp/demo-app
+          cd /tmp/demo-app
+          rm -rf .git
+          python3 scripts/bootstrap.py Demo com.example.demo \
+            --slug demo --domain example.com --module example.com/demo/demo \
+            --repo https://github.com/example/demo \
+            --company 示例科技有限公司 --yes
+
+      - name: 改名结果必须自洽
+        run: |
+          cd /tmp/demo-app
+          test -d apps/DemoIOS
+          test -d apps/DemoAndroid
+          test -d apps/DemoHarmonyOS
+          test -d apps/demo-web
+          test -d apps/demo-admin
+          test -f docs/after-bootstrap.md
+          grep -q 'module example.com/demo/demo' services/gin-template/go.mod
+          if grep -rIl --exclude-dir=node_modules --exclude-dir=.git \
+               -e aurvis -e 极光新视 -e CraneStarter .; then
+            echo '::error::改名后仍残留旧品牌，见上面的文件列表'
+            exit 1
+          fi
+
+  backend:
+    name: 后端编译与测试
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/gin-template
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/gin-template/go.mod
+          cache-dependency-path: services/gin-template/go.sum
+
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...
+
+  web:
+    name: 官网构建
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/crane-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/crane-web/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+  admin:
+    name: 后台构建
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/crane-admin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/crane-admin/package-lock.json
+
+      - run: npm ci
+      - run: npm run build
+
+  ios:
+    name: iOS 编译
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: xcodebuild
+        run: |
+          xcodebuild -project apps/CraneIOS/CraneIOS.xcodeproj \
+            -scheme CraneIOS \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
