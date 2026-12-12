@@ -63,9 +63,13 @@ func (s *Service) processDeliveries(ctx context.Context) error {
 		if claim.RowsAffected == 0 {
 			continue
 		}
-		status := s.deliver(ctx, job)
+		// Stop claiming on cancellation but allow the current send and receipt to finish.
+		sendCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), 18*time.Second)
+		status := s.deliver(sendCtx, &job)
+		stop()
 		finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		err := jobQuery(s.db.WithContext(finishCtx)).Where("status = ?", deliverySending).Update("status", status).Error
+		err := jobQuery(s.db.WithContext(finishCtx)).Where("status = ?", deliverySending).
+			Updates(map[string]any{"status": status, "provider_id": job.ProviderID}).Error
 		cancel()
 		if err != nil {
 			return err
@@ -74,7 +78,7 @@ func (s *Service) processDeliveries(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) deliver(ctx context.Context, job model.MessageDelivery) string {
+func (s *Service) deliver(ctx context.Context, job *model.MessageDelivery) string {
 	db := s.db.WithContext(ctx)
 	var msg model.Message
 	if err := db.Select("kind").Where("id = ?", job.MessageID).Take(&msg).Error; err != nil {
@@ -101,7 +105,18 @@ func (s *Service) deliver(ctx context.Context, job model.MessageDelivery) string
 		if err != nil || address.Address != user.Email || strings.ContainsAny(user.Email, "\r\n") {
 			return deliverySkipped
 		}
-		if !s.mail.Enabled() || s.mail.Send(address.Address, "您有一条新的站内消息", "<p>请登录查看消息中心。</p>") != nil {
+		if !s.mail.Enabled() {
+			return deliveryFailed
+		}
+		const subject, body = "您有一条新的站内消息", "<p>请登录查看消息中心。</p>"
+		if sender, ok := s.mail.(interface {
+			SendWithReceipt(string, string, string) (string, error)
+		}); ok {
+			job.ProviderID, err = sender.SendWithReceipt(address.Address, subject, body)
+		} else {
+			err = s.mail.Send(address.Address, subject, body)
+		}
+		if err != nil {
 			return deliveryFailed
 		}
 		return deliverySubmitted
@@ -123,7 +138,13 @@ func (s *Service) deliver(ctx context.Context, job model.MessageDelivery) string
 	if verified == 0 {
 		return deliverySkipped
 	}
-	if s.sms.Send(binding.Account) != nil {
+	var err error
+	if sender, ok := s.sms.(interface{ SendWithReceipt(string) (string, error) }); ok {
+		job.ProviderID, err = sender.SendWithReceipt(binding.Account)
+	} else {
+		err = s.sms.Send(binding.Account)
+	}
+	if err != nil {
 		return deliveryFailed
 	}
 	return deliverySubmitted

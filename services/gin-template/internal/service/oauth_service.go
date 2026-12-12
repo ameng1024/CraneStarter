@@ -37,7 +37,7 @@ const (
 	avatarMaxLength   = 500
 )
 
-// OAuthService 第三方登录（微信、QQ）。
+// OAuthService 第三方登录（微信、QQ、华为）。
 //
 // 身份核实分两步：客户端 SDK 授权后带回凭据，服务端拿凭据向平台换 openid；
 // 这个 openid 绑过手机号就直接发 Token，没绑过就发一张限时 ticket，
@@ -67,6 +67,8 @@ func NewOAuthService(
 ) OAuthService {
 	return newOAuthService(userRepo, accountRepo, phoneCodes, cfg, map[string]oauth.Provider{
 		oauth.ProviderWeChat: oauth.NewWeChatClient(cfg.OAuth.WeChat.AppID, cfg.OAuth.WeChat.AppSecret),
+		oauth.ProviderApple:  oauth.NewAppleClient(),
+		oauth.ProviderHuawei: oauth.NewHuaweiClient(cfg.OAuth.Huawei.ClientID, cfg.OAuth.Huawei.ClientSecret),
 		oauth.ProviderQQ:     oauth.NewQQClient(cfg.OAuth.QQ.AppID),
 	})
 }

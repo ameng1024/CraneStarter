@@ -44,6 +44,9 @@ func (s *Service) CreateOrder(ctx context.Context, userID string, in CreateOrder
 		}
 		return nil, err
 	}
+	if plan.Type == model.PlanTypeConsumable {
+		return nil, ErrChannelNotAllowed
+	}
 	if channel == model.ChannelPoints {
 		return s.CreatePointsOrder(ctx, userID, &plan)
 	}
@@ -53,9 +56,6 @@ func (s *Service) CreateOrder(ctx context.Context, userID string, in CreateOrder
 	sku := strings.TrimSpace(plan.ChannelSkus[channel])
 	if sku == "" {
 		return nil, fmt.Errorf("%w: 套餐缺少该渠道商品 ID", ErrChannelNotAllowed)
-	}
-	if plan.Type == model.PlanTypeConsumable {
-		return nil, fmt.Errorf("%w: 消耗型商品不走会员下单", ErrInvalidParam)
 	}
 
 	// 基础防刷：同一用户短时间内不允许堆积过多待支付订单
@@ -74,6 +74,7 @@ func (s *Service) CreateOrder(ctx context.Context, userID string, in CreateOrder
 		OrderNo:         newOrderNo(),
 		UserID:          userID,
 		PlanKey:         plan.PlanKey,
+		PlanSnapshot:    &plan,
 		Title:           plan.Name,
 		Channel:         channel,
 		Amount:          plan.SalePrice,
@@ -152,6 +153,8 @@ type paidInput struct {
 	Amount        int64 // 0 表示该渠道不携带金额（苹果交易金额单独处理）
 	Raw           model.JSONMap
 	AppleExpireAt *time.Time
+	AppleAmount   int64
+	AppleCurrency string
 }
 
 // MarkPaidAndGrant 在同一事务内完成：锁订单 → 校验 → 标记已支付 → 发放权益。
@@ -173,6 +176,9 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 		}
 		switch order.Status {
 		case model.OrderStatusPaid:
+			if in.TradeNo != order.ChannelTradeNo {
+				return ErrOrderNotPayable
+			}
 			return nil // 重复回调
 		case model.OrderStatusPending, model.OrderStatusExpired:
 			// 超时后仍收到支付成功：钱已经收到，照常发放
@@ -193,9 +199,23 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 			}
 		}
 
-		var plan model.Plan
-		if err := tx.Where("plan_key = ?", order.PlanKey).First(&plan).Error; err != nil {
-			return err
+		plan := order.PlanSnapshot
+		if plan == nil {
+			// 升级时未结清的预单只在套餐仍是原版本时补快照。
+			var legacy model.Plan
+			if err := tx.Where("plan_key = ?", order.PlanKey).First(&legacy).Error; err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return ErrPlanReview
+				}
+				return err
+			}
+			if legacy.UpdatedAt.After(order.CreatedAt) {
+				return ErrPlanReview
+			}
+			plan = &legacy
+			if err := tx.Model(&order).Select("PlanSnapshot").Updates(&model.MembershipOrder{PlanSnapshot: plan}).Error; err != nil {
+				return err
+			}
 		}
 
 		now := time.Now()
@@ -203,6 +223,11 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 			"status":           model.OrderStatusPaid,
 			"channel_trade_no": in.TradeNo,
 			"paid_at":          &now,
+		}
+		// 首购也使用 Apple 实际结算币种，避免把外币预单记为人民币。
+		if order.Channel == model.ChannelApple && in.AppleAmount > 0 && in.AppleCurrency != "" {
+			updates["amount"] = in.AppleAmount
+			updates["currency"] = strings.ToUpper(in.AppleCurrency)
 		}
 		if in.Raw != nil {
 			updates["raw_callback"] = in.Raw
@@ -214,7 +239,7 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 		orderID := order.ID
 		if err := s.grantInTx(tx, grantRequest{
 			UserID:         order.UserID,
-			Plan:           &plan,
+			Plan:           plan,
 			Channel:        order.Channel,
 			OrderID:        &orderID,
 			Remark:         "订单支付成功：" + order.OrderNo,
@@ -225,7 +250,7 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 		}
 
 		// 现金渠道支付成功返积分（积分支付的单子不返积分，避免空转）
-		if s.points != nil && order.Channel != model.ChannelPoints && order.Amount > 0 {
+		if s.points != nil && order.Channel != model.ChannelPoints && order.Currency == "CNY" && order.Amount > 0 {
 			if _, err := s.points.EarnForOrder(ctx, tx, order.UserID, order.OrderNo, order.Amount); err != nil {
 				return err
 			}
@@ -234,7 +259,12 @@ func (s *Service) MarkPaidAndGrant(ctx context.Context, in paidInput) (bool, err
 		newlyPaid = true
 		return nil
 	})
-	return newlyPaid, err
+	if errors.Is(err, ErrPlanReview) {
+		if e := s.db.WithContext(ctx).Model(&model.MembershipOrder{}).Where("order_no = ?", in.OrderNo).Update("review_reason", err.Error()).Error; e != nil {
+			return false, e
+		}
+	}
+	return newlyPaid && err == nil, err
 }
 
 // RefundOrder 渠道侧确认的整单退款（Apple 撤销、回调通知等）。会落退款流水并回收权益。
@@ -256,6 +286,11 @@ func (s *Service) RefundOrder(ctx context.Context, orderNo, channel, reason stri
 		}
 		if order.Status != model.OrderStatusPaid && order.Status != model.OrderStatusPartiallyRefunded {
 			return ErrOrderNotPayable
+		}
+		// 整单渠道回执已确认，关闭未结清的人工工单，避免重复计入。
+		if err := tx.Model(&model.RefundRecord{}).Where("order_id = ? AND status = ?", order.ID, model.RefundStatusPending).
+			Updates(map[string]any{"status": model.RefundStatusCanceled, "finished_at": time.Now(), "remark": "已由渠道整单退款回执结清"}).Error; err != nil {
+			return err
 		}
 		remaining := order.Amount - order.RefundedAmount
 		if order.Channel == model.ChannelPoints {
@@ -305,16 +340,17 @@ func (s *Service) CreatePointsOrder(ctx context.Context, userID string, plan *mo
 
 	now := time.Now()
 	order := &model.MembershipOrder{
-		OrderNo:    newOrderNo(),
-		UserID:     userID,
-		PlanKey:    plan.PlanKey,
-		Title:      plan.Name,
-		Channel:    model.ChannelPoints,
-		Amount:     0,
-		PointsCost: plan.PointsPrice,
-		Currency:   "CNY",
-		Status:     model.OrderStatusPending,
-		ExpireAt:   now.Add(pendingOrderTTL),
+		OrderNo:      newOrderNo(),
+		UserID:       userID,
+		PlanKey:      plan.PlanKey,
+		PlanSnapshot: plan,
+		Title:        plan.Name,
+		Channel:      model.ChannelPoints,
+		Amount:       0,
+		PointsCost:   plan.PointsPrice,
+		Currency:     "CNY",
+		Status:       model.OrderStatusPending,
+		ExpireAt:     now.Add(pendingOrderTTL),
 	}
 
 	view := &OrderView{
@@ -432,12 +468,12 @@ func (s *Service) Overview(ctx context.Context) (*Stats, error) {
 	stats := &Stats{}
 	db := s.db.WithContext(ctx)
 
-	if err := db.Model(&model.MembershipOrder{}).Where("status = ?", model.OrderStatusPaid).
+	if err := db.Model(&model.MembershipOrder{}).Where(model.NetCashCondition).
 		Count(&stats.PaidOrders).Error; err != nil {
 		return nil, err
 	}
-	if err := db.Model(&model.MembershipOrder{}).Where("status = ?", model.OrderStatusPaid).
-		Select("COALESCE(SUM(amount),0)").Scan(&stats.Revenue).Error; err != nil {
+	if err := db.Model(&model.MembershipOrder{}).Where(model.NetCashCondition).
+		Select("COALESCE(SUM(amount - refunded_amount),0)").Scan(&stats.Revenue).Error; err != nil {
 		return nil, err
 	}
 	if err := db.Model(&model.MembershipOrder{}).Where("status = ?", model.OrderStatusRefunded).

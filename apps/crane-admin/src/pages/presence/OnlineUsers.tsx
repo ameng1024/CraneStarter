@@ -289,7 +289,7 @@ const OnlineUsers: FC = () => {
     },
   ];
 
-  const onlineTotal = stats?.total ?? 0;
+  const onlineTotal = stats?.total ?? '暂不可用';
 
   return (
     <PageContainer
@@ -325,14 +325,14 @@ const OnlineUsers: FC = () => {
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={12} sm={12} md={6} lg={5}>
           <Card variant="borderless">
-            <Statistic title="在线会话" value={onlineTotal} suffix="个" />
+            <Statistic title="在线会话" value={onlineTotal} suffix={stats ? "个" : undefined} />
           </Card>
         </Col>
         <Col xs={12} sm={12} md={6} lg={5}>
           <Card variant="borderless">
             <Statistic
               title="iOS"
-              value={stats?.by_platform.ios ?? 0}
+              value={stats ? (stats.by_platform.ios ?? 0) : '—'}
               prefix={<AppleOutlined />}
             />
           </Card>
@@ -341,7 +341,7 @@ const OnlineUsers: FC = () => {
           <Card variant="borderless">
             <Statistic
               title="Android"
-              value={stats?.by_platform.android ?? 0}
+              value={stats ? (stats.by_platform.android ?? 0) : '—'}
               prefix={<AndroidOutlined />}
             />
           </Card>
@@ -350,7 +350,7 @@ const OnlineUsers: FC = () => {
           <Card variant="borderless">
             <Statistic
               title="Web"
-              value={stats?.by_platform.web ?? 0}
+              value={stats ? (stats.by_platform.web ?? 0) : '—'}
               prefix={<GlobalOutlined />}
             />
           </Card>
@@ -359,7 +359,7 @@ const OnlineUsers: FC = () => {
           <Card variant="borderless">
             <Statistic
               title="鸿蒙"
-              value={stats?.by_platform.harmony ?? 0}
+              value={stats ? (stats.by_platform.harmony ?? 0) : '—'}
               prefix={<HarmonyOSOutlined />}
             />
           </Card>
@@ -395,7 +395,9 @@ const OnlineUsers: FC = () => {
       {stats && stats.by_version.length > 0 && (
         <Card variant="borderless" style={{ marginBottom: 16 }}>
           <Space size={[8, 8]} wrap>
-            <Text type="secondary">版本分布：</Text>
+            <Text type="secondary">
+              {stats.versions_truncated ? '版本分布（仅统计部分在线会话）' : '版本分布'}
+            </Text>
             {stats.by_version.slice(0, 10).map((item) => (
               <Tag key={`${item.platform}-${item.version}`}>
                 {PLATFORM_META[item.platform]?.label ?? item.platform} {item.version} ×{' '}
@@ -411,7 +413,7 @@ const OnlineUsers: FC = () => {
           type="warning"
           showIcon
           style={{ marginBottom: 16 }}
-          message="在线会话超过单次扫描上限（5000），当前列表与总数可能偏小。"
+          title="在线会话超过单次扫描上限（5000），当前列表只显示部分会话。平台统计包含全部在线会话。"
         />
       )}
 
@@ -420,7 +422,7 @@ const OnlineUsers: FC = () => {
           type="error"
           showIcon
           style={{ marginBottom: 16 }}
-          message="在线列表加载失败"
+          title="在线列表加载失败"
           description={(listQuery.error as Error)?.message}
         />
       )}

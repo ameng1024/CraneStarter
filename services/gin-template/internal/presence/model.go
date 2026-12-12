@@ -100,10 +100,11 @@ type Snapshot struct {
 
 // Stats 在线总览。
 type Stats struct {
-	Total       int            `json:"total"`
-	ByPlatform  map[string]int `json:"by_platform"`
-	ByVersion   []VersionCount `json:"by_version"`
-	GeneratedAt time.Time      `json:"generated_at"`
+	VersionsTruncated bool           `json:"versions_truncated"`
+	Total             int            `json:"total"`
+	ByPlatform        map[string]int `json:"by_platform"`
+	ByVersion         []VersionCount `json:"by_version"`
+	GeneratedAt       time.Time      `json:"generated_at"`
 }
 
 var (

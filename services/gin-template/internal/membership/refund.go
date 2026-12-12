@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -53,7 +54,12 @@ func (s *Service) CreateRefund(ctx context.Context, in CreateRefundInput) (*mode
 			return ErrOrderNotRefundable
 		}
 
-		remaining := order.Amount - order.RefundedAmount
+		var pending int64
+		if err := tx.Model(&model.RefundRecord{}).Where("order_id = ? AND status = ?", order.ID, model.RefundStatusPending).
+			Select("COALESCE(SUM(amount),0)").Scan(&pending).Error; err != nil {
+			return err
+		}
+		remaining := order.Amount - order.RefundedAmount - pending
 		amount := in.Amount
 		// 积分订单没有现金金额，按整单退积分的口径处理
 		if order.Channel == model.ChannelPoints {
@@ -114,6 +120,17 @@ func (s *Service) FinishRefund(ctx context.Context, refundNo string, success boo
 	var out model.RefundRecord
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var record model.RefundRecord
+		// 各路径都先锁订单，再锁工单。
+		if err := tx.Select("order_id").Where("refund_no = ?", refundNo).First(&record).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrRefundNotFound
+			}
+			return err
+		}
+		var order model.MembershipOrder
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&order, record.OrderID).Error; err != nil {
+			return err
+		}
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("refund_no = ?", refundNo).First(&record).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -125,6 +142,18 @@ func (s *Service) FinishRefund(ctx context.Context, refundNo string, success boo
 			return ErrRefundStatus
 		}
 		now := time.Now()
+		channelRefundNo = strings.TrimSpace(channelRefundNo)
+		if success && channelRefundNo != "" {
+			var count int64
+			if err := tx.Model(&model.RefundRecord{}).
+				Where("order_id = ? AND status = ? AND channel_refund_no = ?", order.ID, model.RefundStatusSuccess, channelRefundNo).
+				Count(&count).Error; err != nil {
+				return err
+			}
+			if count != 0 {
+				return fmt.Errorf("%w: 渠道退款号已确认", ErrRefundStatus)
+			}
+		}
 		record.ChannelRefundNo = channelRefundNo
 		record.OperatorID = operatorID
 		record.FinishedAt = &now
@@ -140,11 +169,6 @@ func (s *Service) FinishRefund(ctx context.Context, refundNo string, success boo
 			return nil
 		}
 
-		var order model.MembershipOrder
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("id = ?", record.OrderID).First(&order).Error; err != nil {
-			return err
-		}
 		record.Status = model.RefundStatusSuccess
 		if err := tx.Save(&record).Error; err != nil {
 			return err
@@ -187,6 +211,12 @@ func (s *Service) CancelRefund(ctx context.Context, refundNo, operatorID string)
 
 // applyRefund 退款成功后的账务处理：累计已退金额、更新订单状态、按需回收权益与积分。
 func (s *Service) applyRefund(tx *gorm.DB, order *model.MembershipOrder, record *model.RefundRecord) error {
+	if order.Status != model.OrderStatusPaid && order.Status != model.OrderStatusPartiallyRefunded {
+		return ErrOrderNotRefundable
+	}
+	if record.Amount < 0 || record.Amount > order.Amount-order.RefundedAmount {
+		return ErrRefundAmount
+	}
 	order.RefundedAmount += record.Amount
 	fullyRefunded := order.RefundedAmount >= order.Amount
 
@@ -215,11 +245,7 @@ func (s *Service) applyRefund(tx *gorm.DB, order *model.MembershipOrder, record 
 	}
 
 	// 全额退款才回收权益，部分退款由人工判断
-	var plan model.Plan
-	if err := tx.Where("plan_key = ?", order.PlanKey).First(&plan).Error; err != nil {
-		return err
-	}
-	if err := revokeOrderEntitlements(tx, order, &plan, record.Reason); err != nil {
+	if err := revokeOrderEntitlements(tx, order, record.Reason); err != nil {
 		return err
 	}
 	// 回收该单返过的积分
@@ -231,38 +257,77 @@ func (s *Service) applyRefund(tx *gorm.DB, order *model.MembershipOrder, record 
 	return nil
 }
 
-// revokeOrderEntitlements 按订单实际发放过的权益回收（从到期时间扣回套餐时长）。
-func revokeOrderEntitlements(tx *gorm.DB, order *model.MembershipOrder, plan *model.Plan, reason string) error {
-	var grantedKeys []string
-	if err := tx.Model(&model.EntitlementLog{}).
-		Where("source_order_id = ? AND action IN ?", order.ID,
-			[]string{model.EntitlementActionGrant, model.EntitlementActionExtend}).
-		Distinct().Pluck("entitlement_key", &grantedKeys).Error; err != nil {
+// revokeOrderEntitlements 在权益行锁内排除已退订单，按发放顺序重算，保留升级前的起始值。
+func revokeOrderEntitlements(tx *gorm.DB, order *model.MembershipOrder, reason string) error {
+	var grants []model.EntitlementLog
+	if err := tx.Where("source_order_id = ? AND action IN ?", order.ID, []string{model.EntitlementActionGrant, model.EntitlementActionExtend}).
+		Order("entitlement_key, id").Find(&grants).Error; err != nil {
 		return err
 	}
-	deduct := time.Duration(plan.DurationDays) * 24 * time.Hour
+	review := func() error {
+		return tx.Model(order).Update("review_reason", "退款权益缺少可重算的发放记录，待人工复核").Error
+	}
+	if len(grants) == 0 {
+		return review()
+	}
 	now := time.Now()
-	for _, key := range grantedKeys {
+	for _, grant := range grants {
+		if grant.GrantStrategy == "" {
+			if err := review(); err != nil {
+				return err
+			}
+			continue
+		}
 		var item model.UserEntitlement
-		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("user_id = ? AND entitlement_key = ?", order.UserID, key).
-			First(&item).Error
-		if err != nil {
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ? AND entitlement_key = ?", order.UserID, grant.EntitlementKey).First(&item).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
+				if err := review(); err != nil {
+					return err
+				}
 				continue
 			}
 			return err
 		}
-		if item.ExpireAt == nil {
-			// 永久权益不因单笔退款整体失效，转交人工
-			continue
+		if err := tx.Model(&grant).Update("reversed_at", now).Error; err != nil {
+			return err
 		}
-		old := *item.ExpireAt
-		next := old.Add(-deduct)
-		if next.Before(now) {
-			next = now
+		var events []model.EntitlementLog
+		if err := tx.Where("user_id = ? AND entitlement_key = ?", order.UserID, grant.EntitlementKey).Order("id").Find(&events).Error; err != nil {
+			return err
 		}
-		item.ExpireAt = &next
+		var expiry *time.Time
+		var source *uint64
+		var channel string
+		var started, found bool
+		for _, e := range events {
+			if e.GrantStrategy == "" {
+				if started && e.Action == model.EntitlementActionRevoke && e.SourceChannel == model.ChannelAdmin && e.SourceOrderID == nil {
+					expiry, found, source, channel = e.NewExpireAt, true, nil, e.SourceChannel
+				}
+				continue
+			}
+			if !started {
+				expiry, found = e.OldExpireAt, e.HadPrevious
+				started = true
+			}
+			if e.ReversedAt != nil {
+				continue
+			}
+			plan := model.Plan{DurationDays: e.GrantDays, StackStrategy: e.GrantStrategy}
+			next := resolveNewExpire(expiry, found, grantRequest{Plan: &plan, ExpireOverride: e.GrantUntil}, e.CreatedAt)
+			if !found || next != expiry {
+				source, channel = e.SourceOrderID, e.SourceChannel
+			}
+			expiry, found = next, true
+		}
+		if !found {
+			expiry = &now
+		}
+		old := item.ExpireAt
+		item.ExpireAt, item.SourceOrderID, item.SourceChannel = expiry, source, channel
+		if expiry != nil && !expiry.After(now) {
+			item.IsActive = false
+		}
 		item.Version++
 		if err := tx.Save(&item).Error; err != nil {
 			return err
@@ -271,8 +336,8 @@ func revokeOrderEntitlements(tx *gorm.DB, order *model.MembershipOrder, plan *mo
 			UserID:         item.UserID,
 			EntitlementKey: item.EntitlementKey,
 			Action:         model.EntitlementActionRevoke,
-			OldExpireAt:    &old,
-			NewExpireAt:    &next,
+			OldExpireAt:    old,
+			NewExpireAt:    expiry,
 			SourceChannel:  order.Channel,
 			SourceOrderID:  &order.ID,
 			Remark:         "订单退款回收：" + reason,

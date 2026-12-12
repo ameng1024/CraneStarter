@@ -17,7 +17,7 @@ export type DashboardPlanMetric = {
 
 export type DashboardOverview = {
   generated_at: string;
-  online: number;
+  online: number | null;
   users: {
     total: number;
     new_today: number;
@@ -25,6 +25,8 @@ export type DashboardOverview = {
     new_30d: number;
   };
   revenue: {
+    currencies?: { currency: string; gross: number; refunded: number; net: number }[] | null;
+    points_orders?: number;
     total: number;
     last_30d: number;
     paid_orders: number;

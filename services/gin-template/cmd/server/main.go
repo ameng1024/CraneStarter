@@ -105,12 +105,15 @@ func main() {
 	appCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	monitor := hostmonitor.Start(appCtx)
-	go app.MessageCenter.Run(appCtx)
+	deliveryDone := make(chan struct{})
+	go func() {
+		defer close(deliveryDone)
+		app.MessageCenter.Run(appCtx)
+	}()
 
 	// 会员模块后台任务：苹果通知消费、超时关单、权益到期扫描、每日对账
 	if app.Membership != nil {
 		app.Membership.Start(appCtx)
-		defer app.Membership.Stop()
 	}
 
 	// 在线状态：后台清理 Redis 索引里已过期会话的残留（每 5 分钟）
@@ -149,12 +152,26 @@ func main() {
 
 	logger.Info("Shutting down server...")
 
-	// 设置 5 秒的超时时间用于优雅关闭
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	// HTTP 与在途投递共享退出时限，预留时间给进程管理器。
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 
+	workersDone := make(chan struct{})
+	go func() {
+		defer close(workersDone)
+		if app.Membership != nil {
+			app.Membership.Stop()
+		}
+		<-deliveryDone
+	}()
 	if err := srv.Shutdown(ctx); err != nil {
-		logger.Fatal("Server forced to shutdown", zap.Error(err))
+		logger.Error("HTTP shutdown timed out", zap.Error(err))
+		_ = srv.Close()
+	}
+	select {
+	case <-workersDone:
+	case <-ctx.Done():
+		logger.Error("Background shutdown timed out", zap.Error(ctx.Err()))
 	}
 
 	logger.Info("Server exited")

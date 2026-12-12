@@ -45,6 +45,10 @@ func (r *fakeOAuthUserRepo) GetByPhone(_ context.Context, phone string) (*model.
 
 func (r *fakeOAuthUserRepo) Update(_ context.Context, _ *model.User) error { return nil }
 
+func (r *fakeOAuthUserRepo) UpdateFields(_ context.Context, _ *model.User, _ ...string) error {
+	return nil
+}
+
 func (r *fakeOAuthUserRepo) Delete(_ context.Context, id string) error {
 	delete(r.users, id)
 	return nil
@@ -154,7 +158,7 @@ func (r *fakeOAuthAccountRepo) ListNotifications(_ context.Context, _ string) ([
 	return nil, nil
 }
 
-func (r *fakeOAuthAccountRepo) SaveNotification(_ context.Context, _ *model.UserNotificationSetting) error {
+func (r *fakeOAuthAccountRepo) SaveNotifications(_ context.Context, _ []model.UserNotificationSetting) error {
 	return nil
 }
 
@@ -587,4 +591,26 @@ func TestLinkOAuthAccountChecksOwnership(t *testing.T) {
 	provider.identity = &other
 	require.ErrorIs(t, svc.LinkAccount(ctx, "a", req), ErrBindingExists)
 	require.Len(t, bindings.bindings, 1)
+}
+
+func TestHuaweiFirstLoginThenReturn(t *testing.T) {
+	ctx := context.Background()
+	provider := &fakeOAuthProvider{identity: &oauth.Identity{Provider: oauth.ProviderHuawei, OpenID: "sample-huawei-id", UnionID: "sample-union"}}
+	svc, _, _ := newTestOAuthService(t, provider)
+	svc.providers[oauth.ProviderHuawei] = provider
+	first, err := svc.Login(ctx, &dto.OAuthLoginRequest{Provider: "huawei", Code: "sample1"}, "127.0.0.1")
+	require.NoError(t, err)
+	require.True(t, first.BindRequired)
+	require.Empty(t, first.Token)
+	const phone = "13800138000"
+	sms, err := svc.SendBindCode(ctx, &dto.OAuthSendCodeRequest{Ticket: first.Ticket, Phone: phone}, "127.0.0.1")
+	require.NoError(t, err)
+	bound, err := svc.Bind(ctx, &dto.OAuthBindRequest{Ticket: first.Ticket, Phone: phone, Code: sms.DebugCode, Agree: true}, "127.0.0.1")
+	require.NoError(t, err)
+	require.NotEmpty(t, bound.Token)
+	again, err := svc.Login(ctx, &dto.OAuthLoginRequest{Provider: "huawei", Code: "sample2"}, "127.0.0.1")
+	require.NoError(t, err)
+	require.False(t, again.BindRequired)
+	require.Equal(t, bound.UserID, again.UserID)
+	require.NotEmpty(t, again.Token)
 }

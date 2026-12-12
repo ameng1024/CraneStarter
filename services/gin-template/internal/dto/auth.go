@@ -34,10 +34,10 @@ type ResetPasswordRequest struct {
 }
 
 // SendPhoneCodeRequest 发送手机验证码请求
-// Scene：login 登录、register 注册、reset 重置密码，共用同一个短信模板。
+// Scene：login_register 登录或首次注册、login 登录、register 注册、reset 重置密码，共用同一个短信模板。
 type SendPhoneCodeRequest struct {
 	Phone string `json:"phone" binding:"required,len=11,numeric"`
-	Scene string `json:"scene" binding:"omitempty,oneof=login register reset"`
+	Scene string `json:"scene" binding:"omitempty,oneof=login register reset login_register"`
 }
 
 // SendPhoneCodeResponse 手机验证码下发结果
@@ -50,8 +50,10 @@ type SendPhoneCodeResponse struct {
 
 // PhoneLoginRequest 手机号验证码登录
 type PhoneLoginRequest struct {
-	Phone string `json:"phone" binding:"required,len=11,numeric"`
-	Code  string `json:"code" binding:"required,len=6,numeric"`
+	AutoRegister bool   `json:"auto_register"`
+	Agree        bool   `json:"agree"`
+	Phone        string `json:"phone" binding:"required,len=11,numeric"`
+	Code         string `json:"code" binding:"required,len=6,numeric"`
 }
 
 // PhoneRegisterRequest 手机号注册（注册即登录）

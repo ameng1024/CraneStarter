@@ -374,9 +374,6 @@ function RuleTab() {
     onError: (error: Error) => message.error(error.message),
   });
 
-  const values = Form.useWatch([], form);
-  const redeemPerYuan = values?.redeem_per_yuan ?? ruleQuery.data?.redeem_per_yuan ?? 100;
-
   return (
     <Row gutter={[16, 16]}>
       <Col xs={24} lg={14}>
@@ -385,8 +382,8 @@ function RuleTab() {
             type="info"
             showIcon
             style={{ marginBottom: 16 }}
-            title="一套规则同时决定“怎么送”和“怎么花”"
-            description="现金订单支付成功后按消费金额返积分；套餐设置积分价后，用户可直接用积分下单，不再走微信 / 支付宝。改动立即生效，不影响已有流水。"
+            title="积分按消费金额赠送，兑换按套餐定价"
+            description="现金订单支付成功后按消费金额返积分。用户兑换套餐时一次性扣除套餐标示的全部积分，暂不支持抵扣部分现金。"
           />
           <Form
             form={form}
@@ -403,20 +400,11 @@ function RuleTab() {
             >
               <InputNumber min={0} max={10000} precision={0} style={{ width: '100%' }} />
             </Form.Item>
-            <Form.Item
-              name="redeem_per_yuan"
-              label="抵扣 1 元需要的积分"
-              extra={`当前比例：${redeemPerYuan} 积分 = 1 元，即 100 积分约等于 ${(100 / Math.max(redeemPerYuan, 1)).toFixed(2)} 元`}
-              rules={[{ required: true, message: '请填写兑换比例' }]}
-            >
-              <InputNumber min={1} max={100000} precision={0} style={{ width: '100%' }} />
+            <Form.Item name="redeem_per_yuan" hidden>
+              <InputNumber />
             </Form.Item>
-            <Form.Item
-              name="min_redeem"
-              label="单笔最少使用积分"
-              extra="0 表示不限制"
-            >
-              <InputNumber min={0} max={1000000} precision={0} style={{ width: '100%' }} />
+            <Form.Item name="min_redeem" hidden>
+              <InputNumber />
             </Form.Item>
             <Button type="primary" htmlType="submit" loading={saveMutation.isPending}>
               保存规则
@@ -451,7 +439,7 @@ export default function MembershipPointsPage() {
   return (
     <PageContainer
       title="积分系统"
-      subTitle="虚拟币账户与流水：消费返积分、积分抵扣下单、退款退回，全部走同一本账"
+      subTitle="查看消费返积分、套餐兑换和退款退回记录"
       extra={[
         <Button
           key="refresh"

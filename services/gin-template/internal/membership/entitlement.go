@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -34,7 +35,9 @@ func (s *Service) grantInTx(tx *gorm.DB, req grantRequest) error {
 		now = time.Now()
 	}
 
-	for _, key := range req.Plan.EntitlementKeys {
+	keys := append([]string(nil), req.Plan.EntitlementKeys...)
+	sort.Strings(keys)
+	for _, key := range keys {
 		var current model.UserEntitlement
 		err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("user_id = ? AND entitlement_key = ?", req.UserID, key).
@@ -69,11 +72,10 @@ func (s *Service) grantInTx(tx *gorm.DB, req grantRequest) error {
 		default:
 			oldExpire = current.ExpireAt
 			newExpire = resolveNewExpire(current.ExpireAt, true, req, now)
-			// 原本已停用的权益重新激活
-			current.IsActive = true
-			current.ExpireAt = newExpire
-			current.SourceChannel = req.Channel
-			if req.OrderID != nil {
+			if newExpire != oldExpire {
+				current.IsActive = newExpire == nil || newExpire.After(now)
+				current.ExpireAt = newExpire
+				current.SourceChannel = req.Channel
 				current.SourceOrderID = req.OrderID
 			}
 			current.Version++
@@ -86,6 +88,11 @@ func (s *Service) grantInTx(tx *gorm.DB, req grantRequest) error {
 		}
 
 		entry := &model.EntitlementLog{
+			GrantStrategy:  defaultString(req.Plan.StackStrategy, model.StackAppend),
+			GrantDays:      req.Plan.DurationDays,
+			GrantUntil:     req.ExpireOverride,
+			HadPrevious:    found,
+			CreatedAt:      now,
 			UserID:         req.UserID,
 			EntitlementKey: key,
 			Action:         action,
@@ -107,17 +114,20 @@ func (s *Service) grantInTx(tx *gorm.DB, req grantRequest) error {
 }
 
 // resolveNewExpire 计算新的到期时间。
-// 苹果交易带权威到期时间时直接覆盖；否则按套餐的叠加策略处理。
+// 只延长 Apple 周期，普通套餐按叠加策略处理。
 func resolveNewExpire(old *time.Time, found bool, req grantRequest, now time.Time) *time.Time {
+	if found && old == nil {
+		return nil
+	}
 	if req.ExpireOverride != nil {
+		// Apple 的周期到期时间是该来源的上限，其他来源和更晚的周期继续有效。
+		if old != nil && !req.ExpireOverride.After(*old) {
+			return old
+		}
 		expire := *req.ExpireOverride
 		return &expire
 	}
 	if req.Plan.IsLifetime() {
-		return nil
-	}
-	// 永久权益不能被任何后续套餐缩短
-	if found && old == nil {
 		return nil
 	}
 	duration := time.Duration(req.Plan.DurationDays) * 24 * time.Hour

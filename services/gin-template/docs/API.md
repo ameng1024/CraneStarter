@@ -1,6 +1,6 @@
 # API 接口文档
 
-本文档描述了 Gin Template 项目的所有 API 接口。
+本文档列出常用接口与联调示例。已注解接口的请求参数和响应结构见 [Swagger](../openapi/swagger.json)。
 
 ## 基础信息
 
@@ -10,7 +10,7 @@
 
 ## 通用响应格式
 
-所有接口返回统一的 JSON 格式：
+大部分业务接口使用以下 JSON 格式。客户端需要同时检查 HTTP 状态和业务码。
 
 ```json
 {
@@ -447,7 +447,7 @@ POST /api/v1/auth/phone/password/reset
 重置成功后旧 token 全部失效；设置过密码后可以用 `POST /api/v1/auth/login`
 传 `{"phone":"...","password":"..."}` 密码登录。
 
-### 第三方登录（微信 / QQ）
+### 第三方登录（微信 / QQ / 华为）
 
 客户端 SDK 授权完成后把凭据交给服务端，由服务端向平台核实；密钥只在服务端。
 
@@ -457,8 +457,11 @@ POST /api/v1/auth/oauth/login
 
 ```json
 { "provider": "wechat", "code": "微信 SDK 返回的授权码" }
+{ "provider": "huawei", "code": "Account Kit 返回的 authorizationCode" }
 { "provider": "qq", "access_token": "QQ SDK 返回的 token", "open_id": "QQ SDK 返回的 openid" }
 ```
+
+华为登录需在后端设置 `OAUTH_HUAWEI_CLIENT_ID` 和 `OAUTH_HUAWEI_CLIENT_SECRET`。客户端只填公开 ID。服务端使用[华为授权码换取凭证](https://developer.huawei.com/consumer/cn/doc/harmonyos-references-V5/account-api-obtain-user-token-V5/)后，再[解析凭证](https://developer.huawei.com/consumer/cn/doc/harmonyos-references/account-api-get-token-info/)获取身份。
 
 - 这个第三方身份已绑定过手机号：直接返回登录态（`token / user_id / username / nickname / phone / role`）。
 - 第一次登录：返回 `bind_required: true`、`ticket`（10 分钟有效）和第三方昵称 `nickname`，客户端接着走下面两步。
@@ -606,3 +609,55 @@ const getUser = async (userId, token) => {
   - 用户注册、登录、CRUD 功能
   - JWT 认证
   - 基本中间件支持
+
+## 运行状态与客户端联调
+
+本地默认入口为 `http://localhost:8080`。合并部署时宿主机回环端口为 8090，容器 Nginx 入口为 8080，Go 服务监听 9000。`GET /health` 只做存活检查，`GET /ready` 会在两秒内查询主数据库。不可用时返回 HTTP 503，正常时返回以下内容。
+
+```json
+{"code":0,"message":"success","data":{"status":"ready"}}
+```
+
+### Android 版本检查
+
+`GET /api/v1/app/version/check?platform=android&version=1.0.0` 在默认策略下返回以下内容。
+
+```json
+{"code":0,"message":"success","data":{"platform":"android","current_version":"1.0.0","configured":true,"enabled":false,"force_update":false,"has_update":false,"min_version":"1.0.0","latest_version":"1.0.0","download_url":"","release_note":""}}
+```
+
+### 消息中心
+
+登录后请求 `GET /api/v1/messages?summary=true&page=1&page_size=20`。以下为空收件箱示例。
+
+```json
+{"code":0,"message":"success","data":{"items":[],"total":0,"unread":0}}
+```
+
+摘要仅填充 ID、标题、创建和已读时间。详情用 `GET /api/v1/messages/{id}` 单独读取，已读操作用 `PATCH /api/v1/messages/{id}/read`。读取详情本身不会修改已读状态。
+
+### 会员与对账
+
+`GET /api/v1/membership/plans?channel=apple` 仅列出当前渠道在售套餐。尚未配置时返回以下内容。
+
+```json
+{"code":0,"message":"success","data":{"list":[]}}
+```
+
+登录后用 `POST /api/v1/membership/orders` 传入 `{"plan_key":"monthly","channel":"points"}`。下面是固定积分价 20 的订单示例。价格由服务端读取。
+
+```json
+{"code":0,"message":"success","data":{"order_no":"M20261213010000123456","plan_key":"monthly","title":"月卡","channel":"points","amount":0,"points":20,"currency":"CNY","status":"paid","expire_at":"2026-12-13T01:15:00+08:00","created_at":"2026-12-13T01:00:00+08:00"}}
+```
+
+管理端通过 `POST /api/v1/system/reconcile/batches` 提交 multipart 表单，字段为 `channel`、`bill_date`、`file`。仅接收微信或支付宝账单，日期按北京时间填写。原始金额 `total_amount` 汇总所有有效源行，`matched_amount` 仅汇总对平行，均以分为单位。两者均不代表净收入。历史批次缺少对平金额时返回 null。差异数还包含本地已付但账单缺失的订单。重复行、坏行、汇总不符和超过 8 MiB 的文件会被拒绝，原有批次继续生效。
+
+### 生成接口说明
+
+在 `services/gin-template` 下执行以下命令。CI 会检查生成结果是否与仓库一致。
+
+```sh
+go install github.com/swaggo/swag/cmd/swag@v1.16.3
+make swagger
+git diff --exit-code -- openapi
+```

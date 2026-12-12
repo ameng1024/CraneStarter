@@ -23,12 +23,17 @@ func (s *Sender) Enabled() bool {
 }
 
 func (s *Sender) Send(phone string) error {
+	_, err := s.SendWithReceipt(phone)
+	return err
+}
+
+func (s *Sender) SendWithReceipt(phone string) (string, error) {
 	if !s.Enabled() {
-		return errors.New("SMS channel is not configured")
+		return "", errors.New("SMS channel is not configured")
 	}
 	client, err := dysmsapi.NewClientWithAccessKey(s.cfg.Region, s.cfg.AccessKeyID, s.cfg.AccessKeySecret)
 	if err != nil {
-		return err
+		return "", err
 	}
 	req := dysmsapi.CreateSendSmsRequest()
 	req.SetScheme("HTTPS")
@@ -39,10 +44,10 @@ func (s *Sender) Send(phone string) error {
 	req.TemplateCode = s.cfg.TemplateCode
 	result, err := client.SendSms(req)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if result.Code != "OK" {
-		return errors.New("SMS provider rejected the request")
+		return "", errors.New("SMS provider rejected the request")
 	}
-	return nil
+	return result.BizId, nil
 }

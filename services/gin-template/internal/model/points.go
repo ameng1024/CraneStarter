@@ -24,9 +24,9 @@ type PointsRule struct {
 
 	// EarnPerYuan 每消费 1 元赠送的积分，0 表示不返积分
 	EarnPerYuan int64 `json:"earn_per_yuan" gorm:"not null;default:1"`
-	// RedeemPerYuan 抵扣 1 元需要的积分，即积分与人民币的兑换比例
+	// RedeemPerYuan 预留现金抵扣比例，固定积分价兑换不读取此项
 	RedeemPerYuan int64 `json:"redeem_per_yuan" gorm:"not null;default:100"`
-	// MinRedeem 单笔订单最少使用的积分，0 表示不限制
+	// MinRedeem 预留现金抵扣门槛，固定积分价兑换不读取此项
 	MinRedeem int64 `json:"min_redeem" gorm:"not null;default:0"`
 
 	CreatedAt time.Time `json:"created_at"`

@@ -19,11 +19,12 @@ import (
 // 手机验证码场景。登录 / 注册 / 重置密码 / 绑定手机号共用同一个腾讯云模板，
 // 只是校验时按场景隔离：注册拿到的验证码不能拿去重置密码。
 const (
-	PhoneSceneLogin     = "login"
-	PhoneSceneRegister  = "register"
-	PhoneSceneReset     = "reset"
-	PhoneSceneBind      = "bind_phone"
-	PhoneSceneOAuthBind = "oauth_bind"
+	PhoneSceneLoginRegister = "login_register"
+	PhoneSceneLogin         = "login"
+	PhoneSceneRegister      = "register"
+	PhoneSceneReset         = "reset"
+	PhoneSceneBind          = "bind_phone"
+	PhoneSceneOAuthBind     = "oauth_bind"
 )
 
 const (

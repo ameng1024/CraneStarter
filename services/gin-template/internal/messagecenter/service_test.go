@@ -1,6 +1,7 @@
 package messagecenter
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -107,7 +108,6 @@ func TestDeliverySkipsOptOutAndUnverifiedPhoneWithoutResending(t *testing.T) {
 	}).Error)
 	setting := model.UserNotificationSetting{UserID: optedOut.ID, Key: "system-message"}
 	require.NoError(t, svc.db.Create(&setting).Error)
-	require.NoError(t, svc.db.Model(&setting).Update("enabled", false).Error)
 
 	result, err := svc.publish(t.Context(), recipient.ID, publishRequest{
 		ID: uuid.NewString(), Kind: kindAnnouncement, Audience: audienceAll,
@@ -127,4 +127,48 @@ func TestDeliverySkipsOptOutAndUnverifiedPhoneWithoutResending(t *testing.T) {
 		{channelEmail, deliverySubmitted, 2}, {channelEmail, deliverySkipped, 1},
 		{channelSMS, deliveryFailed, 1}, {channelSMS, deliverySkipped, 2},
 	}, publications.Items[0].Deliveries)
+}
+
+type receiptMailer struct {
+	mailRecorder
+	accepted chan struct{}
+	resume   chan struct{}
+}
+
+func (m *receiptMailer) SendWithReceipt(to, subject, body string) (string, error) {
+	close(m.accepted)
+	<-m.resume
+	return "message-id", m.Send(to, subject, body)
+}
+
+func TestDrainInFlightReceipt(t *testing.T) {
+	svc, _, _ := fixture(t)
+	user := fixtureUser(t, svc, "reader")
+	sender := &receiptMailer{accepted: make(chan struct{}), resume: make(chan struct{})}
+	svc.mail = sender
+	_, err := svc.publish(t.Context(), user.ID, publishRequest{ID: uuid.NewString(), Kind: kindAnnouncement, Audience: audienceAll, Title: "公告", Content: "正文", Channels: channels{Email: true}})
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	done := make(chan struct{})
+	go func() { defer close(done); svc.Run(ctx) }()
+	select {
+	case <-sender.accepted:
+	case <-time.After(5 * time.Second):
+		close(sender.resume)
+		t.Fatal("send did not start")
+	}
+	cancel()
+	close(sender.resume)
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("worker did not exit")
+	}
+	require.NoError(t, svc.processDeliveries(t.Context()))
+	var job model.MessageDelivery
+	require.NoError(t, svc.db.First(&job).Error)
+	require.Equal(t, deliverySubmitted, job.Status)
+	require.Equal(t, "message-id", job.ProviderID)
+	require.Len(t, sender.sent, 1)
 }

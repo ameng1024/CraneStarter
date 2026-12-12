@@ -93,6 +93,11 @@ func (s *RedisStore) Touch(ctx context.Context, sn Session) error {
 	pipe := s.rdb.Pipeline()
 	pipe.Set(ctx, key, payload, s.ttl)
 	pipe.ZAdd(ctx, idxAllKey, redis.Z{Score: score, Member: key})
+	for _, p := range AllPlatforms() {
+		if p != sn.Platform {
+			pipe.ZRem(ctx, platformIdxKey(p), key)
+		}
+	}
 	pipe.ZAdd(ctx, platformIdxKey(sn.Platform), redis.Z{Score: score, Member: key})
 	if _, err := pipe.Exec(ctx); err != nil {
 		return fmt.Errorf("presence: touch: %w", err)
@@ -280,7 +285,20 @@ func (s *RedisStore) Stats(ctx context.Context) (Stats, error) {
 		GeneratedAt: now,
 	}
 	if truncated {
-		st.Total = int(s.rdb.ZCount(ctx, idxAllKey, scoreStr(now), "+inf").Val())
+		st.VersionsTruncated = true
+		pipe := s.rdb.Pipeline()
+		total := pipe.ZCount(ctx, idxAllKey, scoreStr(now), "+inf")
+		platforms := map[string]*redis.IntCmd{}
+		for _, p := range AllPlatforms() {
+			platforms[string(p)] = pipe.ZCount(ctx, platformIdxKey(p), scoreStr(now), "+inf")
+		}
+		if _, err := pipe.Exec(ctx); err != nil {
+			return Stats{}, err
+		}
+		st.Total = int(total.Val())
+		for name, count := range platforms {
+			st.ByPlatform[name] = int(count.Val())
+		}
 	}
 	return st, nil
 }

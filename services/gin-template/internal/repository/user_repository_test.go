@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
@@ -26,7 +27,7 @@ func (suite *UserRepositoryTestSuite) SetupSuite() {
 	assert.NoError(suite.T(), err)
 
 	// 自动迁移
-	err = db.AutoMigrate(&model.User{})
+	err = db.AutoMigrate(&model.User{}, &model.UserBinding{})
 	assert.NoError(suite.T(), err)
 
 	suite.db = db
@@ -209,4 +210,31 @@ func (suite *UserRepositoryTestSuite) TestList() {
 // TestUserRepositorySuite 运行测试套件
 func TestUserRepositorySuite(t *testing.T) {
 	suite.Run(t, new(UserRepositoryTestSuite))
+}
+
+func (suite *UserRepositoryTestSuite) TestLoginAndProfileChangesDoNotOverwriteEachOther() {
+	ctx := context.Background()
+	t := suite.T()
+	user := &model.User{ID: "concurrent", Username: "concurrent", Nickname: "original", Signature: "initial"}
+	suite.Require().NoError(suite.repo.Create(ctx, user))
+	login, profile := *user, *user
+	user.Nickname = "edited"
+	user.TokenVersion = 2
+	suite.Require().NoError(suite.repo.Update(ctx, user))
+	now := time.Now()
+	login.LastLoginAt = &now
+	login.LastLoginIP = "127.0.0.1"
+	suite.Require().NoError(suite.repo.UpdateFields(ctx, &login, "LastLoginAt", "LastLoginIP"))
+	profile.Signature = ""
+	suite.Require().NoError(suite.repo.UpdateFields(ctx, &profile, "Signature"))
+	actual, err := suite.repo.GetByID(ctx, user.ID)
+	suite.Require().NoError(err)
+	suite.Require().NotNil(actual)
+	assert.Equal(t, "edited", actual.Nickname)
+	assert.Equal(t, 2, actual.TokenVersion)
+	assert.Empty(t, actual.Signature)
+	assert.Equal(t, "127.0.0.1", actual.LastLoginIP)
+	assert.NotNil(t, actual.LastLoginAt)
+	suite.Require().NoError(suite.repo.Delete(ctx, user.ID))
+	suite.Require().ErrorIs(suite.repo.UpdateFields(ctx, &login, "LastLoginAt"), gorm.ErrRecordNotFound)
 }

@@ -2,10 +2,13 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -103,7 +106,7 @@ func scenarioPrompt(scenario string) string {
 
 // AIChat 代理一次流式对话，把模型返回的 SSE 原样透传给前端。
 // @Summary AI 流式对话
-// @Description 后端持有模型密钥，前端通过 SSE 消费；scenario=ui 时返回界面 schema
+// @Description 通过 SSE 接收模型输出，scenario=ui 时返回界面 schema
 // @Tags AI
 // @Accept json
 // @Produce text/event-stream
@@ -129,8 +132,21 @@ func (h *Handler) AIChat(c *gin.Context) {
 		messages = append(messages, ai.Message{Role: m.Role, Content: m.Content})
 	}
 
-	body, status, err := client.Stream(c.Request.Context(), messages)
+	const idle = 50 * time.Second
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Minute)
+	defer cancel()
+	timer := time.AfterFunc(idle, cancel)
+	defer timer.Stop()
+	controller := http.NewResponseController(c.Writer)
+	refresh := func() error {
+		return controller.SetWriteDeadline(time.Now().Add(time.Minute))
+	}
+	if err := refresh(); err != nil {
+		slog.Warn("AI stream deadline unavailable", "error", err)
+	}
+	body, status, err := client.Stream(ctx, messages)
 	if err != nil {
+		slog.Warn("AI stream failed to start", "error", err)
 		response.Error(c, http.StatusBadGateway, err.Error())
 		return
 	}
@@ -152,12 +168,28 @@ func (h *Handler) AIChat(c *gin.Context) {
 	for {
 		n, readErr := body.Read(buf)
 		if n > 0 {
+			timer.Reset(idle)
+			if err := refresh(); err != nil && !errors.Is(err, http.ErrNotSupported) {
+				slog.Warn("AI stream deadline failed", "error", err)
+				return
+			}
 			if _, writeErr := c.Writer.Write(buf[:n]); writeErr != nil {
+				slog.Warn("AI stream write interrupted", "error", writeErr)
 				return
 			}
 			c.Writer.Flush()
 		}
 		if readErr != nil {
+			switch {
+			case c.Request.Context().Err() != nil:
+				slog.Info("AI stream client disconnected")
+			case ctx.Err() != nil:
+				slog.Warn("AI stream timed out", "cause", ctx.Err())
+			case readErr == io.EOF:
+				slog.Info("AI stream ended")
+			default:
+				slog.Warn("AI stream read interrupted", "error", readErr)
+			}
 			return
 		}
 	}

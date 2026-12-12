@@ -6,7 +6,7 @@ name: template-ci
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, '0.0.1']
   pull_request:
   workflow_dispatch:
 
@@ -65,6 +65,20 @@ jobs:
   backend:
     name: 后端编译与测试
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: crane_ci
+          POSTGRES_PASSWORD: local_test
+          POSTGRES_DB: crane_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crane_ci -d crane_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      CRANE_TEST_POSTGRES_DSN: host=127.0.0.1 port=5432 dbname=crane_ci user=crane_ci password=local_test sslmode=disable
     defaults:
       run:
         working-directory: services/gin-template
@@ -78,7 +92,14 @@ jobs:
 
       - run: go build ./...
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -race -count=1 -coverprofile=/tmp/server.cover ./...
+      - run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /tmp/crane-server ./cmd/server
+      - name: 核对接口定义和备份脚本
+        run: |
+          go install github.com/swaggo/swag/cmd/swag@v1.16.3
+          make swagger
+          git diff --exit-code -- openapi
+          bash scripts/test-backup.sh
 
   web:
     name: 官网构建

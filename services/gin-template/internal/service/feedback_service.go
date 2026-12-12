@@ -178,11 +178,14 @@ func (s *feedbackService) Handle(ctx context.Context, id, handledBy string, req 
 	if utf8.RuneCountInString(feedback.AdminNote) > 500 {
 		return nil, fmt.Errorf("%w: 处理备注不能超过 500 个字", ErrFeedbackInvalid)
 	}
-	if err := s.repo.Update(ctx, feedback); err != nil {
-		return nil, err
-	}
 	user, err := s.userForFeedback(ctx, feedback)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.Update(ctx, feedback); err != nil {
+		if errors.Is(err, repository.ErrFeedbackClosed) {
+			return nil, ErrFeedbackAlreadyHandled
+		}
 		return nil, err
 	}
 	return toFeedbackResponse(feedback, user), nil

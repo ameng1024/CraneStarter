@@ -12,9 +12,9 @@ import (
 	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
-// OAuthLogin 第三方登录（微信 / QQ）
+// OAuthLogin 第三方登录（微信 / QQ / 华为）
 // @Summary 第三方登录
-// @Description 微信传 SDK 拿到的授权码 code，QQ 传 access_token 和 open_id，凭据由服务端向平台核实。
+// @Description 微信和华为传 SDK 拿到的授权码 code，QQ 传 access_token 和 open_id，凭据由服务端向平台核实。
 // @Description 身份已绑定手机号时直接返回登录态；未绑定时 bind_required 为 true，只带一张 10 分钟有效的 ticket，客户端接着走「绑定手机号」。
 // @Tags 认证
 // @Accept json

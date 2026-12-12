@@ -35,7 +35,7 @@ func New(db *gorm.DB) *Service {
 	return &Service{db: db}
 }
 
-// DefaultRule 默认规则：1 元返 1 积分，100 积分抵 1 元。
+// DefaultRule 默认每元返 1 积分，兑换按套餐标价。比例与门槛字段保留以兼容已有配置。
 var DefaultRule = model.PointsRule{
 	ID:            1,
 	Enabled:       true,
@@ -46,22 +46,20 @@ var DefaultRule = model.PointsRule{
 
 // Rule 读取积分规则，不存在时初始化默认规则。
 func (s *Service) Rule(ctx context.Context) (*model.PointsRule, error) {
+	return loadRule(s.db.WithContext(ctx))
+}
+
+func loadRule(db *gorm.DB) (*model.PointsRule, error) {
 	var rule model.PointsRule
-	err := s.db.WithContext(ctx).Order("id").First(&rule).Error
-	if err == nil {
-		return &rule, nil
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, err
-	}
-	rule = DefaultRule
-	if err := s.db.WithContext(ctx).Create(&rule).Error; err != nil {
-		// 并发初始化时忽略唯一冲突，重新读一次
-		if err2 := s.db.WithContext(ctx).Order("id").First(&rule).Error; err2 != nil {
+	err := db.First(&rule, DefaultRule.ID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		seed := DefaultRule
+		if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&seed).Error; err != nil {
 			return nil, err
 		}
+		err = db.First(&rule, DefaultRule.ID).Error
 	}
-	return &rule, nil
+	return &rule, err
 }
 
 // UpdateRule 更新积分规则
@@ -190,27 +188,16 @@ func (s *Service) ListAccounts(ctx context.Context, keyword string, page, size i
 
 // accountForUpdate 在事务内锁定账户，不存在则创建。
 func accountForUpdate(tx *gorm.DB, userID string) (*model.PointsAccount, error) {
-	var account model.PointsAccount
+	account := model.PointsAccount{UserID: userID}
+	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&account).Error; err != nil {
+		return nil, err
+	}
 	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("user_id = ?", userID).First(&account).Error
-	if err == nil {
-		return &account, nil
-	}
-	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, err
-	}
-	account = model.PointsAccount{UserID: userID}
-	if err := tx.Create(&account).Error; err != nil {
-		return nil, err
-	}
-	return &account, nil
+	return &account, err
 }
 
 // writeTx 记流水并更新账户余额，change 为正表示增加。
 func writeTx(tx *gorm.DB, account *model.PointsAccount, txType string, change int64, refType, refID, remark, operatorID string) error {
-	next := account.Balance + change
-	if next < 0 {
-		return ErrInsufficient
-	}
 	// 幂等：同一业务单据同一类型只记一次
 	var count int64
 	if refID != "" {
@@ -222,6 +209,10 @@ func writeTx(tx *gorm.DB, account *model.PointsAccount, txType string, change in
 		if count > 0 {
 			return nil
 		}
+	}
+	next := account.Balance + change
+	if next < 0 {
+		return ErrInsufficient
 	}
 	updates := map[string]any{
 		"balance": next,
@@ -257,13 +248,10 @@ func (s *Service) Spend(ctx context.Context, tx *gorm.DB, userID string, amount 
 	if err != nil {
 		return 0, err
 	}
-	if account.Balance < amount {
-		return account.Balance, ErrInsufficient
-	}
 	if err := writeTx(tx.WithContext(ctx), account, model.PointsTypeSpend, -amount, refType, refID, remark, ""); err != nil {
 		return account.Balance, err
 	}
-	return account.Balance - amount, nil
+	return account.Balance, nil
 }
 
 // Refund 退款退回积分
@@ -278,12 +266,12 @@ func (s *Service) Refund(ctx context.Context, tx *gorm.DB, userID string, amount
 	if err := writeTx(tx.WithContext(ctx), account, model.PointsTypeRefund, amount, refType, refID, remark, ""); err != nil {
 		return account.Balance, err
 	}
-	return account.Balance + amount, nil
+	return account.Balance, nil
 }
 
 // EarnForOrder 订单支付成功返积分，按规则计算，幂等。
 func (s *Service) EarnForOrder(ctx context.Context, tx *gorm.DB, userID, orderNo string, amountCents int64) (int64, error) {
-	rule, err := s.Rule(ctx)
+	rule, err := loadRule(tx.WithContext(ctx))
 	if err != nil {
 		return 0, err
 	}

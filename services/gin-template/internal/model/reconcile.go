@@ -11,19 +11,21 @@ const (
 	ReconcileMissingBill    = "missing_bill"    // 本地有、账单无（多为测试单或渠道未结算）
 )
 
-// ReconcileBatch 一次对账导入。渠道 + 账单日期确定唯一一份账单。
+// ReconcileBatch 一次对账导入。同一渠道、日期只保留一份生效账单，重导保留历史批次。
 type ReconcileBatch struct {
-	ID      uint64 `json:"id" gorm:"primaryKey"`
-	BatchNo string `json:"batch_no" gorm:"type:varchar(64);uniqueIndex;not null"`
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+	ID         uint64     `json:"id" gorm:"primaryKey"`
+	BatchNo    string     `json:"batch_no" gorm:"type:varchar(64);uniqueIndex;not null"`
 
 	Channel  string `json:"channel" gorm:"type:varchar(32);not null;index"`
 	BillDate string `json:"bill_date" gorm:"type:varchar(10);not null;index"`
 	FileName string `json:"file_name" gorm:"type:varchar(255);not null;default:''"`
 
-	TotalCount   int   `json:"total_count" gorm:"not null;default:0"`
-	TotalAmount  int64 `json:"total_amount" gorm:"not null;default:0"`
-	MatchedCount int   `json:"matched_count" gorm:"not null;default:0"`
-	DiffCount    int   `json:"diff_count" gorm:"not null;default:0"`
+	TotalCount    int    `json:"total_count" gorm:"not null;default:0"`
+	TotalAmount   int64  `json:"total_amount" gorm:"not null;default:0"`
+	MatchedAmount *int64 `json:"matched_amount"` // 历史批次未统计时为 nil
+	MatchedCount  int    `json:"matched_count" gorm:"not null;default:0"`
+	DiffCount     int    `json:"diff_count" gorm:"not null;default:0"`
 
 	CreatedBy string    `json:"created_by" gorm:"type:varchar(36);not null;default:''"`
 	CreatedAt time.Time `json:"created_at" gorm:"index"`

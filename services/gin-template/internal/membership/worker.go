@@ -39,6 +39,10 @@ func (s *Service) Start(ctx context.Context) {
 		}
 		s.wg.Add(1)
 		go s.cronLoop(ctx)
+		if s.apple != nil && (s.cfg == nil || s.cfg.Apple.ReconcileEnabled) {
+			s.wg.Add(1)
+			go s.reconcileLoop(ctx)
+		}
 	})
 }
 
@@ -113,35 +117,37 @@ func (s *Service) markNotification(id uint64, status string, attempts int, lastE
 	}
 }
 
-// cronLoop 定时任务：超时关单、权益到期扫描、每日对账。
+func (s *Service) reconcileLoop(ctx context.Context) {
+	defer s.wg.Done()
+	timer := time.NewTimer(time.Minute)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			if err := s.ReconcileApple(ctx); err != nil {
+				s.logger.Warn("苹果对账失败", "error", err)
+			}
+			timer.Reset(24 * time.Hour)
+		}
+	}
+}
+
+// cronLoop 定时任务：超时关单、权益到期扫描、通知补偿。
 func (s *Service) cronLoop(ctx context.Context) {
 	defer s.wg.Done()
 
 	pendingTicker := time.NewTicker(time.Minute)
 	expireTicker := time.NewTicker(10 * time.Minute)
-	reconcileTicker := time.NewTicker(24 * time.Hour)
 	notifyTicker := time.NewTicker(2 * time.Minute)
 	defer pendingTicker.Stop()
 	defer expireTicker.Stop()
-	defer reconcileTicker.Stop()
 	defer notifyTicker.Stop()
 
 	// 启动后先各跑一次
 	s.expirePendingOrders(ctx)
 	s.expireEntitlements(ctx)
-
-	reconcileEnabled := s.cfg == nil || s.cfg.Apple.ReconcileEnabled
-	if reconcileEnabled {
-		// 延迟 1 分钟，避开启动高峰期
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(time.Minute):
-		}
-		if err := s.ReconcileApple(ctx); err != nil {
-			s.logger.Warn("苹果对账失败", "error", err)
-		}
-	}
 
 	for {
 		select {
@@ -154,12 +160,6 @@ func (s *Service) cronLoop(ctx context.Context) {
 		case <-notifyTicker.C:
 			// 内存队列满或进程重启时可能漏掉通知，定期把未完成的重新入队
 			s.requeuePendingNotifications(ctx)
-		case <-reconcileTicker.C:
-			if reconcileEnabled {
-				if err := s.ReconcileApple(ctx); err != nil {
-					s.logger.Warn("苹果对账失败", "error", err)
-				}
-			}
 		}
 	}
 }
@@ -176,6 +176,25 @@ func (s *Service) expirePendingOrders(ctx context.Context) {
 	if result.RowsAffected > 0 {
 		s.logger.Info("已关闭超时订单", "count", result.RowsAffected)
 	}
+}
+
+func expireOne(tx *gorm.DB, item *model.UserEntitlement, now time.Time) error {
+	result := tx.Model(&model.UserEntitlement{}).
+		Where("id = ? AND version = ? AND is_active = true AND expire_at <= ?", item.ID, item.Version, now).
+		Updates(map[string]any{"is_active": false, "version": gorm.Expr("version + 1")})
+	if result.Error != nil || result.RowsAffected == 0 {
+		return result.Error
+	}
+	return tx.Create(&model.EntitlementLog{
+		UserID:         item.UserID,
+		EntitlementKey: item.EntitlementKey,
+		Action:         model.EntitlementActionExpire,
+		OldExpireAt:    item.ExpireAt,
+		NewExpireAt:    item.ExpireAt,
+		SourceChannel:  item.SourceChannel,
+		SourceOrderID:  item.SourceOrderID,
+		Remark:         "权益到期自动失效",
+	}).Error
 }
 
 // expireEntitlements 扫描已到期但未标记的权益，落失效流水
@@ -195,27 +214,7 @@ func (s *Service) expireEntitlements(ctx context.Context) {
 		for i := range batch {
 			item := &batch[i]
 			if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-				// 条件里再判一次到期时间：扫描到更新之间用户可能刚续费，
-				// 此时 expire_at 已被推到未来，本次更新影响 0 行，不能误冻结。
-				result := tx.Model(&model.UserEntitlement{}).
-					Where("id = ? AND is_active = true AND expire_at IS NOT NULL AND expire_at <= ?", item.ID, time.Now()).
-					Update("is_active", false)
-				if result.Error != nil {
-					return result.Error
-				}
-				if result.RowsAffected == 0 {
-					return nil
-				}
-				return tx.Create(&model.EntitlementLog{
-					UserID:         item.UserID,
-					EntitlementKey: item.EntitlementKey,
-					Action:         model.EntitlementActionExpire,
-					OldExpireAt:    item.ExpireAt,
-					NewExpireAt:    item.ExpireAt,
-					SourceChannel:  item.SourceChannel,
-					SourceOrderID:  item.SourceOrderID,
-					Remark:         "权益到期自动失效",
-				}).Error
+				return expireOne(tx, item, time.Now())
 			}); err != nil {
 				s.logger.Warn("标记权益到期失败", "id", item.ID, "error", err)
 			}

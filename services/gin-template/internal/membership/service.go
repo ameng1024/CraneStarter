@@ -19,6 +19,7 @@ import (
 
 // 会员模块对外错误。handler 只根据这些错误返回友好提示，内部错误统一 500。
 var (
+	ErrPlanReview           = errors.New("历史订单套餐已变更，待人工复核")
 	ErrPlanNotFound         = errors.New("套餐不存在或已下架")
 	ErrChannelNotAllowed    = errors.New("该渠道不支持购买此套餐")
 	ErrOrderNotFound        = errors.New("订单不存在")
@@ -56,9 +57,10 @@ type Service struct {
 	points *points.Service
 
 	// Apple 通知用内存队列消费，DB 里保留 pending 状态保证重启后可恢复
-	jobOnce sync.Once
-	jobs    chan uint64
-	wg      sync.WaitGroup
+	reconcileMu sync.Mutex
+	jobOnce     sync.Once
+	jobs        chan uint64
+	wg          sync.WaitGroup
 }
 
 // New 创建会员服务。任何渠道未配置都只降级该渠道，不影响服务启动。

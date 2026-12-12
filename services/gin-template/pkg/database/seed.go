@@ -197,7 +197,7 @@ func SeedArticleCategories(db *gorm.DB) error {
 
 	for _, item := range defaults {
 		var count int64
-		if err := db.Model(&model.ArticleCategory{}).Where("name = ?", item.Name).Count(&count).Error; err != nil {
+		if err := db.Unscoped().Model(&model.ArticleCategory{}).Where("name = ?", item.Name).Count(&count).Error; err != nil {
 			return err
 		}
 		if count > 0 {

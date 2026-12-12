@@ -73,6 +73,12 @@ func (s *Service) RegisterCommerce(refunds, reconcile *gin.RouterGroup) {
 
 // ---------------------------------------------------------------- 公开接口
 
+// @Summary 可售会员套餐
+// @Tags 会员
+// @Produce json
+// @Param channel query string false "销售渠道"
+// @Success 200 {object} response.Response{data=object{list=[]PlanView}}
+// @Router /api/v1/membership/plans [get]
 func (s *Service) handleListPlans(c *gin.Context) {
 	channel := c.Query("channel")
 	items, err := s.ListSellablePlans(c.Request.Context(), channel)
@@ -138,6 +144,12 @@ func (s *Service) handleAppleCallback(c *gin.Context) {
 
 // ---------------------------------------------------------------- 用户接口
 
+// @Summary 我的会员权益
+// @Tags 会员
+// @Produce json
+// @Security Bearer
+// @Success 200 {object} response.Response{data=CustomerInfoResponse}
+// @Router /api/v1/membership/customer-info [get]
 func (s *Service) handleCustomerInfo(c *gin.Context) {
 	userID := c.GetString("userID")
 	data, err := s.CustomerInfo(c.Request.Context(), userID)
@@ -154,6 +166,14 @@ type createOrderRequest struct {
 	Channel string `json:"channel" binding:"required,oneof=wechat alipay apple points"`
 }
 
+// @Summary 创建会员订单
+// @Tags 会员
+// @Produce json
+// @Security Bearer
+// @Accept json
+// @Param body body createOrderRequest true "套餐和支付渠道"
+// @Success 200 {object} response.Response{data=OrderView}
+// @Router /api/v1/membership/orders [post]
 func (s *Service) handleCreateOrder(c *gin.Context) {
 	var req createOrderRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -188,6 +208,13 @@ func (s *Service) handleListMyOrders(c *gin.Context) {
 	response.Success(c, PageResult[OrderView]{Page: page, PageSize: pageSize, Total: total, List: list})
 }
 
+// @Summary 查询本人订单
+// @Tags 会员
+// @Produce json
+// @Security Bearer
+// @Param order_no path string true "订单号"
+// @Success 200 {object} response.Response{data=OrderView}
+// @Router /api/v1/membership/orders/{order_no} [get]
 func (s *Service) handleGetMyOrder(c *gin.Context) {
 	order, err := s.GetOrder(c.Request.Context(), c.GetString("userID"), c.Param("order_no"))
 	if err != nil {
@@ -683,6 +710,14 @@ type createRefundRequest struct {
 	Remark  string `json:"remark" binding:"max=500"`
 }
 
+// @Summary 申请退款
+// @Tags 退款
+// @Produce json
+// @Security Bearer
+// @Accept json
+// @Param body body createRefundRequest true "金额以分为单位"
+// @Success 200 {object} response.Response{data=model.RefundRecord}
+// @Router /api/v1/system/refunds [post]
 func (s *Service) handleAdminCreateRefund(c *gin.Context) {
 	var req createRefundRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -733,6 +768,15 @@ type finishRefundRequest struct {
 	Remark          string `json:"remark" binding:"max=500"`
 }
 
+// @Summary 确认退款结果
+// @Tags 退款
+// @Produce json
+// @Security Bearer
+// @Accept json
+// @Param refund_no path string true "退款单号"
+// @Param body body finishRefundRequest true "渠道结果"
+// @Success 200 {object} response.Response{data=model.RefundRecord}
+// @Router /api/v1/system/refunds/{refund_no}/finish [post]
 func (s *Service) handleAdminFinishRefund(c *gin.Context) {
 	var req finishRefundRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -775,6 +819,16 @@ func (s *Service) handleAdminListBatches(c *gin.Context) {
 	response.Success(c, gin.H{"list": list, "total": total, "page": page, "page_size": size})
 }
 
+// @Summary 导入渠道账单
+// @Tags 对账
+// @Produce json
+// @Security Bearer
+// @Accept mpfd
+// @Param channel formData string true "wechat 或 alipay"
+// @Param bill_date formData string true "北京时间 YYYY-MM-DD"
+// @Param file formData file true "CSV 最大 8 MiB"
+// @Success 200 {object} response.Response{data=model.ReconcileBatch}
+// @Router /api/v1/system/reconcile/batches [post]
 func (s *Service) handleAdminImportBill(c *gin.Context) {
 	channel := strings.TrimSpace(c.PostForm("channel"))
 	billDate := strings.TrimSpace(c.PostForm("bill_date"))
@@ -784,7 +838,7 @@ func (s *Service) handleAdminImportBill(c *gin.Context) {
 		return
 	}
 	defer file.Close()
-	content, err := io.ReadAll(io.LimitReader(file, 8<<20))
+	content, err := io.ReadAll(io.LimitReader(file, maxBillSize+1))
 	if err != nil {
 		response.BadRequest(c, "读取文件失败")
 		return
@@ -834,7 +888,8 @@ func (s *Service) writeError(c *gin.Context, err error) {
 	switch {
 	case err == nil:
 		response.Success(c, gin.H{"ok": true})
-	case errors.Is(err, ErrPlanNotFound),
+	case errors.Is(err, ErrPlanReview),
+		errors.Is(err, ErrPlanNotFound),
 		errors.Is(err, ErrChannelNotAllowed),
 		errors.Is(err, ErrOrderNotFound),
 		errors.Is(err, ErrOrderNotPayable),

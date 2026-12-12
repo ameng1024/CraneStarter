@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +25,8 @@ var (
 	ErrBillParse    = errors.New("账单解析失败")
 	ErrBatchNotMade = errors.New("对账批次不存在")
 )
+
+const maxBillSize = 8 << 20
 
 // BillRow 渠道账单中的一行
 type BillRow struct {
@@ -59,13 +62,15 @@ var shanghai = time.FixedZone("CST", 8*3600)
 // ParseBill 解析微信/支付宝对账单 CSV。
 // 兼容：微信账单开头的说明行、金额带 ¥ 或千分位、状态中英文。
 func ParseBill(data []byte) ([]BillRow, error) {
+	if len(data) > maxBillSize {
+		return nil, fmt.Errorf("%w: 文件超过 8 MiB", ErrBillParse)
+	}
 	raw, err := decodeBill(data)
 	if err != nil {
 		return nil, err
 	}
 	reader := csv.NewReader(bytes.NewReader(raw))
 	reader.FieldsPerRecord = -1
-	reader.LazyQuotes = true
 
 	var (
 		headerIdx = -1
@@ -84,7 +89,11 @@ func ParseBill(data []byte) ([]BillRow, error) {
 			}
 			return nil, fmt.Errorf("%w: 第 %d 行解析失败", ErrBillParse, line+1)
 		}
+		for i := range record {
+			record[i] = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(record[i]), "`"))
+		}
 		if headerIdx < 0 {
+			colOrder, colAmount, colTrade, colStatus = -1, -1, -1, -1
 			for i, cell := range record {
 				cell = strings.TrimSpace(cell)
 				switch {
@@ -103,17 +112,51 @@ func ParseBill(data []byte) ([]BillRow, error) {
 			}
 			continue
 		}
-		if len(record) <= colOrder || len(record) <= colAmount {
+		if len(record) == 0 {
 			continue
 		}
-		orderNo := strings.TrimSpace(record[colOrder])
-		if orderNo == "" || strings.HasPrefix(orderNo, "总交易单数") || strings.HasPrefix(orderNo, "#") {
+		if strings.HasPrefix(record[0], "总交易单数") {
+			// 同行汇总或微信导出的双行表尾。
+			counts := record[1:]
+			if len(counts) == 0 || strings.Contains(counts[0], "金额") {
+				counts, err = reader.Read()
+				if err != nil {
+					return nil, fmt.Errorf("%w: 缺少汇总值", ErrBillParse)
+				}
+				for i := range counts {
+					counts[i] = strings.Trim(strings.TrimSpace(counts[i]), "`")
+				}
+			}
+			if len(counts) == 0 || counts[0] != strconv.Itoa(len(rows)) {
+				return nil, fmt.Errorf("%w: 第 %d 行汇总笔数不符", ErrBillParse, line+1)
+			}
+			if len(counts) > 1 && counts[1] != "" {
+				expected, err := parseYuanToCents(counts[1])
+				var sum int64
+				for _, row := range rows {
+					sum += row.Amount
+				}
+				if err != nil || expected != sum {
+					return nil, fmt.Errorf("%w: 汇总金额不符", ErrBillParse)
+				}
+			}
+			if _, err := reader.Read(); !errors.Is(err, io.EOF) {
+				return nil, fmt.Errorf("%w: 汇总后仍有数据", ErrBillParse)
+			}
+			break
+		}
+		if strings.HasPrefix(record[0], "#") {
 			continue
 		}
+		if len(record) <= max(colOrder, colAmount, colTrade, colStatus) || record[colOrder] == "" {
+			return nil, fmt.Errorf("%w: 第 %d 行缺少字段", ErrBillParse, line+1)
+		}
+		orderNo := record[colOrder]
 		amount, err := parseYuanToCents(record[colAmount])
 		if err != nil {
-			continue
+			return nil, fmt.Errorf("%w: 第 %d 行金额无效", ErrBillParse, line+1)
 		}
+
 		row := BillRow{OrderNo: orderNo, Amount: amount}
 		if colTrade >= 0 && len(record) > colTrade {
 			row.TradeNo = strings.TrimSpace(record[colTrade])
@@ -145,11 +188,17 @@ func parseYuanToCents(raw string) (int64, error) {
 	}
 	var cents int64
 	if len(parts) == 2 {
+		if len(parts[1]) == 0 || len(parts[1]) > 2 || strings.ContainsAny(parts[1], "+-") {
+			return 0, ErrBillParse
+		}
 		frac := (parts[1] + "00")[:2]
 		cents, err = strconv.ParseInt(frac, 10, 64)
 		if err != nil {
 			return 0, err
 		}
+	}
+	if yuan < 0 || yuan > (math.MaxInt64-cents)/100 {
+		return 0, ErrBillParse
 	}
 	total := yuan*100 + cents
 	if neg {
@@ -161,15 +210,11 @@ func parseYuanToCents(raw string) (int64, error) {
 // normalizeBillStatus 归一账单状态
 func normalizeBillStatus(raw string) string {
 	s := strings.ToUpper(strings.TrimSpace(raw))
-	switch {
-	case s == "":
-		return billStatusSuccess
-	case strings.Contains(s, "REFUND") || strings.Contains(raw, "退款"):
+	switch s {
+	case "REFUND", "REFUNDED", "REFUND_SUCCESS", "退款", "退款成功", "已退款", "已全额退款":
 		return billStatusRefunded
-	case strings.Contains(s, "SUCCESS") || strings.Contains(raw, "成功") || strings.Contains(raw, "已收"):
+	case "SUCCESS", "TRADE_SUCCESS", "TRADE_FINISHED", "成功", "交易成功", "支付成功", "已收款":
 		return billStatusSuccess
-	case strings.Contains(s, "CLOSED") || strings.Contains(raw, "关闭") || strings.Contains(raw, "失败"):
-		return billStatusOther
 	default:
 		return billStatusOther
 	}
@@ -199,16 +244,13 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 
 	var batch *model.ReconcileBatch
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		// 同一渠道同一天只保留一份账单，重复导入先清掉旧的明细
-		var old model.ReconcileBatch
-		if err := tx.Where("channel = ? AND bill_date = ?", in.Channel, in.BillDate).First(&old).Error; err == nil {
-			if err := tx.Where("batch_id = ?", old.ID).Delete(&model.ReconcileItem{}).Error; err != nil {
+		// 旧批次只做归档。事务锁也覆盖该日首次同时导入的情况。
+		if tx.Dialector.Name() == "postgres" {
+			if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "bill:"+in.Channel+":"+in.BillDate).Error; err != nil {
 				return err
 			}
-			if err := tx.Delete(&old).Error; err != nil {
-				return err
-			}
-		} else if !errors.Is(err, gorm.ErrRecordNotFound) {
+		}
+		if err := tx.Model(&model.ReconcileBatch{}).Where("channel = ? AND bill_date = ? AND archived_at IS NULL", in.Channel, in.BillDate).Update("archived_at", time.Now()).Error; err != nil {
 			return err
 		}
 
@@ -240,13 +282,19 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 
 		items := make([]model.ReconcileItem, 0, len(rows))
 		seen := make(map[string]bool, len(rows))
+		matchedOrders := make(map[uint64]bool, len(locals))
+		matchedEvents := make(map[string]bool, len(rows))
 		var totalAmount int64
 		for _, row := range rows {
-			totalAmount += row.Amount
-			if seen[row.OrderNo] {
-				continue
+			eventKey := row.OrderNo + "|" + row.TradeNo + "|" + normalizeBillStatus(row.Status)
+			if seen[eventKey] {
+				return fmt.Errorf("%w: 重复明细 %s，请核对后重新导入", ErrBillParse, row.OrderNo)
 			}
-			seen[row.OrderNo] = true
+			seen[eventKey] = true
+			if (row.Amount > 0 && totalAmount > math.MaxInt64-row.Amount) || (row.Amount < 0 && totalAmount < math.MinInt64-row.Amount) {
+				return ErrBillParse
+			}
+			totalAmount += row.Amount
 
 			order := localByNo[row.OrderNo]
 			if order == nil && row.TradeNo != "" {
@@ -267,18 +315,30 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 				items = append(items, item)
 				continue
 			}
+			matchedKey := fmt.Sprintf("%d:%s", order.ID, billStatus)
+			if matchedEvents[matchedKey] {
+				return fmt.Errorf("%w: 多行匹配同一笔交易 %s", ErrBillParse, order.OrderNo)
+			}
+			matchedEvents[matchedKey] = true
+			matchedOrders[order.ID] = true
 			item.OrderID = &order.ID
 			item.OrderNo = order.OrderNo
 			item.LocalAmount = order.Amount
 			item.LocalStatus = order.Status
 
 			switch {
+			case billStatus == billStatusOther:
+				item.DiffType = model.ReconcileStatusMismatch
+				item.Note = "账单状态未识别或交易未完成，需人工核对"
+			case order.ChannelTradeNo != "" && row.TradeNo != "" && order.ChannelTradeNo != row.TradeNo:
+				item.DiffType = model.ReconcileStatusMismatch
+				item.Note = "交易号不一致"
 			case order.Amount != row.Amount:
 				item.DiffType = model.ReconcileAmountMismatch
 				item.Note = fmt.Sprintf("金额不一致：账单 %d 分，本地 %d 分", row.Amount, order.Amount)
-			case billStatus == billStatusRefunded && order.Status != model.OrderStatusRefunded && order.RefundedAmount == 0:
+			case billStatus == billStatusRefunded && order.Status != model.OrderStatusRefunded:
 				item.DiffType = model.ReconcileStatusMismatch
-				item.Note = "账单已退款、本地未退款：请在退款管理中补录"
+				item.Note = "账单标为退款，本地尚未全额退款，请核对退款流水"
 			case billStatus == billStatusSuccess && order.Status != model.OrderStatusPaid && order.Status != model.OrderStatusPartiallyRefunded:
 				item.DiffType = model.ReconcileStatusMismatch
 				item.Note = fmt.Sprintf("账单支付成功、本地状态为 %s", order.Status)
@@ -291,7 +351,7 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 
 		// 本地有、账单无
 		for _, order := range locals {
-			if seen[order.OrderNo] {
+			if matchedOrders[order.ID] {
 				continue
 			}
 			if order.ChannelTradeNo == "" {
@@ -308,14 +368,20 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 		}
 
 		matched := 0
+		var matchedAmount int64
 		for _, item := range items {
 			if item.DiffType == model.ReconcileMatched {
 				matched++
+				if item.BillAmount > 0 && matchedAmount > math.MaxInt64-item.BillAmount {
+					return ErrBillParse
+				}
+				matchedAmount += item.BillAmount
 			}
 		}
 		batch.TotalCount = len(rows)
 		batch.TotalAmount = totalAmount
 		batch.MatchedCount = matched
+		batch.MatchedAmount = &matchedAmount
 		batch.DiffCount = len(items) - matched
 		if err := tx.Create(batch).Error; err != nil {
 			return err
@@ -338,7 +404,7 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 
 // ListBatches 对账批次列表
 func (s *Service) ListBatches(ctx context.Context, channel string, offset, limit int) ([]model.ReconcileBatch, int64, error) {
-	query := s.db.WithContext(ctx).Model(&model.ReconcileBatch{})
+	query := s.db.WithContext(ctx).Model(&model.ReconcileBatch{}).Where("archived_at IS NULL")
 	if channel != "" {
 		query = query.Where("channel = ?", channel)
 	}

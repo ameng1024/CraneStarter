@@ -15,7 +15,7 @@ const (
 // ArticleCategory 文章分类
 type ArticleCategory struct {
 	ID          string         `json:"id" gorm:"primaryKey;type:varchar(36)"`
-	Name        string         `json:"name" gorm:"uniqueIndex;type:varchar(50);not null"`
+	Name        string         `json:"name" gorm:"uniqueIndex:idx_active_article_category,where:deleted_at IS NULL;type:varchar(50);not null"`
 	Description string         `json:"description" gorm:"type:varchar(255);not null;default:''"`
 	Sort        int            `json:"sort" gorm:"not null;default:0"`
 	CreatedAt   time.Time      `json:"created_at"`

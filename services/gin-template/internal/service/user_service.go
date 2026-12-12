@@ -192,17 +192,6 @@ func (s *userService) Delete(ctx context.Context, id string) error {
 		}
 	}
 
-	// 删除前把用户名 / 邮箱腾出来：软删除后唯一索引仍然占位，
-	// 不释放的话该用户想重新注册会一直提示「已存在」。
-	user.Username = "deleted_" + user.ID
-	user.Email = "deleted-" + user.ID + "@deleted.local"
-	user.Nickname = "已删除用户"
-	user.Password = "" // pragma: allowlist secret
-	user.PasswordStrength = ""
-	if err := s.userRepo.Update(ctx, user); err != nil {
-		return err
-	}
-
 	return s.userRepo.Delete(ctx, id)
 }
 
@@ -263,7 +252,7 @@ func issueLoginToken(
 	now := time.Now()
 	user.LastLoginAt = &now
 	user.LastLoginIP = ip
-	if err := userRepo.Update(ctx, user); err != nil {
+	if err := userRepo.UpdateFields(ctx, user, "LastLoginAt", "LastLoginIP"); err != nil {
 		return nil, err
 	}
 

@@ -20,10 +20,11 @@ type MessageReceipt struct {
 }
 
 type MessageDelivery struct {
-	MessageID string    `gorm:"type:varchar(36);primaryKey"`
-	UserID    string    `gorm:"type:varchar(36);primaryKey"`
-	Channel   string    `gorm:"type:varchar(12);primaryKey"`
-	Status    string    `gorm:"type:varchar(12);not null;index:idx_message_delivery_queue"`
-	CreatedAt time.Time `gorm:"not null;index:idx_message_delivery_queue"`
-	UpdatedAt time.Time `gorm:"not null"`
+	ProviderID string    `gorm:"type:varchar(255)" json:"-"`
+	MessageID  string    `gorm:"type:varchar(36);primaryKey"`
+	UserID     string    `gorm:"type:varchar(36);primaryKey"`
+	Channel    string    `gorm:"type:varchar(12);primaryKey"`
+	Status     string    `gorm:"type:varchar(12);not null;index:idx_message_delivery_queue"`
+	CreatedAt  time.Time `gorm:"not null;index:idx_message_delivery_queue"`
+	UpdatedAt  time.Time `gorm:"not null"`
 }

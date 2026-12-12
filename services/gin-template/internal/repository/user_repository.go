@@ -18,6 +18,7 @@ type UserRepository interface {
 	GetByEmail(ctx context.Context, email string) (*model.User, error)
 	GetByPhone(ctx context.Context, phone string) (*model.User, error)
 	Update(ctx context.Context, user *model.User) error
+	UpdateFields(ctx context.Context, user *model.User, fields ...string) error
 	Delete(ctx context.Context, id string) error
 	List(ctx context.Context, offset, limit int) ([]*model.User, error)
 	Search(ctx context.Context, q ListFilter) ([]*model.User, error)
@@ -102,8 +103,23 @@ func (r *userRepository) Update(ctx context.Context, user *model.User) error {
 	return r.db.WithContext(ctx).Save(user).Error
 }
 
+// UpdateFields writes only server-selected columns. Never upsert a row deleted during a request.
+func (r *userRepository) UpdateFields(ctx context.Context, user *model.User, fields ...string) error {
+	if len(fields) == 0 {
+		return nil
+	}
+	result := r.db.WithContext(ctx).Model(user).Select(fields).Updates(user)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
 func (r *userRepository) Delete(ctx context.Context, id string) error {
-	return r.db.WithContext(ctx).Delete(&model.User{}, "id = ?", id).Error
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error { return deleteUserData(tx, id) })
 }
 
 func (r *userRepository) List(ctx context.Context, offset, limit int) ([]*model.User, error) {

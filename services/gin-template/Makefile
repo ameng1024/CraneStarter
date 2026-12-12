@@ -25,12 +25,12 @@ tidy: ## 整理依赖
 
 install-tools: ## 安装开发工具
 	go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-	go install github.com/swaggo/swag/cmd/swag@latest
+	go install github.com/swaggo/swag/cmd/swag@v1.16.3
 	go install github.com/air-verse/air@v1.52.3
 	go install golang.org/x/tools/cmd/goimports@latest
 
 swagger: ## 生成 Swagger 文档
-	swag init -g cmd/server/main.go -o openapi --parseDependency --parseInternal
+	swag init -g cmd/server/main.go -o openapi --parseInternal
 
 lint: ## 运行代码检查
 	golangci-lint run ./...

@@ -24,7 +24,7 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 	r.Use(middleware.Logger())
 	r.Use(middleware.Recovery())
 	r.Use(middleware.Audit(h.Audit()))
-	r.Use(gzip.Gzip(gzip.DefaultCompression))
+	r.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPaths([]string{"/api/v1/ai/chat"})))
 
 	// 可选的 Sentry 中间件
 	if cfg.Sentry.Enabled {
@@ -55,6 +55,7 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 
 	// 健康检查
 	r.GET("/health", h.HealthCheck)
+	r.GET("/ready", h.Ready)
 
 	// API 版本分组
 	v1 := r.Group("/api/v1")

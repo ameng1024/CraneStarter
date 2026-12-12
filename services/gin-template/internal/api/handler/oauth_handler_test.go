@@ -254,3 +254,12 @@ func TestOAuthBind(t *testing.T) {
 		assert.Nil(t, fake.bindReq)
 	})
 }
+
+func TestHuaweiLoginReturnsBindingStep(t *testing.T) {
+	fake := &fakeOAuthService{loginResp: &dto.OAuthLoginResponse{Provider: "huawei", BindRequired: true, Ticket: "sample"}}
+	code, _, data := postJSON(t, newOAuthTestRouter(fake), "/oauth/login", `{"provider":"huawei","code":"sample-code"}`)
+	require.Zero(t, code)
+	require.Equal(t, "huawei", fake.loginReq.Provider)
+	require.Equal(t, "sample-code", fake.loginReq.Code)
+	require.Equal(t, true, data["bind_required"])
+}

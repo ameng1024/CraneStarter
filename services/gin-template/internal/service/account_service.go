@@ -42,6 +42,7 @@ var bindingCatalog = []struct {
 }{
 	{Provider: model.BindingProviderWeChat, Title: "绑定微信", Placeholder: "微信用户"},
 	{Provider: model.BindingProviderPhone, Title: "绑定手机号", Placeholder: "手机号"},
+	{Provider: model.BindingProviderHuawei, Title: "绑定华为账号", Placeholder: "华为用户"},
 	{Provider: model.BindingProviderQQ, Title: "绑定 QQ", Placeholder: "QQ 用户"},
 }
 
@@ -96,6 +97,7 @@ func (s *accountService) GetProfile(ctx context.Context, userID string) (*dto.Pr
 	return s.toProfile(ctx, user)
 }
 
+var ErrEmptyNickname = errors.New("empty nickname")
 var ErrEmailVerificationRequired = errors.New("email verification required")
 
 func (s *accountService) UpdateProfile(ctx context.Context, userID string, req *dto.UpdateProfileRequest) (*dto.ProfileResponse, error) {
@@ -110,35 +112,32 @@ func (s *accountService) UpdateProfile(ctx context.Context, userID string, req *
 	if req.Email != nil && *req.Email != user.Email {
 		return nil, ErrEmailVerificationRequired
 	}
+	fields := make([]string, 0, 9)
 	if req.Nickname != nil {
-		user.Nickname = *req.Nickname
+		user.Nickname = strings.TrimSpace(*req.Nickname)
+		if user.Nickname == "" {
+			return nil, ErrEmptyNickname
+		}
+		fields = append(fields, "Nickname")
 	}
-	if req.Signature != nil {
-		user.Signature = *req.Signature
+	set := func(column string, dst *string, value *string) {
+		if value != nil {
+			*dst = *value
+			fields = append(fields, column)
+		}
 	}
-	if req.Title != nil {
-		user.Title = *req.Title
-	}
-	if req.Team != nil {
-		user.Team = *req.Team
-	}
-	if req.Province != nil {
-		user.Province = *req.Province
-	}
-	if req.City != nil {
-		user.City = *req.City
-	}
-	if req.Address != nil {
-		user.Address = *req.Address
-	}
-	if req.Avatar != nil {
-		user.Avatar = *req.Avatar
-	}
+	set("Signature", &user.Signature, req.Signature)
+	set("Title", &user.Title, req.Title)
+	set("Team", &user.Team, req.Team)
+	set("Province", &user.Province, req.Province)
+	set("City", &user.City, req.City)
+	set("Address", &user.Address, req.Address)
+	set("Avatar", &user.Avatar, req.Avatar)
 	if req.Tags != nil {
 		user.Tags = joinTags(*req.Tags)
+		fields = append(fields, "Tags")
 	}
-
-	if err := s.userRepo.Update(ctx, user); err != nil {
+	if err := s.userRepo.UpdateFields(ctx, user, fields...); err != nil {
 		return nil, err
 	}
 	return s.toProfile(ctx, user)
@@ -463,17 +462,16 @@ func (s *accountService) UpdateNotifications(ctx context.Context, userID string,
 	for _, meta := range notificationCatalog {
 		allowed[meta.Key] = true
 	}
+	items := make([]model.UserNotificationSetting, 0, len(req.Items))
 	for _, item := range req.Items {
 		if !allowed[item.Key] {
-			return nil, errors.New("unknown notification key: " + item.Key)
+			return nil, errors.New("unknown or duplicate notification key: " + item.Key)
 		}
-		if err := s.accountRepo.SaveNotification(ctx, &model.UserNotificationSetting{
-			UserID:  userID,
-			Key:     item.Key,
-			Enabled: item.Enabled,
-		}); err != nil {
-			return nil, err
-		}
+		delete(allowed, item.Key)
+		items = append(items, model.UserNotificationSetting{UserID: userID, Key: item.Key, Enabled: item.Enabled})
+	}
+	if err := s.accountRepo.SaveNotifications(ctx, items); err != nil {
+		return nil, err
 	}
 	return s.ListNotifications(ctx, userID)
 }

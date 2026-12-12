@@ -18,6 +18,8 @@ type FeedbackFilter struct {
 	Keyword string
 }
 
+var ErrFeedbackClosed = errors.New("feedback is no longer pending")
+
 // FeedbackRepository 意见反馈仓储接口
 type FeedbackRepository interface {
 	List(ctx context.Context, filter FeedbackFilter, offset, limit int) ([]*model.Feedback, error)
@@ -93,7 +95,12 @@ func (r *feedbackRepository) Create(ctx context.Context, feedback *model.Feedbac
 }
 
 func (r *feedbackRepository) Update(ctx context.Context, feedback *model.Feedback) error {
-	return r.db.WithContext(ctx).Save(feedback).Error
+	result := r.db.WithContext(ctx).Model(&model.Feedback{}).Where("id = ? AND status = ?", feedback.ID, model.FeedbackStatusPending).
+		Select("status", "admin_note", "handled_at", "handled_by", "updated_at").Updates(feedback)
+	if result.Error == nil && result.RowsAffected == 0 {
+		return ErrFeedbackClosed
+	}
+	return result.Error
 }
 
 func (r *feedbackRepository) query(ctx context.Context, filter FeedbackFilter) *gorm.DB {

@@ -188,7 +188,7 @@ type Entitlement struct {
 	Key         string    `json:"key" gorm:"type:varchar(64);uniqueIndex;not null"`
 	Name        string    `json:"name" gorm:"type:varchar(128);not null"`
 	Description string    `json:"description" gorm:"type:text;not null;default:''"`
-	IsActive    bool      `json:"is_active" gorm:"not null;default:true"`
+	IsActive    bool      `json:"is_active" gorm:"not null"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
@@ -221,7 +221,7 @@ type Plan struct {
 	ChannelSkus       StringMap  `json:"channel_skus" gorm:"type:jsonb;not null;default:'{}'"`
 
 	Sort      int       `json:"sort" gorm:"not null;default:0;index"`
-	IsActive  bool      `json:"is_active" gorm:"not null;default:true;index"`
+	IsActive  bool      `json:"is_active" gorm:"not null;index"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -270,11 +270,17 @@ func (UserEntitlement) TableName() string {
 	return "membership_user_entitlements"
 }
 
+// NetCashCondition 人民币净收入按原支付日归属，排除积分兑换和已全退订单。
+const NetCashCondition = "currency = 'CNY' AND channel <> 'points' AND status IN ('paid','partially_refunded') AND amount > refunded_amount"
+
 // MembershipOrder 统一下单与渠道订单。order_no 唯一，回调幂等的锚点。
 type MembershipOrder struct {
-	ID      uint64 `json:"id" gorm:"primaryKey"`
-	OrderNo string `json:"order_no" gorm:"type:varchar(64);uniqueIndex;not null"`
-	UserID  string `json:"user_id" gorm:"type:varchar(36);not null;index"`
+	// 保存成交时的履约约定，防止套餐编辑改变历史交易。
+	PlanSnapshot *Plan  `json:"-" gorm:"type:jsonb;serializer:json"`
+	ReviewReason string `json:"review_reason,omitempty" gorm:"type:text;not null;default:''"`
+	ID           uint64 `json:"id" gorm:"primaryKey"`
+	OrderNo      string `json:"order_no" gorm:"type:varchar(64);uniqueIndex;not null"`
+	UserID       string `json:"user_id" gorm:"type:varchar(36);not null;index"`
 
 	PlanKey string `json:"plan_key" gorm:"type:varchar(64);not null"`
 	Title   string `json:"title" gorm:"type:varchar(200);not null;default:''"`
@@ -309,9 +315,15 @@ func (MembershipOrder) TableName() string {
 
 // EntitlementLog 权益变更流水，任何发放 / 延长 / 回收都必须落一条。
 type EntitlementLog struct {
-	ID             uint64 `json:"id" gorm:"primaryKey"`
-	UserID         string `json:"user_id" gorm:"type:varchar(36);not null;index"`
-	EntitlementKey string `json:"entitlement_key" gorm:"type:varchar(64);not null;index"`
+	// 发放流水的不可变参数。空策略表示升级前只记录汇总值的历史流水。
+	GrantStrategy  string     `json:"-" gorm:"type:varchar(16);not null;default:''"`
+	GrantDays      int        `json:"-"`
+	GrantUntil     *time.Time `json:"-"`
+	HadPrevious    bool       `json:"-"`
+	ReversedAt     *time.Time `json:"-"`
+	ID             uint64     `json:"id" gorm:"primaryKey"`
+	UserID         string     `json:"user_id" gorm:"type:varchar(36);not null;index"`
+	EntitlementKey string     `json:"entitlement_key" gorm:"type:varchar(64);not null;index"`
 
 	Action      string     `json:"action" gorm:"type:varchar(32);not null"`
 	OldExpireAt *time.Time `json:"old_expire_at"`

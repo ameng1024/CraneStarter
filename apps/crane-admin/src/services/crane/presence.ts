@@ -42,6 +42,7 @@ export type PresenceVersionCount = {
 };
 
 export type PresenceStats = {
+  versions_truncated?: boolean;
   total: number;
   by_platform: Record<string, number>;
   by_version: PresenceVersionCount[];

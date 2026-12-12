@@ -362,3 +362,31 @@ func TestSampleSnapsToHalfHourBoundary(t *testing.T) {
 		t.Fatalf("snapshot not aligned to half hour: %s", snap.At)
 	}
 }
+
+func TestPlatformCountsBeyondSample(t *testing.T) {
+	st, _ := newTestStore(t, time.Minute)
+	st.maxScan = 2
+	ctx := t.Context()
+	for i := 0; i < 3; i++ {
+		sn := Session{UserID: "u", DeviceID: strconv.Itoa(i), Platform: PlatformIOS, AppVersion: "1.0", ExpireAt: time.Now().Add(time.Minute)}
+		if err := st.Touch(ctx, sn); err != nil {
+			t.Fatal(err)
+		}
+		if i == 1 {
+			stats, err := st.Stats(ctx)
+			if err != nil || stats.VersionsTruncated || stats.Total != 2 {
+				t.Fatalf("at limit: %+v %v", stats, err)
+			}
+		}
+		if i == 2 {
+			sn.Platform = PlatformAndroid
+			if err := st.Touch(ctx, sn); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	stats, err := st.Stats(ctx)
+	if err != nil || !stats.VersionsTruncated || stats.Total != 3 || stats.ByPlatform[string(PlatformIOS)] != 2 || stats.ByPlatform[string(PlatformAndroid)] != 1 {
+		t.Fatalf("over limit: %+v %v", stats, err)
+	}
+}

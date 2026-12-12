@@ -8,6 +8,7 @@ import (
 
 // Config 配置结构
 type Config struct {
+	SeedDemo bool           `mapstructure:"seed_demo"`
 	Server   ServerConfig   `mapstructure:"server"`
 	Database DatabaseConfig `mapstructure:"database"`
 	Redis    RedisConfig    `mapstructure:"redis"`
@@ -24,9 +25,15 @@ type Config struct {
 	OAuth    OAuthConfig    `mapstructure:"oauth"`
 }
 
-// OAuthConfig 第三方登录配置（微信开放平台、QQ 互联的移动应用）。留空表示该渠道未启用。
-// 凭据只在服务端使用，不要下发给客户端；客户端只需要 AppID。
+// HuaweiOAuthConfig 对应华为开发者中心为该应用颁发的 OAuth 客户端凭据。
+type HuaweiOAuthConfig struct {
+	ClientID     string `mapstructure:"client_id"`
+	ClientSecret string `mapstructure:"client_secret"`
+}
+
+// OAuthConfig 第三方登录配置。留空表示该渠道未启用。
 type OAuthConfig struct {
+	Huawei HuaweiOAuthConfig `mapstructure:"huawei"`
 	WeChat WeChatOAuthConfig `mapstructure:"wechat"`
 	QQ     QQOAuthConfig     `mapstructure:"qq"`
 }
@@ -241,6 +248,7 @@ func LoadWithFile(configFile string) (*Config, error) {
 }
 
 func decode() (*Config, error) {
+	viper.SetDefault("seed_demo", false)
 	// Register optional SMS keys so Viper also reads environment-only settings.
 	viper.SetDefault("sms.region", "cn-hangzhou")
 	for _, key := range []string{"access_key_id", "access_key_secret", "sign_name", "template_code"} {
@@ -272,7 +280,7 @@ func decode() (*Config, error) {
 	viper.SetDefault("apple.reconcile_enabled", true)
 	// 第三方登录凭据同理，可能只通过环境变量注入
 	for _, key := range []string{
-		"oauth.wechat.app_id", "oauth.wechat.app_secret", "oauth.qq.app_id",
+		"oauth.wechat.app_id", "oauth.wechat.app_secret", "oauth.qq.app_id", "oauth.huawei.client_id", "oauth.huawei.client_secret",
 	} {
 		viper.SetDefault(key, "")
 	}

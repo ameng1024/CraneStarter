@@ -74,7 +74,7 @@ const BusinessDashboard = () => {
       y: { tickCount: 4, labelFormatter: (value: number) => `¥${value}` },
     },
     tooltip: {
-      items: [{ channel: 'y', name: '收入', valueFormatter: (value: number) => `¥${value}` }],
+      items: [{ channel: 'y', name: '净收入', valueFormatter: (value: number) => `¥${value}` }],
     },
     animate: false,
   };
@@ -83,7 +83,7 @@ const BusinessDashboard = () => {
     { title: '套餐', dataIndex: 'title', render: (value: string, record) => value || record.plan_key },
     { title: '订单', dataIndex: 'paid_orders', width: 100 },
     {
-      title: '收入',
+      title: '净收入',
       dataIndex: 'revenue',
       width: 140,
       render: (value: number) => <Text strong>{yuan(value)}</Text>,
@@ -110,7 +110,7 @@ const BusinessDashboard = () => {
     <PageContainer
       header={{
         title: '数据看板',
-        subTitle: '用户、在线与付费核心指标，每分钟刷新',
+        subTitle: '付费指标按人民币净收入统计，退款计回原支付日。数据每分钟刷新',
       }}
       extra={[
         <Button
@@ -128,7 +128,7 @@ const BusinessDashboard = () => {
           type="error"
           showIcon
           style={{ marginBottom: 16 }}
-          message="看板数据加载失败"
+          title="看板数据加载失败"
           description={(error as Error)?.message}
         />
       )}
@@ -158,7 +158,7 @@ const BusinessDashboard = () => {
           <Card variant="borderless" loading={isLoading}>
             <Statistic
               title="当前在线"
-              value={data?.online ?? 0}
+              value={data?.online ?? '暂不可用'}
               prefix={<ThunderboltOutlined />}
             />
             <Text type="secondary">按客户端心跳实时统计</Text>
@@ -167,7 +167,7 @@ const BusinessDashboard = () => {
         <Col xs={12} md={6}>
           <Card variant="borderless" loading={isLoading}>
             <Statistic
-              title="累计收入"
+              title="累计净收入"
               value={data ? yuan(data.revenue.total) : '—'}
               prefix={<DollarOutlined />}
             />
@@ -208,7 +208,7 @@ const BusinessDashboard = () => {
               prefix="¥"
               precision={2}
             />
-            <Text type="secondary">每付费用户平均收入</Text>
+            <Text type="secondary">每付费用户平均净收入</Text>
           </Card>
         </Col>
         <Col xs={12} md={6}>
@@ -225,6 +225,18 @@ const BusinessDashboard = () => {
         </Col>
       </Row>
 
+      {data && (
+        <Card variant="borderless" title="各币种累计收款" style={{ marginBottom: 16 }}>
+          {data.revenue.currencies?.map(({ currency, gross, refunded, net }) => (
+            <div key={currency}>
+              {currency}　收款 {(gross / 100).toFixed(2)}　退款 {(refunded / 100).toFixed(2)}　净收入{' '}
+              {(net / 100).toFixed(2)}
+            </div>
+          ))}
+          <Text type="secondary">积分兑换 {data.revenue.points_orders ?? '—'} 笔，单独统计</Text>
+        </Card>
+      )}
+
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} lg={12}>
           <Card variant="borderless" title="近 14 天新增用户">
@@ -232,13 +244,13 @@ const BusinessDashboard = () => {
           </Card>
         </Col>
         <Col xs={24} lg={12}>
-          <Card variant="borderless" title="近 14 天收入（元）">
+          <Card variant="borderless" title="近 14 天净收入（元）">
             {trend.length ? <Line {...(lineConfig as any)} /> : <Empty description="暂无数据" />}
           </Card>
         </Col>
       </Row>
 
-      <Card variant="borderless" title="套餐收入分布（累计）">
+      <Card variant="borderless" title="套餐净收入分布（累计）">
         <Table<DashboardPlanMetric>
           rowKey="plan_key"
           size="middle"

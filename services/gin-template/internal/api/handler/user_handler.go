@@ -124,6 +124,24 @@ func (h *Handler) HealthCheck(c *gin.Context) {
 	})
 }
 
+// Ready 检查主数据库。
+// @Summary 服务就绪检查
+// @Tags 系统
+// @Success 200 {object} response.Response
+// @Failure 503 {object} response.Response
+// @Router /ready [get]
+func (h *Handler) Ready(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+	defer cancel()
+	var result int
+	if h.sessionDB == nil || h.sessionDB.WithContext(ctx).Raw("SELECT 1").Scan(&result).Error != nil || result != 1 {
+		c.Set(response.ResponseCodeKey, 503)
+		c.JSON(503, response.Response{Code: 503, Message: "not ready"})
+		return
+	}
+	response.Success(c, gin.H{"status": "ready"})
+}
+
 // CreateUser 创建用户
 // @Summary 创建用户
 // @Description 注册新用户
@@ -370,7 +388,7 @@ func (h *Handler) Login(c *gin.Context) {
 	req := middleware.MustGetRequest[dto.LoginRequest](c)
 
 	limiterKey := fmt.Sprintf("login:%s:%s", c.ClientIP(), strings.ToLower(strings.TrimSpace(req.Username)))
-	if req.Type == "mobile" {
+	if req.Type == "mobile" || strings.TrimSpace(req.Username) == "" {
 		limiterKey = fmt.Sprintf("login:%s:%s", c.ClientIP(), req.Phone)
 	}
 	if wait := loginLimiter.Blocked(limiterKey); wait > 0 {

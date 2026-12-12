@@ -298,7 +298,7 @@ export default function MembershipReconcilePage() {
             <Statistic
               title="本页差异笔数"
               value={totals.diff}
-              valueStyle={totals.diff ? { color: '#cf1322' } : undefined}
+              styles={{ content: totals.diff ? { color: '#cf1322' } : undefined }}
             />
           </Card>
         </Col>
@@ -310,7 +310,7 @@ export default function MembershipReconcilePage() {
           showIcon
           style={{ marginBottom: 16 }}
           title="账单文件"
-          description="支持渠道后台导出的 CSV（微信带前置说明行、GB18030 或 UTF-8 均可）。同一渠道同一天重复导入会覆盖上一次结果。"
+          description="支持渠道后台导出的 CSV（微信带前置说明行、GB18030 或 UTF-8 均可）。文件上限 8 MiB。校验通过后新批次生效，上一批次自动归档。"
         />
         <Form
           form={importForm}
@@ -338,7 +338,9 @@ export default function MembershipReconcilePage() {
                 setFile(picked);
                 return false;
               }}
-              onRemove={() => setFile(null)}
+              onChange={({ fileList }) => {
+                if (!fileList.length) setFile(null);
+              }}
               fileList={
                 file
                   ? [{ uid: 'bill', name: file.name, status: 'done' as const }]
@@ -405,7 +407,7 @@ export default function MembershipReconcilePage() {
       <Drawer
         open={detailId !== null}
         title="对账差异明细"
-        width={900}
+        size={900}
         onClose={() => setDetailId(null)}
       >
         {detailQuery.data ? (
@@ -424,8 +426,13 @@ export default function MembershipReconcilePage() {
               <Descriptions.Item label="笔数">
                 {detailQuery.data.batch.total_count}
               </Descriptions.Item>
-              <Descriptions.Item label="金额">
+              <Descriptions.Item label="账单原始金额">
                 {yuan(detailQuery.data.batch.total_amount)}
+              </Descriptions.Item>
+              <Descriptions.Item label="对平明细金额">
+                {detailQuery.data.batch.matched_amount == null
+                  ? '—'
+                  : yuan(detailQuery.data.batch.matched_amount)}
               </Descriptions.Item>
               <Descriptions.Item label="差异">
                 {detailQuery.data.batch.diff_count}

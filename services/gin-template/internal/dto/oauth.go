@@ -1,10 +1,10 @@
 package dto
 
 // OAuthLoginRequest 第三方登录第一步：客户端 SDK 授权完成后带回的凭据。
-// 微信传一次性授权码 code；QQ 的 SDK 直接给 access_token 和 open_id。
+// 微信和华为传一次性授权码 code；QQ 的 SDK 直接给 access_token 和 open_id。
 type OAuthLoginRequest struct {
-	Provider    string `json:"provider" binding:"required,oneof=wechat qq"`
-	Code        string `json:"code" binding:"omitempty,max=256"`
+	Provider    string `json:"provider" binding:"required,oneof=wechat qq huawei apple"`
+	Code        string `json:"code" binding:"omitempty,max=1024"`
 	AccessToken string `json:"access_token" binding:"omitempty,max=512"`
 	OpenID      string `json:"open_id" binding:"omitempty,max=128"`
 }

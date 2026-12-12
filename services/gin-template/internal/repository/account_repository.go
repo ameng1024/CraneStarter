@@ -24,7 +24,7 @@ type AccountRepository interface {
 	DeleteBinding(ctx context.Context, userID, provider string) error
 
 	ListNotifications(ctx context.Context, userID string) ([]*model.UserNotificationSetting, error)
-	SaveNotification(ctx context.Context, item *model.UserNotificationSetting) error
+	SaveNotifications(ctx context.Context, items []model.UserNotificationSetting) error
 }
 
 type accountRepository struct {
@@ -117,39 +117,45 @@ func (r *accountRepository) ListNotifications(ctx context.Context, userID string
 	return items, err
 }
 
-func (r *accountRepository) SaveNotification(ctx context.Context, item *model.UserNotificationSetting) error {
-	var existing model.UserNotificationSetting
-	err := r.db.WithContext(ctx).
-		Where("user_id = ? AND key = ?", item.UserID, item.Key).
-		First(&existing).Error
-	if err != nil && err != gorm.ErrRecordNotFound {
-		return err
+func (r *accountRepository) SaveNotifications(ctx context.Context, items []model.UserNotificationSetting) error {
+	if len(items) == 0 {
+		return nil
 	}
-	if err == gorm.ErrRecordNotFound {
-		return r.db.WithContext(ctx).Create(item).Error
-	}
-	existing.Enabled = item.Enabled
-	return r.db.WithContext(ctx).Save(&existing).Error
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "user_id"}, {Name: "key"}},
+		DoUpdates: clause.AssignmentColumns([]string{"enabled", "updated_at"}),
+	}).Create(&items).Error
 }
 
 // DeleteAccount releases the login identifiers and removes bindings in the same transaction as deletion.
 func (r *accountRepository) DeleteAccount(ctx context.Context, user *model.User) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		updated := tx.Model(&model.User{}).
-			Where("id = ? AND username = ? AND password = ? AND role <> ?", user.ID, user.Username, user.Password, model.RoleSystem).
-			Updates(map[string]any{
-				"username": "deleted_" + user.ID, "email": "deleted-" + user.ID + "@deleted.local",
-				"phone": "", "nickname": "已注销用户", "password": "", "password_strength": "",
-			})
-		if updated.Error != nil {
-			return updated.Error
-		}
-		if updated.RowsAffected != 1 {
-			return gorm.ErrRecordNotFound
-		}
-		if err := tx.Where("user_id = ?", user.ID).Delete(&model.UserBinding{}).Error; err != nil {
-			return err
-		}
-		return tx.Delete(&model.User{}, "id = ?", user.ID).Error
+		return deleteUserData(tx.Where("username = ? AND password = ? AND role <> ?", user.Username, user.Password, model.RoleSystem), user.ID)
 	})
+}
+
+func deleteUserData(tx *gorm.DB, id string) error {
+	updated := tx.Session(&gorm.Session{}).Model(&model.User{}).Where("id = ?", id).Updates(map[string]any{
+		"username":          "deleted_" + id,
+		"email":             "deleted-" + id + "@deleted.local",
+		"phone":             "",
+		"nickname":          "已注销用户",
+		"password":          "",
+		"password_strength": "",
+	})
+	if updated.Error != nil {
+		return updated.Error
+	}
+	if updated.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	db := tx.Session(&gorm.Session{NewDB: true})
+	if err := db.Where("user_id = ?", id).Delete(&model.UserBinding{}).Error; err != nil {
+		return err
+	}
+	result := db.Delete(&model.User{}, "id = ?", id)
+	if result.Error == nil && result.RowsAffected != 1 {
+		return gorm.ErrRecordNotFound
+	}
+	return result.Error
 }

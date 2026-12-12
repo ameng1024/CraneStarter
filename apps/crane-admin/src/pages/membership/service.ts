@@ -89,8 +89,9 @@ export type Order = {
   title: string;
   channel: string;
   channel_trade_no: string;
+  review_reason?: string;
   amount: number;
-  points: number;
+  points_cost: number;
   refunded_amount?: number;
   currency: string;
   status: string;
@@ -355,6 +356,7 @@ export type ReconcileBatch = {
   file_name: string;
   total_count: number;
   total_amount: number;
+  matched_amount?: number | null;
   matched_count: number;
   diff_count: number;
   created_by: string;

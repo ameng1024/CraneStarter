@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"aurvis.cn/crane-starter/gin-template/pkg/config"
 )
 
@@ -36,6 +38,17 @@ func (s *smtpSender) Enabled() bool {
 }
 
 func (s *smtpSender) Send(to, subject, htmlBody string) error {
+	_, err := s.SendWithReceipt(to, subject, htmlBody)
+	return err
+}
+
+// SendWithReceipt returns a local Message-ID for matching SMTP logs.
+func (s *smtpSender) SendWithReceipt(to, subject, htmlBody string) (string, error) {
+	id := "<" + uuid.NewString() + "@crane.local>"
+	return id, s.send(to, subject, htmlBody, id)
+}
+
+func (s *smtpSender) send(to, subject, htmlBody, id string) error {
 	if !s.Enabled() {
 		return fmt.Errorf("mail: smtp not configured")
 	}
@@ -53,6 +66,7 @@ func (s *smtpSender) Send(to, subject, htmlBody string) error {
 	}
 
 	msg := strings.Join([]string{
+		"Message-ID: " + id,
 		"From: " + fromHeader,
 		"To: " + to,
 		"Subject: " + mime.QEncoding.Encode("utf-8", subject),

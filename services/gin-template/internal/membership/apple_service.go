@@ -19,6 +19,7 @@ import (
 // appleService 苹果内购业务：交易同步、服务端通知、对账兜底。
 type appleService struct {
 	client         *appleClient
+	lookup         func(context.Context, string) (*appleTransaction, error)
 	db             *gorm.DB
 	logger         *slog.Logger
 	revokeOnRefund bool
@@ -32,6 +33,7 @@ func newAppleService(db *gorm.DB, cfg config.AppleConfig, logger *slog.Logger, s
 	}
 	return &appleService{
 		client:         client,
+		lookup:         client.lookupTransaction,
 		db:             db,
 		logger:         logger,
 		revokeOnRefund: cfg.RevokeOnRefund,
@@ -89,6 +91,12 @@ func (s *appleService) resolveOrder(ctx context.Context, db *gorm.DB, tx *appleT
 
 // ensureRenewalOrder 续费交易没有本地订单时补建一条，保证每笔交易都可对账。
 func (s *appleService) ensureRenewalOrder(ctx context.Context, db *gorm.DB, parent *model.MembershipOrder, tx *appleTransaction, plan *model.Plan) (*model.MembershipOrder, error) {
+	if parent != nil && parent.ChannelTradeNo == "" && (parent.Status == model.OrderStatusPending || parent.Status == model.OrderStatusExpired) &&
+		parent.PlanKey == plan.PlanKey && tx.AppAccountToken != "" && tx.AppAccountToken == parent.AppAccountToken &&
+		(tx.OriginalTransactionID == "" || tx.TransactionID == tx.OriginalTransactionID) {
+		// 首购复用预单，写交易号与发权益都由 MarkPaidAndGrant 的订单锁保护。
+		return parent, nil
+	}
 	if parent != nil && parent.ChannelTradeNo == tx.TransactionID {
 		return parent, nil
 	}
@@ -125,6 +133,7 @@ func (s *appleService) ensureRenewalOrder(ctx context.Context, db *gorm.DB, pare
 		OrderNo:         newOrderNo(),
 		UserID:          userID,
 		PlanKey:         plan.PlanKey,
+		PlanSnapshot:    plan,
 		Title:           plan.Name + "（续订）",
 		Channel:         model.ChannelApple,
 		ChannelTradeNo:  tx.TransactionID,
@@ -154,23 +163,22 @@ func (s *appleService) syncTransaction(ctx context.Context, tx *appleTransaction
 		return fmt.Errorf("%w: 交易 bundleId 与配置不一致", ErrInvalidParam)
 	}
 
-	parent, _ := s.resolveOrder(ctx, s.db, tx)
-	plan, err := s.findPlanByProductID(ctx, s.db, tx.ProductID)
+	if tx.TransactionID == "" {
+		return ErrOrderNotFound
+	}
+	parent, err := s.resolveOrder(ctx, s.db, tx)
 	if err != nil {
 		return err
 	}
-
-	// 退款 / 撤销
 	if tx.RevocationDate > 0 {
-		if parent == nil {
-			s.logger.Warn("苹果退款交易无本地订单", "transaction_id", tx.TransactionID)
-			return nil
+		return s.refundByTransaction(ctx, tx)
+	}
+	plan := parent.PlanSnapshot
+	if plan == nil || plan.ChannelSkus[model.ChannelApple] != tx.ProductID || (parent.ChannelTradeNo != "" && parent.ChannelTradeNo != tx.TransactionID) {
+		plan, err = s.findPlanByProductID(ctx, s.db, tx.ProductID)
+		if err != nil {
+			return err
 		}
-		if !s.revokeOnRefund {
-			s.logger.Info("苹果退款但策略为不回收权益", "order_no", parent.OrderNo)
-			return nil
-		}
-		return s.svc.RefundOrder(ctx, parent.OrderNo, model.ChannelApple, "apple_revoked")
 	}
 
 	order, err := s.ensureRenewalOrder(ctx, s.db, parent, tx, plan)
@@ -188,7 +196,8 @@ func (s *appleService) syncTransaction(ctx context.Context, tx *appleTransaction
 		OrderNo:       order.OrderNo,
 		Channel:       model.ChannelApple,
 		TradeNo:       tx.TransactionID,
-		Amount:        0, // 苹果交易金额以交易信息为准，不参与金额比对
+		AppleAmount:   tx.Price / 10,
+		AppleCurrency: tx.Currency,
 		AppleExpireAt: expireOverride,
 		Raw: model.JSONMap{
 			"transaction_id":          tx.TransactionID,
@@ -203,12 +212,11 @@ func (s *appleService) syncTransaction(ctx context.Context, tx *appleTransaction
 
 // refundByTransaction 退款 / 撤销：按通知类型直接退款，不依赖交易里是否带 revocationDate。
 func (s *appleService) refundByTransaction(ctx context.Context, tx *appleTransaction) error {
-	parent, err := s.resolveOrder(ctx, s.db, tx)
-	if err != nil {
-		if errors.Is(err, ErrOrderNotFound) {
-			s.logger.Warn("苹果退款通知找不到本地订单", "transaction_id", tx.TransactionID)
-			return nil
-		}
+	if tx.TransactionID == "" {
+		return ErrOrderNotFound
+	}
+	var parent model.MembershipOrder
+	if err := s.db.WithContext(ctx).Where("channel = ? AND channel_trade_no = ?", model.ChannelApple, tx.TransactionID).First(&parent).Error; err != nil {
 		return err
 	}
 	if !s.revokeOnRefund {
@@ -218,53 +226,30 @@ func (s *appleService) refundByTransaction(ctx context.Context, tx *appleTransac
 	return s.svc.RefundOrder(ctx, parent.OrderNo, model.ChannelApple, "apple_refund_notification")
 }
 
-// expireByTransaction 订阅到期 / 扣款失败：按商品对应权益置为失效。
-func (s *appleService) expireByTransaction(ctx context.Context, tx *appleTransaction, force bool) error {
-	// 未强制过期时，只要交易还在有效期内就不动权益：
-	// 苹果在扣款失败（billing retry）阶段仍允许用户继续使用到 expiresDate。
-	if !force && tx.ExpiresDate > 0 && time.UnixMilli(tx.ExpiresDate).After(time.Now()) {
+// Apple 通知不能覆盖其他来源的有效期。只有本单贡献、且汇总也已到期时才提前执行到期扫描。
+func (s *appleService) expireByTransaction(ctx context.Context, event *appleTransaction) error {
+	now := time.Now()
+	if event.TransactionID == "" || event.ExpiresDate <= 0 || time.UnixMilli(event.ExpiresDate).After(now) {
 		return nil
 	}
-	parent, err := s.resolveOrder(ctx, s.db, tx)
-	if err != nil {
-		return nil
-	}
-	plan, err := s.findPlanByProductID(ctx, s.db, tx.ProductID)
-	if err != nil {
-		return err
-	}
-
-	return s.db.WithContext(ctx).Transaction(func(db *gorm.DB) error {
-		now := time.Now()
-		for _, key := range plan.EntitlementKeys {
-			var current model.UserEntitlement
-			if err := db.Clauses(clause.Locking{Strength: "UPDATE"}).
-				Where("user_id = ? AND entitlement_key = ?", parent.UserID, key).
-				First(&current).Error; err != nil {
-				if errors.Is(err, gorm.ErrRecordNotFound) {
-					continue
-				}
-				return err
-			}
-			if current.ExpireAt != nil && !current.ExpireAt.After(now) {
-				continue
-			}
-			old := current.ExpireAt
-			current.ExpireAt = &now
-			current.IsActive = false
-			current.Version++
-			if err := db.Save(&current).Error; err != nil {
-				return err
-			}
-			if err := db.Create(&model.EntitlementLog{
-				UserID:         parent.UserID,
-				EntitlementKey: key,
-				Action:         model.EntitlementActionExpire,
-				OldExpireAt:    old,
-				NewExpireAt:    &now,
-				SourceChannel:  model.ChannelApple,
-				Remark:         "苹果订阅到期：" + tx.TransactionID,
-			}).Error; err != nil {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var order model.MembershipOrder
+		err := tx.Where("channel = ? AND channel_trade_no = ?", model.ChannelApple, event.TransactionID).First(&order).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		var expired []model.UserEntitlement
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("user_id = ? AND source_order_id = ? AND source_channel = ?", order.UserID, order.ID, model.ChannelApple).
+			Where("is_active AND expire_at <= ?", now).
+			Order("entitlement_key").Find(&expired).Error; err != nil {
+			return err
+		}
+		for _, item := range expired {
+			if err := expireOne(tx, &item, now); err != nil {
 				return err
 			}
 		}
@@ -282,7 +267,7 @@ func (s *Service) VerifyClientTransaction(ctx context.Context, userID, transacti
 		return nil, fmt.Errorf("%w: transaction_id 不能为空", ErrInvalidParam)
 	}
 
-	tx, err := s.apple.client.lookupTransaction(ctx, transactionID)
+	tx, err := s.apple.lookup(ctx, transactionID)
 	if err != nil {
 		return nil, err
 	}
@@ -321,6 +306,7 @@ func (s *Service) VerifyClientTransaction(ctx context.Context, userID, transacti
 			OrderNo:         newOrderNo(),
 			UserID:          userID,
 			PlanKey:         plan.PlanKey,
+			PlanSnapshot:    plan,
 			Title:           plan.Name,
 			Channel:         model.ChannelApple,
 			ChannelTradeNo:  tx.TransactionID,
@@ -443,7 +429,7 @@ func (s *Service) handleAppleNotificationRow(ctx context.Context, notificationID
 		if tx == nil {
 			return errors.New("通知缺少交易信息")
 		}
-		return s.apple.expireByTransaction(ctx, tx, true)
+		return s.apple.expireByTransaction(ctx, tx)
 	case "DID_FAIL_TO_RENEW":
 		if tx == nil {
 			return errors.New("通知缺少交易信息")
@@ -452,50 +438,65 @@ func (s *Service) handleAppleNotificationRow(ctx context.Context, notificationID
 		if notification.Subtype == "GRACE_PERIOD" {
 			return nil
 		}
-		return s.apple.expireByTransaction(ctx, tx, false)
+		return s.apple.expireByTransaction(ctx, tx)
 	default:
 		// DID_CHANGE_RENEWAL_STATUS / DID_CHANGE_RENEWAL_PREF / CONSUMPTION_REQUEST 等只记录
 		return nil
 	}
 }
 
-// reconcile 每日对账兜底：以苹果交易状态为准，修正丢失通知导致的权益偏差。
+// ReconcileApple 分页扫描全量窗口，逐单记错，避免部分失败被报告为成功。
 func (s *Service) ReconcileApple(ctx context.Context) error {
 	if s.apple == nil {
-		if s.cfg != nil && s.cfg.Apple.ReconcileEnabled {
-			s.logger.Warn("对账任务跳过：Apple 未配置")
-		}
-		return nil
+		return ErrAppleNotConfigured
 	}
-
-	since := time.Now().AddDate(0, 0, -120)
-	var orders []model.MembershipOrder
-	if err := s.db.WithContext(ctx).
-		Where("channel = ? AND status = ? AND created_at >= ?", model.ChannelApple, model.OrderStatusPaid, since).
-		Order("created_at DESC").Limit(200).Find(&orders).Error; err != nil {
-		return err
+	if !s.reconcileMu.TryLock() {
+		return fmt.Errorf("%w: 苹果对账进行中", ErrInvalidParam)
 	}
-
-	for i := range orders {
-		order := &orders[i]
-		tx, err := s.apple.client.lookupTransaction(ctx, order.ChannelTradeNo)
-		if err != nil {
-			s.logger.Warn("对账查询交易失败", "order_no", order.OrderNo, "error", err)
-			continue
+	defer s.reconcileMu.Unlock()
+	until := time.Now()
+	since := until.AddDate(0, 0, -120)
+	var cursor uint64
+	scanned, failed := 0, 0
+	for {
+		var orders []model.MembershipOrder
+		if err := s.db.WithContext(ctx).
+			Where("channel = ? AND status IN ?", model.ChannelApple, []string{model.OrderStatusPaid, model.OrderStatusPartiallyRefunded}).
+			Where("created_at >= ? AND created_at <= ? AND id > ?", since, until, cursor).
+			Order("id ASC").Limit(200).Find(&orders).Error; err != nil {
+			return err
 		}
-		if tx.RevocationDate > 0 {
-			if s.apple.revokeOnRefund {
-				if err := s.RefundOrder(ctx, order.OrderNo, model.ChannelApple, "reconcile_revoked"); err != nil {
-					s.logger.Warn("对账退款回收失败", "order_no", order.OrderNo, "error", err)
+		for _, order := range orders {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			cursor = order.ID
+			scanned++
+			event, err := s.apple.lookup(ctx, order.ChannelTradeNo)
+			if err == nil {
+				switch {
+				case event == nil || event.TransactionID != order.ChannelTradeNo:
+					err = ErrOrderNotFound
+				case event.RevocationDate > 0:
+					if s.apple.revokeOnRefund {
+						err = s.RefundOrder(ctx, order.OrderNo, model.ChannelApple, "reconcile_revoked")
+					}
+				case event.ExpiresDate > 0:
+					err = s.apple.expireByTransaction(ctx, event)
 				}
 			}
-			continue
-		}
-		if tx.ExpiresDate > 0 && time.UnixMilli(tx.ExpiresDate).Before(time.Now()) {
-			if err := s.apple.expireByTransaction(ctx, tx, false); err != nil {
-				s.logger.Warn("对账过期处理失败", "order_no", order.OrderNo, "error", err)
+			if err != nil {
+				failed++
+				s.logger.Warn("苹果对账单笔失败", "order_no", order.OrderNo, "error", err)
 			}
 		}
+		if len(orders) < 200 {
+			break
+		}
 	}
-	return nil
+	s.logger.Info("苹果对账完成", "since", since, "until", until, "scanned", scanned, "success", scanned-failed, "failed", failed)
+	if failed > 0 {
+		return fmt.Errorf("苹果对账共 %d 笔，%d 笔待补查", scanned, failed)
+	}
+	return ctx.Err()
 }

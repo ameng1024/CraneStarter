@@ -59,6 +59,7 @@ const (
 	BindingProviderPhone  = "phone"
 	BindingProviderWeChat = "wechat"
 	BindingProviderQQ     = "qq"
+	BindingProviderHuawei = "huawei"
 )
 
 // UserBinding 第三方账号 / 手机号绑定
@@ -88,7 +89,7 @@ type UserNotificationSetting struct {
 	ID        uint      `json:"id" gorm:"primaryKey;autoIncrement"`
 	UserID    string    `json:"user_id" gorm:"uniqueIndex:idx_user_notify_key;type:varchar(36);not null"`
 	Key       string    `json:"key" gorm:"uniqueIndex:idx_user_notify_key;type:varchar(50);not null"`
-	Enabled   bool      `json:"enabled" gorm:"not null;default:true"`
+	Enabled   bool      `json:"enabled" gorm:"not null"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }

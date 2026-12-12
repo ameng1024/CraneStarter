@@ -7,6 +7,7 @@ import (
 	"go.uber.org/zap"
 
 	"aurvis.cn/crane-starter/gin-template/pkg/logger"
+	"aurvis.cn/crane-starter/gin-template/pkg/response"
 )
 
 // Logger 日志中间件
@@ -25,6 +26,7 @@ func Logger() gin.HandlerFunc {
 			zap.String("path", path),
 			zap.String("query", query),
 			zap.Int("status", c.Writer.Status()),
+			zap.Int("business_code", c.GetInt(response.ResponseCodeKey)),
 			zap.Duration("latency", latency),
 			zap.String("ip", c.ClientIP()),
 		)

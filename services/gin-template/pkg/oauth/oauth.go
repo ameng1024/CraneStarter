@@ -34,7 +34,7 @@ var (
 )
 
 // Identity 平台确认过的第三方身份。
-// OpenID 只在单个应用内唯一；UnionID 只有微信开放平台同一个主体下的应用之间一致，其它渠道为空。
+// OpenID 只在单个应用内唯一；UnionID 用于同一渠道同一开发者的跨应用关联。
 type Identity struct {
 	Provider string
 	OpenID   string
@@ -44,7 +44,7 @@ type Identity struct {
 }
 
 // Credentials 客户端 SDK 授权后带回的凭据。
-// 微信带回的是一次性授权码 code；QQ 的 SDK 直接给出 access_token 和 openid。
+// 微信和华为带回的是一次性授权码 code；QQ 的 SDK 直接给出 access_token 和 openid。
 type Credentials struct {
 	Code        string
 	AccessToken string

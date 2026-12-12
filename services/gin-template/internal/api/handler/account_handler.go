@@ -77,6 +77,8 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 		switch err {
 		case service.ErrUserNotFound:
 			response.NotFound(c, "user not found")
+		case service.ErrEmptyNickname:
+			response.BadRequest(c, "昵称不能为空")
 		case service.ErrEmailVerificationRequired:
 			response.BadRequest(c, "请在账号与安全中验证并绑定邮箱")
 		default:

@@ -22,6 +22,16 @@ func (s *Service) Register(inbox, admin *gin.RouterGroup) {
 	admin.POST("", s.publishMessage)
 }
 
+// @Summary 我的收件箱
+// @Tags 消息中心
+// @Produce json
+// @Security Bearer
+// @Param summary query bool false "只返回摘要"
+// @Param status query string false "read 或 unread"
+// @Param page query int false "页码"
+// @Param page_size query int false "每页数量"
+// @Success 200 {object} response.Response{data=inboxResult}
+// @Router /api/v1/messages [get]
 func (s *Service) getInbox(c *gin.Context) {
 	var req inboxQuery
 	if c.ShouldBindQuery(&req) != nil {
@@ -37,6 +47,13 @@ func (s *Service) getInbox(c *gin.Context) {
 	response.Success(c, result)
 }
 
+// @Summary 消息详情
+// @Tags 消息中心
+// @Produce json
+// @Security Bearer
+// @Param id path string true "消息 ID"
+// @Success 200 {object} response.Response{data=inboxMessage}
+// @Router /api/v1/messages/{id} [get]
 func (s *Service) getMessage(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {

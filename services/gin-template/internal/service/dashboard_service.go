@@ -30,7 +30,7 @@ func NewDashboardService(db *gorm.DB, presenceService *presence.Service) Dashboa
 const dashboardTrendDays = 14
 
 func (s *dashboardService) Overview(ctx context.Context) (*dto.DashboardOverviewResponse, error) {
-	now := time.Now()
+	now := time.Now().In(time.FixedZone("CST", 8*3600))
 	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 
 	users, err := s.userMetrics(ctx, todayStart)
@@ -50,10 +50,10 @@ func (s *dashboardService) Overview(ctx context.Context) (*dto.DashboardOverview
 		return nil, err
 	}
 
-	online := 0
+	var online *int
 	if s.presence != nil {
 		if stats, err := s.presence.Stats(ctx); err == nil {
-			online = stats.Total
+			online = &stats.Total
 		}
 	}
 
@@ -102,8 +102,8 @@ func (s *dashboardService) revenueMetrics(ctx context.Context, todayStart time.T
 	}
 	var all aggregate
 	if err := s.db.WithContext(ctx).Model(&model.MembershipOrder{}).
-		Select("COALESCE(SUM(amount), 0) AS total, COUNT(*) AS paid_orders, COUNT(DISTINCT user_id) AS paying_users").
-		Where("status = ?", model.OrderStatusPaid).
+		Select("COALESCE(SUM(amount - refunded_amount), 0) AS total, COUNT(*) AS paid_orders, COUNT(DISTINCT user_id) AS paying_users").
+		Where(model.NetCashCondition).
 		Scan(&all).Error; err != nil {
 		return nil, err
 	}
@@ -111,8 +111,8 @@ func (s *dashboardService) revenueMetrics(ctx context.Context, todayStart time.T
 	var last30 aggregate
 	since := todayStart.AddDate(0, 0, -29)
 	if err := s.db.WithContext(ctx).Model(&model.MembershipOrder{}).
-		Select("COALESCE(SUM(amount), 0) AS total, COUNT(*) AS paid_orders, COUNT(DISTINCT user_id) AS paying_users").
-		Where("status = ? AND paid_at >= ?", model.OrderStatusPaid, since).
+		Select("COALESCE(SUM(amount - refunded_amount), 0) AS total, COUNT(*) AS paid_orders, COUNT(DISTINCT user_id) AS paying_users").
+		Where(model.NetCashCondition).Where("paid_at >= ?", since).
 		Scan(&last30).Error; err != nil {
 		return nil, err
 	}
@@ -123,6 +123,15 @@ func (s *dashboardService) revenueMetrics(ctx context.Context, todayStart time.T
 		PaidOrders:  all.PaidOrders,
 		Orders30d:   last30.PaidOrders,
 		PayingUsers: all.PayingUsers,
+	}
+	if err := s.db.WithContext(ctx).Model(&model.MembershipOrder{}).
+		Select("currency, SUM(amount) AS gross, SUM(refunded_amount) AS refunded, SUM(amount - refunded_amount) AS net").
+		Where("channel <> ? AND status IN ? AND amount > 0", model.ChannelPoints, []string{model.OrderStatusPaid, model.OrderStatusPartiallyRefunded, model.OrderStatusRefunded}).
+		Group("currency").Order("currency").Scan(&metrics.Currencies).Error; err != nil {
+		return nil, err
+	}
+	if err := s.db.WithContext(ctx).Model(&model.MembershipOrder{}).Where("channel = ? AND status = ?", model.ChannelPoints, model.OrderStatusPaid).Count(&metrics.PointsOrders).Error; err != nil {
+		return nil, err
 	}
 	if totalUsers > 0 {
 		metrics.ConversionRate = round2(float64(all.PayingUsers) / float64(totalUsers) * 100)
@@ -158,10 +167,10 @@ func (s *dashboardService) trend(ctx context.Context, todayStart time.Time, days
 	if err := s.db.WithContext(ctx).Raw(`
 		SELECT date_trunc('day', paid_at AT TIME ZONE 'Asia/Shanghai') AS day,
 		       COUNT(*) AS count,
-		       COALESCE(SUM(amount), 0) AS amount
+		       COALESCE(SUM(amount - refunded_amount), 0) AS amount
 		FROM membership_orders
-		WHERE status = ? AND paid_at IS NOT NULL AND paid_at >= ?
-		GROUP BY 1 ORDER BY 1`, model.OrderStatusPaid, since).Scan(&orderRows).Error; err != nil {
+		WHERE `+model.NetCashCondition+` AND paid_at >= ?
+		GROUP BY 1 ORDER BY 1`, since).Scan(&orderRows).Error; err != nil {
 		return nil, err
 	}
 
@@ -197,8 +206,8 @@ func (s *dashboardService) planMetrics(ctx context.Context) ([]dto.DashboardPlan
 	}
 	var rows []row
 	if err := s.db.WithContext(ctx).Model(&model.MembershipOrder{}).
-		Select("plan_key, MAX(title) AS title, COUNT(*) AS orders, COALESCE(SUM(amount), 0) AS amount").
-		Where("status = ?", model.OrderStatusPaid).
+		Select("plan_key, MAX(title) AS title, COUNT(*) AS orders, COALESCE(SUM(amount - refunded_amount), 0) AS amount").
+		Where(model.NetCashCondition).
 		Group("plan_key").
 		Order("amount DESC").
 		Limit(10).

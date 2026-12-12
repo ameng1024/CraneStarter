@@ -37,6 +37,10 @@ const statusColors: Record<string, string> = {
   expired: 'default',
 };
 
+function orderMoney(value: number, currency: string) {
+  return currency && currency !== 'CNY' ? `${currency} ${(value / 100).toFixed(2)}` : yuan(value);
+}
+
 const monoFont = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
 // UUID 太长会挤掉别的列，列表里只露头尾，完整值放 tooltip 和复制
@@ -123,13 +127,13 @@ export default function MembershipOrdersPage() {
       align: 'right',
       render: (value: number, order) =>
         order.channel === 'points' ? (
-          <Typography.Text strong>{order.points} 积分</Typography.Text>
+          <Typography.Text strong>{order.points_cost} 积分</Typography.Text>
         ) : (
           <Space size={2} orientation="vertical" style={{ alignItems: 'flex-end' }}>
-            <span>{yuan(value)}</span>
+            <span>{orderMoney(value, order.currency)}</span>
             {order.refunded_amount ? (
               <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-                已退 {yuan(order.refunded_amount)}
+                已退 {orderMoney(order.refunded_amount, order.currency)}
               </Typography.Text>
             ) : null}
           </Space>
@@ -139,8 +143,13 @@ export default function MembershipOrdersPage() {
       title: '状态',
       dataIndex: 'status',
       width: 84,
-      render: (value: string) => (
-        <Tag color={statusColors[value]}>{orderStatusLabels[value] ?? value}</Tag>
+      render: (value: string, order) => (
+        <>
+          <Tag color={statusColors[value]}>{orderStatusLabels[value] ?? value}</Tag>
+          {order.review_reason && (
+            <Typography.Text type="warning" title={order.review_reason}>待复核</Typography.Text>
+          )}
+        </>
       ),
     },
     {
@@ -194,7 +203,7 @@ export default function MembershipOrdersPage() {
         <Col xs={12} md={6}>
           <Card>
             <Statistic
-              title="累计收入"
+              title="人民币净收入"
               value={stats ? stats.revenue / 100 : 0}
               precision={2}
               prefix="¥"

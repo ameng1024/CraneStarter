@@ -424,18 +424,28 @@ func (s *authService) LoginByPhone(
 	ip string,
 ) (*dto.LoginResponse, error) {
 	phone := normalizePhone(req.Phone)
+	scene := PhoneSceneLogin
+	if req.AutoRegister {
+		if !req.Agree {
+			return nil, ErrAgreementRequired
+		}
+		scene = PhoneSceneLoginRegister
+	}
 	user, err := s.userRepo.GetByPhone(ctx, phone)
 	if err != nil {
 		return nil, err
 	}
 	if user == nil {
+		if req.AutoRegister {
+			return s.registerPhone(ctx, &dto.PhoneRegisterRequest{Phone: phone, Code: req.Code, Agree: req.Agree}, ip, scene)
+		}
 		return nil, ErrPhoneNotRegistered
 	}
 	if user.Disabled {
 		return nil, ErrAccountDisabled
 	}
 
-	if err := s.phoneCodes.Consume(ctx, phone, PhoneSceneLogin, req.Code); err != nil {
+	if err := s.phoneCodes.Consume(ctx, phone, scene, req.Code); err != nil {
 		return nil, err
 	}
 
@@ -449,6 +459,10 @@ func (s *authService) RegisterByPhone(
 	req *dto.PhoneRegisterRequest,
 	ip string,
 ) (*dto.LoginResponse, error) {
+	return s.registerPhone(ctx, req, ip, PhoneSceneRegister)
+}
+
+func (s *authService) registerPhone(ctx context.Context, req *dto.PhoneRegisterRequest, ip, scene string) (*dto.LoginResponse, error) {
 	if !req.Agree {
 		return nil, ErrAgreementRequired
 	}
@@ -458,7 +472,7 @@ func (s *authService) RegisterByPhone(
 		return nil, ErrInvalidPhone
 	}
 
-	record, err := s.phoneCodes.Verify(ctx, phone, PhoneSceneRegister, req.Code)
+	record, err := s.phoneCodes.Verify(ctx, phone, scene, req.Code)
 	if err != nil {
 		return nil, err
 	}
