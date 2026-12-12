@@ -55,7 +55,8 @@ final class PresenceReporter {
 
     /// 供同步的退出登录流程调用：后台异步下线，不阻塞界面。
     func offlineSoon() {
-        Task { await offline() }
+        guard let token = session.token else { return }
+        Task { await offline(token: token) }
     }
 
     /// 登录成功后立刻补一次，不等下一个 30s。
@@ -76,11 +77,10 @@ final class PresenceReporter {
     }
 
     /// 退出登录前调用：让后台立刻把本设备标为离线。失败不阻塞退出。
-    func offline() async {
-        guard session.isSignedIn else { return }
+    func offline(token: String) async {
         let payload = OfflinePayload(deviceID: deviceID)
         do {
-            try await api.send(try Endpoint.post("/api/v1/presence/offline", body: payload))
+            try await api.sendExit(try Endpoint.post("/api/v1/presence/offline", body: payload), token: token)
         } catch {
             AppLog.network.debug("Presence offline skipped: \(error.localizedDescription, privacy: .public)")
         }

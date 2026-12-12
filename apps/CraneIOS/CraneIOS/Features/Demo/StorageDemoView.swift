@@ -71,9 +71,7 @@ struct StorageDemoView: View {
                         )
                         Divider().overlay(AppColor.separator)
                         InfoRow(
-                            title: "Token",
-                            value: container.session.token.map { String($0.prefix(12)) + "…" } ?? "—",
-                            isMonospaced: true
+                            title: L("当前账号"), value: container.session.displayName ?? "—"
                         )
 
                         if container.session.isSignedIn {

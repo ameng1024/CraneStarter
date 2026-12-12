@@ -12,13 +12,13 @@ actor APIClient {
     private let session: URLSession
     private let tokenProvider: @Sendable () async -> String?
     /// 401 统一出口：清登录态、提示重新登录。业务层不必各自处理。
-    private let onUnauthorized: @Sendable () async -> Void
+    private let onUnauthorized: @Sendable (String) async -> Void
 
     init(
         baseURL: URL,
         session: URLSession = .shared,
         tokenProvider: @escaping @Sendable () async -> String? = { nil },
-        onUnauthorized: @escaping @Sendable () async -> Void = {}
+        onUnauthorized: @escaping @Sendable (String) async -> Void = { _ in }
     ) {
         self.baseURL = baseURL
         self.session = session
@@ -31,13 +31,18 @@ actor APIClient {
         _ endpoint: Endpoint,
         as type: Value.Type = Value.self
     ) async throws -> Value {
-        let data = try await perform(endpoint)
+        let token = await tokenProvider()
+        let data = try await perform(endpoint, token: token)
         let envelope: APIEnvelope<Value>
         do {
             envelope = try JSONCoding.makeDecoder().decode(APIEnvelope<Value>.self, from: data)
         } catch {
             AppLog.network.error("Decode failed: \(error.localizedDescription, privacy: .public)")
             throw APIError.decoding(error.localizedDescription)
+        }
+        if envelope.code == 401, let token {
+            await onUnauthorized(token)
+            throw APIError.unauthorized
         }
         guard envelope.code == 0 else {
             throw APIError.business(code: envelope.code, message: envelope.message)
@@ -50,26 +55,36 @@ actor APIClient {
 
     /// 不关心响应体的写操作。
     func send(_ endpoint: Endpoint) async throws {
-        let data = try await perform(endpoint)
+        let token = await tokenProvider()
+        let data = try await perform(endpoint, token: token)
         let envelope: APIEnvelope<EmptyPayload>
         do {
             envelope = try JSONCoding.makeDecoder().decode(APIEnvelope<EmptyPayload>.self, from: data)
         } catch {
             throw APIError.decoding(error.localizedDescription)
         }
+        if envelope.code == 401, let token {
+            await onUnauthorized(token)
+            throw APIError.unauthorized
+        }
         guard envelope.code == 0 else {
             throw APIError.business(code: envelope.code, message: envelope.message)
         }
     }
 
-    private func perform(_ endpoint: Endpoint) async throws -> Data {
+    // These calls use only the session that has just been removed locally.
+    func sendExit(_ endpoint: Endpoint, token: String) async throws {
+        _ = try await perform(endpoint, token: token, timeout: 4)
+    }
+
+    private func perform(_ endpoint: Endpoint, token: String?, timeout: TimeInterval = 30) async throws -> Data {
         guard let url = endpoint.makeURL(baseURL: baseURL) else {
             throw APIError.invalidURL
         }
 
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
-        request.timeoutInterval = 30
+        request.timeoutInterval = timeout
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body = endpoint.body {
             request.httpBody = body
@@ -78,9 +93,7 @@ actor APIClient {
         for (field, value) in endpoint.headers {
             request.setValue(value, forHTTPHeaderField: field)
         }
-        let attachedToken = await tokenProvider()
-        let hadToken = attachedToken?.isEmpty == false
-        if let token = attachedToken, !token.isEmpty {
+        if let token, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
 
@@ -99,9 +112,9 @@ actor APIClient {
                 return data
             case 401:
                 // 只有带着 Token 还被拒才算登录态失效；登录接口本身 401 是账号密码错误。
-                if hadToken {
+                if let token, !token.isEmpty {
                     AppLog.network.info("Unauthorized, clearing session")
-                    await onUnauthorized()
+                    await onUnauthorized(token)
                 }
                 throw APIError.unauthorized
             default:

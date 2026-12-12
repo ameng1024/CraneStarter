@@ -6,26 +6,59 @@
 import SwiftUI
 
 /// 关于我们：品牌信息、支持入口（好评 / 官网 / 邮件 / 反馈）与全部合规文件。
-/// 合规正文托管在官网，点开用 Safari 阅读；页脚展示备案号与版权。
+/// 合规正文托管在官网，在应用内阅读；页脚展示备案号与版权。
 struct AboutView: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.openURL) private var openURL
 
     @State private var showsStoreUnavailable = false
+    @State private var legalSheet: WebSheetItem?
     @State private var showsLinkFailure = false
 
-    private let rowInset: CGFloat = AppMetrics.cardPadding + 34 + AppMetrics.itemSpacing
-
     var body: some View {
-        ScrollView {
-            content
-                .padding(.horizontal, AppMetrics.screenPadding)
-                .padding(.bottom, 28)
+        List {
+            VStack(spacing: 8) {
+                BrandMarkAvatar(size: 80, showsBorder: true)
+                Text(container.config.displayName).font(.title2.bold())
+                Text(L("原生多端应用")).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+
+            Section(L("支持与反馈")) {
+                Button(action: rateApp) {
+                    ProfileRow(icon: .rating, title: L("好评支持"), subtitle: L("在应用商店给我们打个分"))
+                }
+                Button { open(WebLinks.website) } label: {
+                    ProfileRow(icon: .website, title: L("官方网站"), subtitle: "crane.aurvis.com.cn")
+                }
+                Button(action: openMail) {
+                    ProfileRow(icon: .mail, title: L("邮件联系"), subtitle: container.config.supportEmail)
+                }
+                NavigationLink { FeedbackView() } label: {
+                    ProfileRow(icon: .feedback, title: L("意见反馈"), subtitle: L("描述问题，我们会跟进处理"))
+                }
+            }
+
+            Section(L("法律与合规")) {
+                ForEach(WebLinks.legalDocuments) { document in
+                    Button {
+                        if let url = WebLinks.legalURL(document) {
+                            legalSheet = WebSheetItem(title: document.title, url: url)
+                        } else {
+                            showsLinkFailure = true
+                        }
+                    } label: {
+                        ProfileRow(icon: .legal(document.slug), title: document.title)
+                    }
+                }
+            }
+            filingFooter.listRowBackground(Color.clear)
         }
-        .scrollIndicators(.hidden)
-        .background(BrandBackground())
+        .listStyle(.insetGrouped)
         .navigationTitle(L("关于我们"))
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $legalSheet) { WebSheet(item: $0) }
         .alert(L("应用商店暂未上架"), isPresented: $showsStoreUnavailable) {
             Button(L("好"), role: .cancel) {}
         } message: {
@@ -38,165 +71,18 @@ struct AboutView: View {
         }
     }
 
-    /// 页面正文抽出来，滚动容器只负责滚；离屏渲染时也能单独取到。
-    @ViewBuilder
-    var content: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            header
-
-            section(title: L("支持与反馈")) { supportCard }
-
-            section(title: L("法律与合规")) { legalCard }
-
-            filingFooter
-        }
-    }
-
-    private var header: some View {
-        VStack(spacing: 10) {
-            BrandMarkAvatar(size: 80)
-                .padding(.top, 24)
-
-            Text(container.config.displayName)
-                .font(AppFont.title(size: 26))
-                .foregroundStyle(AppColor.textPrimary)
-
-            Text(L("原生多端应用"))
-                .font(AppFont.callout())
-                .foregroundStyle(AppColor.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func section<Content: View>(
-        title: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: title)
-            content()
-        }
-    }
-
-    private var supportCard: some View {
-        CraneCard(padding: 0) {
-            VStack(spacing: 0) {
-                Button {
-                    rateApp()
-                } label: {
-                    SettingsRow(
-                        icon: "star.fill",
-                        title: L("好评支持"),
-                        subtitle: L("在应用商店给我们打个分"),
-                        tint: AppColor.secondary
-                    )
-                    .padding(.horizontal, AppMetrics.cardPadding)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-
-                cardDivider
-
-                Button {
-                    open(WebLinks.website)
-                } label: {
-                    SettingsRow(
-                        icon: "house.fill",
-                        title: L("官方网站"),
-                        subtitle: "crane.aurvis.com.cn",
-                        tint: AppColor.secondary
-                    )
-                    .padding(.horizontal, AppMetrics.cardPadding)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-
-                cardDivider
-
-                Button {
-                    openMail()
-                } label: {
-                    SettingsRow(
-                        icon: "envelope.fill",
-                        title: L("邮件联系"),
-                        subtitle: container.config.supportEmail,
-                        tint: AppColor.warning
-                    )
-                    .padding(.horizontal, AppMetrics.cardPadding)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-
-                cardDivider
-
-                NavigationLink {
-                    FeedbackView()                } label: {
-                    SettingsRow(
-                        icon: "pencil",
-                        title: L("意见反馈"),
-                        subtitle: L("描述问题，我们会跟进处理"),
-                        tint: AppColor.success,
-                        showsChevron: true
-                    )
-                    .padding(.horizontal, AppMetrics.cardPadding)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.vertical, 4)
-        }
-    }
-
-    private var legalCard: some View {
-        CraneCard(padding: 0) {
-            VStack(spacing: 0) {
-                ForEach(Array(WebLinks.legalDocuments.enumerated()), id: \.element.id) { index, document in
-                    Button {
-                        if let url = WebLinks.legalURL(document) {
-                            open(url)
-                        } else {
-                            showsLinkFailure = true
-                        }
-                    } label: {
-                        SettingsRow(
-                            icon: document.symbol,
-                            title: document.title,
-                            tint: document.tint,
-                            showsChevron: true
-                        )
-                        .padding(.horizontal, AppMetrics.cardPadding)
-                        .padding(.vertical, 12)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    if index < WebLinks.legalDocuments.count - 1 {
-                        cardDivider
-                    }
-                }
-            }
-            .padding(.vertical, 4)
-        }
-    }
-
-    private var cardDivider: some View {
-        Divider()
-            .overlay(AppColor.separator.opacity(0.7))
-            .padding(.leading, rowInset)
-    }
-
     private var filingFooter: some View {
-        VStack(spacing: 4) {
-            filingLine(container.config.icpLicense) { open(WebLinks.icpQuery) }
-            filingLine(container.config.policeRecord) { open(WebLinks.policeQuery) }
+        VStack(spacing: 2) {
+            if let license = container.config.icpLicense {
+                filingLine(license) { open(WebLinks.icpQuery) }
+            }
+            if container.config.policeCode.wholeMatch(of: /[0-9]+/) != nil {
+                filingLine(container.config.policeRecord) { open(WebLinks.policeQuery) }
+            }
 
-            Text("© 2026 \(container.config.displayName)")
-                .font(AppFont.caption())
-                .foregroundStyle(AppColor.textSecondary)
+            Text(L("© 2026 CraneStarter · 保留所有权利"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
                 .padding(.top, 6)
         }
         .frame(maxWidth: .infinity)
@@ -206,13 +92,13 @@ struct AboutView: View {
     private func filingLine(_ text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(text)
-                .font(AppFont.caption())
-                .foregroundStyle(AppColor.textSecondary)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
-                .padding(.vertical, 3)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.borderless)
     }
 
     private func open(_ url: URL?) {

@@ -1,206 +1,176 @@
-//
-//  ProfileView.swift
-//  CraneStarter
-//
-
 import SwiftUI
 
-/// 「我的」：可直接上线的个人信息页。
-/// 未登录点卡片直接去登录，登录后同位置展示昵称与状态；服务入口只放真实可用的页面。
+private nonisolated struct ProfileAccount: Decodable, Sendable {
+    let username, nickname, email, phone, role: String?
+}
+
 struct ProfileView: View {
     @Environment(AppContainer.self) private var container
+    @State private var account: ProfileAccount?
+    @State private var unread = 0
+    @State private var confirmExit = false
+    @State private var failed = false
 
-    private var isSignedIn: Bool {
-        container.session.isSignedIn
-    }
+    private var signedIn: Bool { container.session.isSignedIn }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppMetrics.sectionSpacing) {
-                    accountCard
-                    servicesCard
-
-                    if isSignedIn {
-                        signOutCard
-                    }
-
-                    versionFooter
-                }
-                .padding(.horizontal, AppMetrics.screenPadding)
-                .padding(.bottom, 110)
-            }
-            .scrollIndicators(.hidden)
-            .background(BrandBackground())
-            .navigationTitle(L("我的"))
-            .navigationBarTitleDisplayMode(.large)
-        }
-    }
-
-    @ViewBuilder
-    private var accountCard: some View {
-        if isSignedIn {
-            cardBody
-        } else {
-            NavigationLink {
-                LoginView()            } label: {
-                cardBody
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("登录或注册"))
-        }
-    }
-
-    private var cardBody: some View {
-        CraneCard(padding: 0) {
-            HStack(spacing: 15) {
-                BrandMarkAvatar(size: 64)
-
-                VStack(alignment: .leading, spacing: 5) {
-                    HStack(spacing: 8) {
-                        Group {
-                            if isSignedIn {
-                                Text(container.session.displayName ?? L("当前账号"))
-                            } else {
-                                Text(L("登录 / 注册"))
-                            }
-                        }
-                        .font(AppFont.headline(size: 19))
-                        .foregroundStyle(AppColor.textPrimary)
-
-                        if isSignedIn {
-                            StatusPill(title: L("已登录"), tint: AppColor.success)
-                        }
-                    }
-
-                    Group {
-                        if isSignedIn {
-                            Text(L("个人账号"))
+            List {
+                Section {
+                    NavigationLink {
+                        if signedIn {
+                            NicknameEditor(account: $account)
                         } else {
-                            Text(L("登录后可同步个人数据"))
+                            LoginView()
+                        }
+                    } label: {
+                        identity
+                    }
+                    if failed && signedIn {
+                        Button(L("刷新失败，点此重试")) { Task { await refresh() } }
+                    }
+                }
+                Section(L("服务")) {
+                    NavigationLink { SettingsView() } label: {
+                        ProfileRow(icon: .settings, title: L("设置"))
+                    }
+                    NavigationLink { HelpView() } label: {
+                        ProfileRow(icon: .help, title: L("帮助中心"))
+                    }
+                    NavigationLink { FeedbackView() } label: {
+                        ProfileRow(icon: .feedback, title: L("意见反馈"))
+                    }
+                    NavigationLink { AboutView() } label: {
+                        ProfileRow(icon: .about, title: L("关于我们"))
+                    }
+                }
+                if signedIn {
+                    Section {
+                        Button(role: .destructive) { confirmExit = true } label: {
+                            Text(L("退出登录")).frame(maxWidth: .infinity)
                         }
                     }
-                    .font(AppFont.callout())
-                    .foregroundStyle(AppColor.textSecondary)
                 }
-
-                Spacer(minLength: 8)
-
-                if !isSignedIn {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppColor.textTertiary)
+                Text("\(container.config.displayName) \(container.config.version)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(L("我的"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        if signedIn { ProfileInbox() } else { LoginView() }
+                    } label: {
+                        Image(systemName: "bell")
+                            .overlay(alignment: .topTrailing) {
+                                if signedIn && unread > 0 {
+                                    Text(unread > 99 ? "99+" : String(unread))
+                                        .font(.caption2.bold())
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 4)
+                                        .frame(minWidth: 16, minHeight: 16)
+                                        .background(.red, in: Capsule())
+                                        .offset(x: 7, y: -6)
+                                }
+                            }
+                    }
+                    .accessibilityLabel(L("消息中心"))
+                    .accessibilityValue(signedIn && unread > 0 ? L("\(unread) 条未读") : "")
                 }
             }
-            .padding(AppMetrics.cardPadding)
-            .contentShape(Rectangle())
-        }
-    }
-
-    private var servicesCard: some View {
-        CraneCard(padding: 0) {
-            VStack(spacing: 0) {
-                NavigationLink {
-                    SettingsView()                } label: {
-                    MineEntryRow(icon: "gearshape.fill", title: L("设置"), tint: AppColor.accent)
-                }
-                .buttonStyle(.plain)
-
-                entryDivider
-
-                NavigationLink {
-                    HelpView()                } label: {
-                    MineEntryRow(icon: "questionmark.circle.fill", title: L("帮助中心"), tint: AppColor.warning)
-                }
-                .buttonStyle(.plain)
-
-                entryDivider
-
-                NavigationLink {
-                    FeedbackView()                } label: {
-                    MineEntryRow(icon: "envelope.fill", title: L("意见反馈"), tint: AppColor.success)
-                }
-                .buttonStyle(.plain)
-
-                entryDivider
-
-                NavigationLink {
-                    AboutView()                } label: {
-                    MineEntryRow(icon: "info.circle.fill", title: L("关于我们"), tint: AppColor.secondary)
-                }
-                .buttonStyle(.plain)
+            .confirmationDialog(L("退出登录"), isPresented: $confirmExit, titleVisibility: .visible) {
+                Button(L("退出"), role: .destructive) { Task { await container.signOut() } }
+                Button(L("取消"), role: .cancel) {}
+            } message: {
+                Text(L("退出后本机登录态会被清除，下次使用需要重新登录。"))
             }
-            .padding(.vertical, 5)
+            .refreshable { await refresh() }
+            .task(id: container.session.token) { await refresh() }
+        }
+        .onChange(of: container.session.token) { _, _ in
+            account = nil
+            unread = 0
+            failed = false
         }
     }
 
-    private var signOutCard: some View {
-        CraneCard(padding: 0) {
-            Button {
-                Task { await container.signOut() }
-            } label: {
-                HStack(spacing: 13) {
-                    SymbolTile(icon: "rectangle.portrait.and.arrow.right", tint: AppColor.warning)
-
-                    Text(L("退出登录"))
-                        .font(AppFont.body(size: 16))
-                        .foregroundStyle(AppColor.textPrimary)
-
-                    Spacer(minLength: 8)
+    private var identity: some View {
+        let name = [account?.nickname, account?.username, container.session.displayName]
+            .compactMap { $0 }.first { !$0.isEmpty } ?? L("当前账号")
+        let contact = [account?.email, account?.phone].compactMap { $0 }
+            .first { !$0.isEmpty } ?? L("个人账号")
+        return HStack(spacing: 14) {
+            BrandMarkAvatar(size: 68, showsBorder: true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(signedIn ? name : L("登录 / 注册")).font(.headline)
+                Text(signedIn ? contact : L("登录后可同步个人数据"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                if signedIn, let role = account?.role {
+                    Text(role.lowercased() == "admin" ? L("管理员") : L("普通用户"))
+                        .font(.caption.weight(.medium)).foregroundStyle(.tint)
                 }
-                .padding(.horizontal, AppMetrics.cardPadding)
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .lineLimit(2)
         }
+        .padding(.vertical, 6)
     }
 
-    private var entryDivider: some View {
-        Divider()
-            .overlay(AppColor.separator)
-            .padding(.leading, 65)
-    }
-
-    /// 页脚只留版本名与版权，构建号属于调试信息，不上页面。
-    private var versionFooter: some View {
-        VStack(spacing: 4) {
-            Text("\(container.config.displayName) \(container.config.version)")
-            Text("© 2026 \(container.config.displayName)")
-        }
-        .font(AppFont.caption())
-        .foregroundStyle(AppColor.textSecondary)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 4)
+    private func refresh() async {
+        guard let token = container.session.token else { return }
+        async let profile = try? container.api.send(.get("/api/v1/account/profile"), as: ProfileAccount.self)
+        async let count = try? container.api.send(
+            .get("/api/v1/messages", query: ["page_size": "1", "summary": "true"]), as: InboxCount.self)
+        let (result, badge) = await (profile, count)
+        guard !Task.isCancelled, token == container.session.token else { return }
+        if let result { account = result }
+        if let badge { unread = badge.unread }
+        failed = result == nil || badge == nil
     }
 }
 
-struct MineEntryRow: View {
-    let icon: String
-    let title: String
-    let tint: Color
+private nonisolated struct InboxCount: Decodable, Sendable {
+    let unread: Int
+}
+
+private struct NicknameEditor: View {
+    @Environment(AppContainer.self) private var container
+    @Environment(\.dismiss) private var dismiss
+    @Binding var account: ProfileAccount?
+    @State private var nickname = ""
+    @State private var saving = false
+    @State private var failed = false
 
     var body: some View {
-        HStack(spacing: 13) {
-            SymbolTile(icon: icon, tint: tint)
-
-            Text(title)
-                .font(AppFont.body(size: 16))
-                .foregroundStyle(AppColor.textPrimary)
-
-            Spacer(minLength: 8)
-
-            Image(systemName: "chevron.right")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(AppColor.textTertiary)
+        let value = nickname.trimmingCharacters(in: .whitespacesAndNewlines)
+        Form {
+            Section {
+                TextField(L("昵称"), text: $nickname).disabled(saving)
+            } header: { Text(L("编辑昵称")) } footer: {
+                Text(L("请输入 1–50 个字符的昵称"))
+            }
+            if failed { Text(L("保存失败，请重试")).foregroundStyle(.red) }
         }
-        .padding(.horizontal, AppMetrics.cardPadding)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
+        .navigationTitle(L("编辑个人资料"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { nickname = account?.nickname ?? account?.username ?? "" }
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(L("保存")) {
+                    saving = true
+                    Task {
+                        defer { saving = false }
+                        do {
+                            account = try await container.api.send(
+                                .put("/api/v1/account/profile", body: ["nickname": value]), as: ProfileAccount.self)
+                            dismiss()
+                        } catch { failed = true }
+                    }
+                }
+                .disabled(saving || !(1...50).contains(value.unicodeScalars.count))
+            }
+        }
     }
-}
-
-#Preview {
-    ProfileView()
-        .environment(AppContainer())
 }

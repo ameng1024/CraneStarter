@@ -2,6 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>WeChatAppID</key><string>$(WECHAT_APPID)</string>
+	<key>QQAppID</key><string>$(QQ_APPID)</string>
+	<key>SocialLinkHost</key><string>$(SOCIAL_LINK_HOST)</string>
+	<key>CFBundleURLTypes</key>
+	<array><dict><key>CFBundleURLSchemes</key><array>
+		<string>$(WECHAT_APPID:default=crane-wechat)</string>
+		<string>tencent$(QQ_APPID:default=crane)</string>
+	</array></dict></array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array><string>weixin</string><string>weixinULAPI</string><string>weixinURLParamsAPI</string><string>mqq</string><string>mqqapi</string><string>mqqopensdkapiV2</string><string>mqqopensdkapiV3</string><string>mqqopensdkapiV4</string><string>mqqopensdknopasteboard</string><string>mqqopensdknopasteboardios16</string></array>
+	<key>ICPLicenseCode</key>
+	<string>$(ICP_LICENSE_CODE)</string>
+	<key>PoliceRecordCode</key>
+	<string>$(POLICE_RECORD_CODE)</string>
 	<key>APIBaseURL</key>
 	<string>$(API_BASE_URL)</string>
 	<key>AppEnvironment</key>
@@ -11,7 +25,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh-Hans</string>
 	<key>CFBundleDisplayName</key>
-	<string>CraneStarter</string>
+	<string>$(CRANE_DISPLAY_NAME:default=CraneStarter)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

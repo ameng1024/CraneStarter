@@ -16,10 +16,13 @@ nonisolated struct AuthRepository {
 
     /// 手机端按普通用户登录，`audience = web` 才不会被后台的系统账号校验拦下。
     func login(account: String, password: String) async throws -> AuthSession {
+        let value = account.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isPhone = AuthValidation.phoneIssue(value) == nil
         let payload = LoginRequest(
             type: "account",
             audience: "web",
-            username: account.trimmingCharacters(in: .whitespacesAndNewlines),
+            username: isPhone ? nil : value,
+            phone: isPhone ? value : nil,
             password: password
         )
         return try await api.send(
@@ -67,14 +70,6 @@ nonisolated struct AuthSession: Decodable, Sendable {
         [nickname, phone, username].first { !$0.isEmpty } ?? ""
     }
 
-    enum CodingKeys: String, CodingKey {
-        case token
-        case userId = "user_id"
-        case username
-        case nickname
-        case phone
-        case role
-    }
 }
 
 /// 发码结果。本地没配短信 / SMTP 时后端会在 `debug_code` 里回验证码。
@@ -83,11 +78,6 @@ nonisolated struct CodeTicket: Decodable, Sendable {
     let cooldown: Int?
     let debugCode: String?
 
-    enum CodingKeys: String, CodingKey {
-        case expiresIn = "expires_in"
-        case cooldown
-        case debugCode = "debug_code"
-    }
 }
 
 // MARK: - 请求体
@@ -95,7 +85,8 @@ nonisolated struct CodeTicket: Decodable, Sendable {
 private nonisolated struct LoginRequest: Encodable {
     let type: String
     let audience: String
-    let username: String
+    let username: String?
+    let phone: String?
     let password: String
 }
 

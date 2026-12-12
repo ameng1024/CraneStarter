@@ -13,86 +13,59 @@ struct SettingsView: View {
     @State private var updateNotice: String?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppMetrics.sectionSpacing) {
-                SettingsCards(
-                    settings: container.settings,
-                    cacheSize: cacheSize,
-                    onClearCache: clearCache
-                )
-
-                aboutSection
-
-                #if DEBUG
-                developerSection
-                #endif
+        @Bindable var settings = container.settings
+        List {
+            Section {
+                Picker(selection: $settings.appearance) {
+                    ForEach(AppAppearance.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    ProfileRow(icon: .theme, title: L("主题"))
+                }
+                Picker(selection: $settings.language) {
+                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    ProfileRow(icon: .language, title: L("界面语言"))
+                }
+                Button(action: clearCache) {
+                    LabeledContent {
+                        Text(ByteCountFormatter.string(fromByteCount: cacheSize, countStyle: .file))
+                    } label: {
+                        ProfileRow(icon: .cache, title: L("清除缓存"), subtitle: L("接口响应与临时文件"))
+                    }
+                }
             }
-            .padding(.horizontal, AppMetrics.screenPadding)
-            .padding(.top, 8)
-            .padding(.bottom, 32)
+            .pickerStyle(.menu)
+
+            Section(L("其他")) {
+                NavigationLink { AboutView() } label: {
+                    ProfileRow(icon: .about, title: L("关于我们"))
+                }
+                Button(action: checkForUpdates) {
+                    LabeledContent {
+                        if container.updates.isChecking {
+                            ProgressView().controlSize(.small).accessibilityLabel(L("正在检查…"))
+                        }
+                        Text(container.config.version)
+                    } label: {
+                        ProfileRow(icon: .update, title: L("检查更新"))
+                    }
+                }
+                .disabled(container.updates.isChecking)
+            }
+            #if DEBUG
+            Section(L("开发者")) {
+                LabeledContent(L("运行环境"), value: container.config.environment.title)
+                LabeledContent(L("API 地址"), value: container.config.apiHostDescription)
+                LabeledContent("Bundle ID", value: container.config.bundleIdentifier)
+            }
+            #endif
         }
-        .scrollIndicators(.hidden)
-        .background(BrandBackground())
+        .listStyle(.insetGrouped)
         .navigationTitle(L("设置"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await refreshCacheSize() }
         .alert(L("缓存已清除"), isPresented: $showsClearedAlert) {
             Button(L("好"), role: .cancel) {}
-        }
-    }
-
-    private var aboutSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: L("其他"))
-
-            CraneCard(padding: 0) {
-                VStack(spacing: 0) {
-                    NavigationLink {
-                        AboutView()
-                    } label: {
-                        HStack(spacing: 12) {
-                            SettingsRow(
-                                icon: "info.circle",
-                                title: L("关于我们")
-                            )
-                            Spacer(minLength: 8)
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(AppColor.textTertiary)
-                        }
-                        .padding(.horizontal, AppMetrics.cardPadding)
-                        .padding(.vertical, 10)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    Divider()
-                        .overlay(AppColor.separator)
-                        .padding(.leading, AppMetrics.cardPadding + 46)
-
-                    Button(action: checkForUpdates) {
-                        HStack(spacing: 12) {
-                            SettingsRow(
-                                icon: "arrow.triangle.2.circlepath",
-                                title: L("检查更新"),
-                                subtitle: container.updates.isChecking
-                                    ? L("正在检查…")
-                                    : container.config.versionDescription
-                            )
-                            if container.updates.isChecking {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .tint(AppColor.textTertiary)
-                            }
-                        }
-                        .padding(.horizontal, AppMetrics.cardPadding)
-                        .padding(.vertical, 10)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(container.updates.isChecking)
-                }
-            }
         }
         .alert(
             L("检查更新"),
@@ -106,32 +79,6 @@ struct SettingsView: View {
             Text(updateNotice ?? "")
         }
     }
-
-    #if DEBUG
-    private var developerSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: L("开发者"))
-
-            CraneCard {
-                VStack(spacing: 13) {
-                    InfoRow(title: L("运行环境"), value: container.config.environment.title)
-                    Divider().overlay(AppColor.separator)
-                    InfoRow(
-                        title: L("API 地址"),
-                        value: container.config.apiHostDescription,
-                        isMonospaced: true
-                    )
-                    Divider().overlay(AppColor.separator)
-                    InfoRow(
-                        title: "Bundle ID",
-                        value: container.config.bundleIdentifier,
-                        isMonospaced: true
-                    )
-                }
-            }
-        }
-    }
-    #endif
 
     private func refreshCacheSize() async {
         cacheSize = await container.cache.sizeInBytes()

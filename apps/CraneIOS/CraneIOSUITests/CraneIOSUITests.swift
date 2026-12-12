@@ -94,6 +94,7 @@ final class CraneIOSUITests: XCTestCase {
             password.tap()
         }
         password.typeText("123456")
+        app.buttons["auth.agreement"].tap()
         app.buttons["登录"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["CraneStarter 用户"].waitForExistence(timeout: 8))
         postScreenshot(of: app, name: "12-login-signed-in")
@@ -226,6 +227,7 @@ final class CraneIOSUITests: XCTestCase {
         let password = app.secureTextFields["login.password"]
         password.tap()
         password.typeText("123456")
+        app.buttons["auth.agreement"].tap()
         app.buttons["登录"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["CraneStarter 用户"].waitForExistence(timeout: 10))
         app.navigationBars.buttons.firstMatch.tap()
@@ -302,7 +304,7 @@ final class CraneIOSUITests: XCTestCase {
         sleep(1)
     }
 
-    /// 账号三页：登录（账密 / 验证码）、注册（邮箱 / 手机号）、找回密码（邮箱 / 手机号）。
+    /// 登录的两种方式与在线注册、找回入口。
     /// 只走界面与切换，不发真实请求，离线也能跑。
     @MainActor
     func testAuthScreens() throws {
@@ -313,10 +315,6 @@ final class CraneIOSUITests: XCTestCase {
         XCTAssertTrue(tabBar.waitForExistence(timeout: 20))
         tabBar.buttons["我的"].tap()
 
-        if app.staticTexts["个人账号"].waitForExistence(timeout: 3) {
-            app.staticTexts["退出登录"].firstMatch.tap()
-        }
-
         XCTAssertTrue(app.buttons["登录或注册"].waitForExistence(timeout: 8))
         app.buttons["登录或注册"].tap()
         XCTAssertTrue(app.navigationBars["登录"].waitForExistence(timeout: 8))
@@ -324,35 +322,37 @@ final class CraneIOSUITests: XCTestCase {
         // 协议默认不勾选，点一下必须真的变勾选
         let agreement = app.buttons["auth.agreement"]
         XCTAssertTrue(agreement.waitForExistence(timeout: 5))
-        let before = agreement.value as? String
+        XCTAssertEqual(agreement.value as? String, "未勾选")
         postScreenshot(of: app, name: "auth-00-login-unchecked")
 
-        // 没勾就点登录：弹协议确认框，取消后仍是未勾选
+        // 填完表单仍需用户手动勾选。
         let account = app.textFields["login.account"]
         account.tap()
+        let keyboard = app.keyboards.firstMatch
+        if !keyboard.waitForExistence(timeout: 8) {
+            account.tap()
+        }
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
         account.typeText("demo@example.com")
         let password = app.secureTextFields["login.password"]
         password.tap()
         password.typeText("123456")
-        app.buttons["登录"].firstMatch.tap()
-        let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), "未勾选点登录应弹协议确认框")
-        postScreenshot(of: app, name: "auth-00b-agreement-alert")
-        alert.buttons.firstMatch.tap()
-        XCTAssertFalse(alert.waitForExistence(timeout: 2), "取消后弹窗应关闭")
-        XCTAssertEqual(agreement.value as? String, before, "取消不应改变勾选状态")
+        let submit = app.buttons["登录"].firstMatch
+        XCTAssertFalse(submit.isEnabled)
+        XCTAssertEqual(agreement.value as? String, "未勾选")
 
         agreement.tap()
-        XCTAssertNotEqual(agreement.value as? String, before, "协议勾选框点击后状态应变化")
+        XCTAssertEqual(agreement.value as? String, "已勾选")
+        XCTAssertTrue(submit.isEnabled)
         postScreenshot(of: app, name: "auth-01-login-password")
 
         app.buttons["验证码登录"].firstMatch.tap()
         XCTAssertTrue(app.textFields["login.phone"].waitForExistence(timeout: 5))
         postScreenshot(of: app, name: "auth-02-login-phone")
 
-        // 注册、找回密码只在官网做：原生端只留入口，点开是浏览器，没有原生页面
-        let registerEntry = app.descendants(matching: .any).matching(identifier: "注册新账号").firstMatch
-        let forgotEntry = app.descendants(matching: .any).matching(identifier: "忘记密码").firstMatch
+        // 注册、找回密码只在官网做：原生端只留入口，点开是应用内网页，没有原生页面
+        let registerEntry = app.buttons["注册新账号"]
+        let forgotEntry = app.buttons["忘记密码"]
         XCTAssertTrue(registerEntry.waitForExistence(timeout: 5), "登录页应保留注册入口")
         XCTAssertTrue(forgotEntry.waitForExistence(timeout: 2), "登录页应保留找回密码入口")
         XCTAssertFalse(app.navigationBars["注册"].exists)
@@ -360,8 +360,8 @@ final class CraneIOSUITests: XCTestCase {
         postScreenshot(of: app, name: "auth-03-login-links")
 
         // 协议文案必须存在且可点，点开效果由 testAgreementLinkOpens 单独验证
-        let termsText = app.descendants(matching: .any).matching(identifier: "《用户协议》").firstMatch
-        let privacyText = app.descendants(matching: .any).matching(identifier: "《隐私政策》").firstMatch
+        let termsText = app.buttons["《用户协议》"]
+        let privacyText = app.buttons["《隐私政策》"]
         XCTAssertTrue(termsText.waitForExistence(timeout: 5))
         XCTAssertTrue(privacyText.exists)
     }
@@ -379,14 +379,16 @@ final class CraneIOSUITests: XCTestCase {
         XCTAssertTrue(loginEntry.waitForExistence(timeout: 8))
         loginEntry.tap()
 
-        let terms = app.descendants(matching: .any).matching(identifier: "《用户协议》").firstMatch
-        XCTAssertTrue(terms.waitForExistence(timeout: 5))
-        terms.tap()
-        sleep(2)
-        postScreenshot(of: app, name: "auth-link-after-tap")
-
-        XCTAssertTrue(app.navigationBars["用户协议"].waitForExistence(timeout: 8), "应弹出应用内协议页")
-        XCTAssertTrue(app.buttons["关闭"].exists, "协议页应有关闭按钮")
+        for title in ["用户协议", "隐私政策"] {
+            let link = app.buttons["《\(title)》"]
+            XCTAssertTrue(link.waitForExistence(timeout: 10))
+            link.tap()
+            let bar = app.navigationBars[title]
+            XCTAssertTrue(bar.waitForExistence(timeout: 10), "应弹出应用内协议页")
+            bar.buttons["关闭"].tap()
+            XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(app.buttons["auth.agreement"].value as? String, "未勾选")
+        }
     }
 
     private func postScreenshot(of app: XCUIApplication, name: String) {

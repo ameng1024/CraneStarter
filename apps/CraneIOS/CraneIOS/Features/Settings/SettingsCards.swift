@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// 主题、语言、清除缓存三张卡。能力页拓展章节和「我的 → 设置」共用这一份实现。
+/// 能力页的主题、语言和缓存示例。
 struct SettingsCards: View {
     @Bindable var settings: SettingsStore
     var cacheSize: Int64
@@ -19,20 +19,22 @@ struct SettingsCards: View {
         }
     }
 
+    private var themePicker: some View {
+        Picker(L("主题"), selection: $settings.appearance) {
+            ForEach(AppAppearance.allCases) { appearance in
+                Text(appearance.title).tag(appearance)
+            }
+        }
+        .labelsHidden()
+    }
+
     private var themeCard: some View {
         CraneCard {
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("主题"))
                     .font(AppFont.callout(size: 15))
                     .foregroundStyle(AppColor.textSecondary)
-
-                Picker(L("主题"), selection: $settings.appearance) {
-                    ForEach(AppAppearance.allCases) { appearance in
-                        Text(appearance.title).tag(appearance)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+                themePicker.pickerStyle(.segmented)
             }
         }
     }

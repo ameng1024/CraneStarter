@@ -250,6 +250,18 @@ private func makeCheck(
 /// 表单校验口径：与后端 binding 对齐，前端只是提前拦一层。
 struct AuthValidationTests {
     @Test
+    func loginResponsesUseTheSharedSnakeCaseDecoder() throws {
+        let decoder = JSONCoding.makeDecoder()
+        let login = Data(#"{"token":"fixture","user_id":"42","username":"crane1","nickname":"test","phone":"","role":"user"}"#.utf8)
+        let session = try decoder.decode(AuthSession.self, from: login)
+        #expect(session.userId == "42")
+        let code = try decoder.decode(CodeTicket.self, from: Data(#"{"expires_in":600,"debug_code":"123456"}"#.utf8))
+        #expect(code.expiresIn == 600)
+        #expect(code.debugCode == "123456")
+    }
+
+
+    @Test
     func usernameRules() {
         #expect(AuthValidation.usernameIssue("abc") != nil)
         #expect(AuthValidation.usernameIssue("abc123") == nil)

@@ -31,6 +31,7 @@ final class AuthCodeState {
 
     func reset() {
         ticker?.cancel()
+        debugCode = nil
         cooldown = 0
         isSending = false
     }
@@ -50,13 +51,13 @@ struct AuthFieldLabel: View {
 /// 输入框统一外观：圆角、浅底、最小 48 高，随动态字体一起长高。
 extension View {
     func authFieldStyle() -> some View {
-        font(AppFont.body(size: 15))
+        font(.body)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .frame(minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
-                    .fill(AppColor.surfaceMuted)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground))
             )
     }
 }
@@ -98,11 +99,12 @@ struct AuthCodeRow: View {
     @Binding var code: String
     let cooldown: Int
     let isSending: Bool
+    let enabled: Bool
     let onSend: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    private var canSend: Bool { cooldown == 0 && !isSending }
+    private var canSend: Bool { enabled && cooldown == 0 && !isSending }
 
     private var buttonTitle: String {
         if cooldown > 0 { return L("重新获取") + " \(cooldown)s" }
@@ -160,13 +162,8 @@ struct AuthCodeRow: View {
 /// 默认不勾选，没勾就不发请求。
 struct AuthAgreementRow: View {
     @Binding var isAgreed: Bool
+    var alignment: Alignment = .leading
     @State private var legalSheet: WebSheetItem?
-    @State private var termsTapped = false
-
-    private func legalURL(_ slug: String) -> URL? {
-        guard let document = WebLinks.legalDocuments.first(where: { $0.slug == slug }) else { return nil }
-        return WebLinks.legalURL(document)
-    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -174,9 +171,9 @@ struct AuthAgreementRow: View {
                 isAgreed.toggle()
             } label: {
                 Image(systemName: isAgreed ? "checkmark.square.fill" : "square")
-                    .font(.system(size: 18, weight: .regular))
+                    .font(.title3)
                     .foregroundStyle(isAgreed ? AppColor.accent : AppColor.textTertiary)
-                    .frame(width: 22, height: 22, alignment: .center)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -186,7 +183,7 @@ struct AuthAgreementRow: View {
 
             agreementText
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: alignment)
         .sheet(item: $legalSheet) { WebSheet(item: $0) }
     }
 
@@ -201,16 +198,18 @@ struct AuthAgreementRow: View {
         HStack(spacing: 0) {
             Text(L("我已阅读并同意"))
             Button(L("《用户协议》")) {
-                termsTapped = true
                 openLegal("user-agreement")
             }
-            .accessibilityValue(termsTapped ? "1" : "0")
+            .foregroundStyle(Color.blue)
             Text(L("和"))
             Button(L("《隐私政策》")) { openLegal("privacy-policy") }
+                .foregroundStyle(Color.blue)
         }
-        .font(AppFont.caption(size: 12))
-        .foregroundStyle(AppColor.textSecondary)
-        .tint(AppColor.accentText)
-        .lineLimit(2)
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
+        .tint(.blue)
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

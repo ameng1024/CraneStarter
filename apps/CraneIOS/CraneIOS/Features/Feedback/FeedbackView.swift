@@ -24,116 +24,72 @@ struct FeedbackView: View {
     @State private var submitted = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppMetrics.sectionSpacing) {
-                if submitted {
-                    successCard
-                } else {
-                    formCard
+        Form {
+            if submitted {
+                Section {
+                    ContentUnavailableView {
+                        Label(L("已收到你的反馈"), systemImage: "checkmark.circle.fill")
+                            .symbolRenderingMode(.multicolor)
+                    } description: {
+                        Text(L("我们会尽快处理，需要回复时会通过你留下的联系方式联系你。"))
+                    } actions: {
+                        Button(L("继续反馈")) {
+                            content = ""
+                            contact = ""
+                            submitted = false
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                }
+                .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    TextEditor(text: $content)
+                        .frame(minHeight: 140)
+                        .accessibilityLabel(L("问题描述"))
+                        .accessibilityIdentifier("feedback.content")
+                        .overlay(alignment: .topLeading) {
+                            if content.isEmpty {
+                                Text(L("说说遇到的情况、复现步骤和期望结果"))
+                                    .foregroundStyle(.tertiary)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 8)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                } header: {
+                    Text(L("问题描述"))
+                } footer: {
+                    Text(L("描述越具体，我们越容易定位问题。"))
+                }
+                Section(L("联系方式（选填）")) {
+                    TextField(L("邮箱或手机号，方便我们回复"), text: $contact)
+                        .accessibilityIdentifier("feedback.contact")
+                        .textContentType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                Section {
+                    Button(action: submit) {
+                        HStack {
+                            if isSubmitting { ProgressView() }
+                            Text(isSubmitting ? L("提交中") : L("提交"))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .disabled(content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                } footer: {
+                    if showsFailure {
+                        Text(L("提交失败，请检查网络后重试。")).foregroundStyle(.red)
+                    }
                 }
             }
-            .padding(.horizontal, AppMetrics.screenPadding)
-            .padding(.top, 12)
-            .padding(.bottom, 32)
         }
-        .scrollIndicators(.hidden)
-        .background(BrandBackground())
+        .disabled(isSubmitting)
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle(L("意见反馈"))
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var formCard: some View {
-        CraneCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(L("描述越具体，我们越容易定位问题。"))
-                    .font(AppFont.callout())
-                    .foregroundStyle(AppColor.textSecondary)
-
-                Text(L("问题描述"))
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
-
-                ZStack(alignment: .topLeading) {
-                    if content.isEmpty {
-                        Text(L("说说遇到的情况、复现步骤和期望结果"))
-                            .font(AppFont.body(size: 15))
-                            .foregroundStyle(AppColor.textSecondary)
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 16)
-                            .allowsHitTesting(false)
-                    }
-
-                    TextEditor(text: $content)
-                        .accessibilityIdentifier("feedback.content")
-                        .font(AppFont.body(size: 15))
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 140)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                }
-                .background(
-                    RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
-                        .fill(AppColor.surfaceMuted)
-                )
-
-                Text(L("联系方式（选填）"))
-                    .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textSecondary)
-                    .padding(.top, 2)
-
-                TextField(
-                    "",
-                    text: $contact,
-                    prompt: Text(L("邮箱或手机号，方便我们回复")).foregroundColor(AppColor.textSecondary)
-                )
-                    .accessibilityIdentifier("feedback.contact")
-                    .textContentType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(AppFont.body(size: 15))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .frame(minHeight: 48)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
-                            .fill(AppColor.surfaceMuted)
-                    )
-
-                if showsFailure {
-                    Text(L("提交失败，请检查网络后重试。"))
-                        .font(AppFont.caption())
-                        .foregroundStyle(AppColor.danger)
-                        .padding(.top, 2)
-                }
-
-                PrimaryButton(
-                    title: isSubmitting ? L("提交中") : L("提交"),
-                    isLoading: isSubmitting,
-                    isEnabled: !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ) {
-                    submit()
-                }
-                .padding(.top, 4)
-            }
-        }
-    }
-
-    private var successCard: some View {
-        CraneCard {
-            VStack(spacing: 14) {
-                EmptyStateView(
-                    systemImage: "checkmark.circle",
-                    title: L("已收到你的反馈"),
-                    message: L("我们会尽快处理，需要回复时会通过你留下的联系方式联系你。")
-                )
-
-                QuietButton(title: L("继续反馈")) {
-                    content = ""
-                    contact = ""
-                    submitted = false
-                }
-            }
-        }
     }
 
     private func submit() {

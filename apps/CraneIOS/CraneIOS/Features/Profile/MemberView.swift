@@ -39,9 +39,7 @@ struct MemberView: View {
                             .foregroundStyle(AppColor.textPrimary)
 
                         InfoRow(
-                            title: "Token",
-                            value: container.session.token.map { String($0.prefix(16)) + "…" } ?? "—",
-                            isMonospaced: true
+                            title: L("当前账号"), value: container.session.displayName ?? "—"
                         )
                         Divider().overlay(AppColor.separator)
                         InfoRow(

@@ -29,9 +29,9 @@ final class AppContainer {
         let apiClient = APIClient(
             baseURL: baseURL,
             tokenProvider: { [session] in await session.token },
-            onUnauthorized: { [session] in
+            onUnauthorized: { [session] token in
                 // 任一接口 401 都走这里：清 Token，根视图弹「登录已失效」。
-                await MainActor.run { session.expire() }
+                await MainActor.run { if session.token == token { session.expire() } }
             }
         )
         api = apiClient
@@ -46,10 +46,11 @@ final class AppContainer {
         )
     }
 
-    /// 退出登录：先让后台把本设备标离线，再清本地 Token。
-    /// 下线失败不阻塞退出，服务端 90s TTL 到期后同样会消失。
+    /// 本机先退出，下线与会话撤销只使用刚才的凭据。
     func signOut() async {
-        await presence.offline()
+        guard let token = session.token else { return }
         session.signOut()
+        await presence.offline(token: token)
+        try? await api.sendExit(Endpoint(path: "/api/v1/auth/logout", method: .post), token: token)
     }
 }

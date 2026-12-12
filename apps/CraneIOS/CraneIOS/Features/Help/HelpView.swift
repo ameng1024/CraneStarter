@@ -12,115 +12,39 @@ struct HelpView: View {
 
     @State private var expandedIndex: Int?
 
-    private var faqs: [(question: String, answer: String)] {
+    private var faqs: [(icon: ProfileIcon, question: String, answer: String)] {
         [
-            (L("怎么切换深色模式和界面语言？"), L("在「我的 → 设置」里可以切换主题和语言，选择会保存在本机，下次打开自动生效。")),
-            (L("换手机后数据还在吗？"), L("本地缓存和偏好设置存在当前设备上，换设备不会带过去；登录后由服务端同步的数据不受影响。")),
-            (L("问题反馈多久会有回复？"), L("一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。")),
+            (.theme, L("怎么切换深色模式和界面语言？"), L("在「我的 → 设置」里可以切换主题和语言，选择会保存在本机，下次打开自动生效。")),
+            (.device, L("换手机后数据还在吗？"), L("本地缓存和偏好设置存在当前设备上，换设备不会带过去；登录后由服务端同步的数据不受影响。")),
+            (.reply, L("问题反馈多久会有回复？"), L("一般 1–2 个工作日内处理。留下联系方式的问题会优先回复，也可以直接用下面的邮箱联系。")),
         ]
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppMetrics.sectionSpacing) {
-                faqSection
-                contactSection
+        List {
+            Section(L("常见问题")) {
+                ForEach(Array(faqs.enumerated()), id: \.offset) { index, faq in
+                    DisclosureGroup(isExpanded: Binding(
+                        get: { expandedIndex == index },
+                        set: { expandedIndex = $0 ? index : nil }
+                    )) {
+                        Text(faq.answer)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } label: {
+                        ProfileRow(icon: faq.icon, title: faq.question)
+                    }
+                }
             }
-            .padding(.horizontal, AppMetrics.screenPadding)
-            .padding(.top, 12)
-            .padding(.bottom, 32)
+            Section(L("联系我们")) {
+                Button(action: openMail) {
+                    ProfileRow(icon: .mail, title: L("邮件联系"), subtitle: container.config.supportEmail)
+                }
+            }
         }
-        .scrollIndicators(.hidden)
-        .background(BrandBackground())
+        .listStyle(.insetGrouped)
         .navigationTitle(L("帮助中心"))
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var faqSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: L("常见问题"))
-
-            CraneCard(padding: 0) {
-                VStack(spacing: 0) {
-                    ForEach(Array(faqs.enumerated()), id: \.offset) { index, faq in
-                        faqRow(index: index, question: faq.question, answer: faq.answer)
-
-                        if index < faqs.count - 1 {
-                            Divider()
-                                .overlay(AppColor.separator)
-                                .padding(.leading, AppMetrics.cardPadding)
-                        }
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-        }
-    }
-
-    private func faqRow(index: Int, question: String, answer: String) -> some View {
-        let isExpanded = expandedIndex == index
-
-        return Button {
-            withAnimation(.snappy(duration: 0.2)) {
-                expandedIndex = isExpanded ? nil : index
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .center, spacing: 10) {
-                    Text(question)
-                        .font(AppFont.body(size: 15))
-                        .foregroundStyle(AppColor.textPrimary)
-                        .multilineTextAlignment(.leading)
-
-                    Spacer(minLength: 8)
-
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppColor.textTertiary)
-                }
-
-                if isExpanded {
-                    Text(answer)
-                        .font(AppFont.callout())
-                        .foregroundStyle(AppColor.textSecondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, AppMetrics.cardPadding)
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var contactSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: L("联系我们"))
-
-            CraneCard(padding: 0) {
-                Button {
-                    openMail()
-                } label: {
-                    HStack(spacing: 12) {
-                        SettingsRow(
-                            icon: "envelope",
-                            title: L("邮件联系"),
-                            subtitle: container.config.supportEmail,
-                            tint: AppColor.warning
-                        )
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(AppColor.textTertiary)
-                    }
-                    .padding(.horizontal, AppMetrics.cardPadding)
-                    .padding(.vertical, 12)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
     }
 
     private func openMail() {

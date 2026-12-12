@@ -1,0 +1,9 @@
+// 模块名必须与 framework 名（TencentOpenAPI）逐字一致：
+// 腾讯原始包把它写成 TencentOpenApi（小写 pi），而 framework 目录是 TencentOpenAPI。
+// 两者不一致时，Swift 的 autolink 会发出 `-framework TencentOpenApi`，Xcode 的
+// Frameworks 构建阶段又发 `-framework TencentOpenAPI`；macOS 文件系统大小写不敏感，
+// 链接器把两条当成不同库、把同一个静态库加载两次 → duplicate symbol。
+framework module TencentOpenAPI {
+    umbrella header "TencentOpenApiUmbrellaHeader.h"
+    export *
+}
