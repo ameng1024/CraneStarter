@@ -634,6 +634,8 @@ definitions:
         type: integer
       total:
         type: integer
+      waiting_staff:
+        type: integer
     type: object
   dto.FeedbackResponse:
     properties:
@@ -669,12 +671,16 @@ definitions:
         type: string
       user_name:
         type: string
+      waiting_user:
+        type: boolean
     type: object
   dto.HandleFeedbackRequest:
     properties:
       admin_note:
         maxLength: 500
         type: string
+      last_reply_id:
+        type: integer
       status:
         enum:
         - done
@@ -1664,6 +1670,8 @@ definitions:
       kind:
         type: string
       read_at:
+        type: string
+      ticket_id:
         type: string
       title:
         type: string

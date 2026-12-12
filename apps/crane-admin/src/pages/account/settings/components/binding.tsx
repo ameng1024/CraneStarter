@@ -229,7 +229,7 @@ const BindingView: React.FC = () => {
               <Alert
                 type="info"
                 showIcon
-                message={`开发环境验证码：${devCode}（生产环境将由短信通道下发）`}
+                title={`开发环境验证码：${devCode}（生产环境将由短信通道下发）`}
               />
             ) : null}
           </Form>
@@ -237,7 +237,7 @@ const BindingView: React.FC = () => {
           <Alert
             type="info"
             showIcon
-            message="当前为联调模式"
+            title="当前为联调模式"
             description={`本环境还没有配置${
               target?.provider === 'wechat' ? '微信' : 'QQ'
             }开放平台的 AppID，点击「模拟授权并绑定」会按真实接口写入一条绑定记录。接入 OAuth 后，这里改为跳转授权页并把 code 传给同一个接口即可。`}

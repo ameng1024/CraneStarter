@@ -12,13 +12,35 @@ import (
 )
 
 func (s *Service) Register(g *gin.RouterGroup) {
+	g.GET("/summary", s.summary)
+	g.POST("/alerts/test", func(c *gin.Context) {
+		var p model.AlertPolicy
+		if err := s.db.WithContext(c.Request.Context()).First(&p, 1).Error; err != nil {
+			response.InternalError(c, err)
+			return
+		}
+		if p.Email == "" || s.mail == nil || !s.mail.Enabled() {
+			response.BadRequest(c, "请先配置 SMTP 并保存接收邮箱")
+			return
+		}
+		if s.send(p, "系统告警测试", "测试邮件，当前没有触发新的告警。") != "submitted" {
+			response.BadRequest(c, "测试邮件提交失败，请核对邮件配置")
+			return
+		}
+		response.Success(c, gin.H{"delivery": "submitted"})
+	})
 	g.GET("/jobs", func(c *gin.Context) {
 		jobs, err := s.jobs(c.Request.Context())
 		if err != nil {
 			response.InternalError(c, err)
 			return
 		}
-		response.Success(c, jobs)
+		items, err := s.jobViews(c.Request.Context(), jobs)
+		if err != nil {
+			response.InternalError(c, err)
+			return
+		}
+		response.Success(c, items)
 	})
 	g.PUT("/jobs/:key", func(c *gin.Context) {
 		var req struct {

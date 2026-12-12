@@ -1,4 +1,5 @@
 import { SearchOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -20,7 +21,7 @@ import {
 } from 'antd';
 import { useSearchParams } from '@umijs/max';
 import dayjs from 'dayjs';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { listUsers } from '@/services/crane/user';
 import {
   channelLabels,
@@ -42,8 +43,8 @@ type GrantValues = {
 };
 
 function statusTag(item: UserEntitlement) {
+  if (item.expire_at && !dayjs(item.expire_at).isAfter(dayjs())) return <Tag>已过期</Tag>;
   if (!item.is_active) return <Tag>已冻结</Tag>;
-  if (item.expire_at && dayjs(item.expire_at).isBefore(dayjs())) return <Tag>已过期</Tag>;
   return <Tag color="green">生效中</Tag>;
 }
 
@@ -60,6 +61,13 @@ export default function MembershipUsersPage() {
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm<GrantValues>();
   const mode = Form.useWatch('mode', form);
+  const selected = Boolean(queryId) && queryId === userId.trim();
+
+  useEffect(() => {
+    setUserId(initialId);
+    setQueryId(initialId);
+    setOpen(false);
+  }, [initialId]);
 
   const entitlementsQuery = useQuery({
     queryKey: ['membership', 'entitlements'],
@@ -74,11 +82,13 @@ export default function MembershipUsersPage() {
   const userQuery = useQuery({
     queryKey: ['membership', 'user', queryId],
     queryFn: () => listUserEntitlements(queryId),
-    enabled: Boolean(queryId),
+    enabled: selected,
   });
 
   const submitQuery = (id: string) => {
     const next = id.trim();
+    setUserId(next);
+    if (next && next === queryId && selected) void userQuery.refetch();
     setQueryId(next);
     const params = new URLSearchParams(searchParams);
     if (next) {
@@ -168,6 +178,7 @@ export default function MembershipUsersPage() {
         <Space>
           <Button
             size="small"
+            disabled={activeMutation.isPending || revokeMutation.isPending || userQuery.isError || Boolean(item.expire_at && !dayjs(item.expire_at).isAfter(dayjs()))}
             onClick={() =>
               activeMutation.mutate({ key: item.entitlement_key, active: !item.is_active })
             }
@@ -177,6 +188,7 @@ export default function MembershipUsersPage() {
           <Button
             size="small"
             danger
+            disabled={activeMutation.isPending || revokeMutation.isPending || userQuery.isError}
             onClick={() =>
               modal.confirm({
                 title: `收回「${item.entitlement_key}」？`,
@@ -200,17 +212,17 @@ export default function MembershipUsersPage() {
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
           <Select
-            showSearch
+            showSearch={{ filterOption: false, onSearch: setKeyword }}
             allowClear
             placeholder="按用户名 / 邮箱查用户"
             style={{ width: 280 }}
             popupMatchSelectWidth={430}
             value={undefined}
-            filterOption={false}
-            onSearch={setKeyword}
             loading={userSearchQuery.isFetching}
             notFoundContent={
-              keyword.trim().length < 2 ? '至少输入 2 个字符' : '没有匹配的用户'
+              keyword.trim().length < 2 ? '至少输入 2 个字符'
+                : userSearchQuery.isFetching ? '正在查询…'
+                : userSearchQuery.isError ? '用户查询失败，请重试' : '没有匹配的用户'
             }
             options={(userSearchQuery.data?.list ?? []).map((user) => ({
               value: user.id,
@@ -236,7 +248,7 @@ export default function MembershipUsersPage() {
             查询
           </Button>
           <Button
-            disabled={!queryId}
+            disabled={!selected || !userQuery.isSuccess || userQuery.isFetching}
             onClick={() => {
               form.resetFields();
               form.setFieldsValue({ mode: 'plan', days: 30 });
@@ -247,7 +259,7 @@ export default function MembershipUsersPage() {
           </Button>
         </Space>
 
-        {queryId ? (
+        {selected ? (
           <>
             <Space size={4} style={{ marginBottom: 12 }}>
               <Typography.Text type="secondary">当前用户</Typography.Text>
@@ -255,26 +267,28 @@ export default function MembershipUsersPage() {
                 {queryId}
               </Typography.Text>
             </Space>
-            <Table
-              rowKey="id"
-              loading={userQuery.isLoading}
-              columns={columns}
-              dataSource={userQuery.data?.list ?? []}
-              pagination={false}
-              locale={{
-                emptyText: (
-                  <Empty
-                    description="该用户暂无权益，可用「发放权益」手动补偿"
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  />
-                ),
-              }}
-            />
+            <QueryState label="用户权益" query={userQuery}>
+              <Table
+                rowKey="id"
+                loading={userQuery.isLoading}
+                columns={columns}
+                dataSource={userQuery.data?.list ?? []}
+                pagination={false}
+                locale={{
+                  emptyText: (
+                    <Empty
+                      description="该用户暂无权益，可用「发放权益」手动补偿"
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    />
+                  ),
+                }}
+              />
+            </QueryState>
           </>
         ) : (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="先搜索或粘贴用户 ID，再查看与调整权益"
+            description={userId.trim() ? '请先查询当前用户，再调整权益' : '先搜索或粘贴用户 ID，再查看与调整权益'}
           />
         )}
       </Card>
@@ -282,9 +296,13 @@ export default function MembershipUsersPage() {
       <Modal
         open={open}
         title="发放权益"
-        onCancel={() => setOpen(false)}
+        onCancel={() => !grantMutation.isPending && setOpen(false)}
         onOk={() => form.submit()}
         confirmLoading={grantMutation.isPending}
+        okButtonProps={{
+          disabled: !selected || !userQuery.isSuccess ||
+            !(mode === 'entitlement' ? entitlementsQuery.isSuccess : plansQuery.isSuccess),
+        }}
         forceRender
       >
         <Form
@@ -293,6 +311,8 @@ export default function MembershipUsersPage() {
           initialValues={{ mode: 'plan', days: 30 }}
           onFinish={(values) => grantMutation.mutate(values)}
         >
+          <Typography.Paragraph>当前用户 ID　{queryId}</Typography.Paragraph>
+          <QueryState label="发放选项" query={mode === 'entitlement' ? entitlementsQuery : plansQuery} />
           <Form.Item name="mode" label="发放方式">
             <Radio.Group
               options={[
@@ -312,16 +332,18 @@ export default function MembershipUsersPage() {
                 <Select
                   options={(entitlementsQuery.data?.list ?? []).map((item) => ({
                     value: item.key,
-                    label: `${item.name}（${item.key}）`,
+                    disabled: !item.is_active,
+                    label: `${item.name}（${item.key}）${item.is_active ? '' : '（已停用）'}`,
                   }))}
                 />
               </Form.Item>
               <Form.Item
                 name="days"
                 label="天数"
+                extra="9999 天及以上为永久"
                 rules={[{ required: true, message: '请输入天数' }]}
               >
-                <InputNumber min={1} max={36500} style={{ width: '100%' }} />
+                <InputNumber min={1} max={36500} precision={0} style={{ width: '100%' }} />
               </Form.Item>
             </>
           ) : (
@@ -333,7 +355,8 @@ export default function MembershipUsersPage() {
               <Select
                 options={(plansQuery.data?.list ?? []).map((plan) => ({
                   value: plan.plan_key,
-                  label: plan.name,
+                  label: plan.is_active ? plan.name : `${plan.name}（已下架）`,
+                  disabled: !plan.entitlement_keys?.length,
                 }))}
               />
             </Form.Item>

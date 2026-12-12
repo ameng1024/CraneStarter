@@ -54,7 +54,7 @@ func TestFeedbackOnlyFirstHandlerWins(t *testing.T) {
 	results := make(chan error, 2)
 	for _, name := range []string{"first", "second"} {
 		go func() {
-			results <- repo.Update(t.Context(), &model.Feedback{ID: "case", Status: model.FeedbackStatusDone, AdminNote: name, HandledBy: name})
+			results <- repo.Update(t.Context(), &model.Feedback{ID: "case", Status: model.FeedbackStatusDone, AdminNote: name, HandledBy: name}, nil)
 		}()
 	}
 	a, b := <-results, <-results

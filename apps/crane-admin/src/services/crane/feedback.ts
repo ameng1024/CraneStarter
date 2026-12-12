@@ -27,6 +27,7 @@ export type Feedback = {
   contact: string;
   source: FeedbackSource;
   status: FeedbackStatus;
+  waiting_user?: boolean;
   user_id: string;
   user_name: string;
   user_avatar: string;
@@ -40,7 +41,7 @@ export type Feedback = {
 export type FeedbackListParams = {
   page?: number;
   pageSize?: number;
-  status?: FeedbackStatus;
+  status?: FeedbackStatus | 'staff' | 'user';
   kind?: FeedbackKind;
   source?: FeedbackSource;
   keyword?: string;
@@ -51,6 +52,7 @@ export type FeedbackListResult = {
   page_size: number;
   total: number;
   pending_count: number;
+  waiting_staff?: number;
   done_count: number;
   list: Feedback[];
 };
@@ -78,11 +80,12 @@ export const listFeedbacks = ({
 export const getFeedback = (id: string) =>
   api<Feedback>(`${BASE}/system/feedbacks/${id}`);
 
-export const handleFeedback = (id: string, adminNote?: string) =>
+export const handleFeedback = (id: string, adminNote?: string, lastReplyId?: number) =>
   api<Feedback>(`${BASE}/system/feedbacks/${id}`, {
     method: 'PATCH',
     data: {
       status: 'done',
+      last_reply_id: lastReplyId,
       ...(adminNote ? { admin_note: adminNote } : {}),
     },
   });

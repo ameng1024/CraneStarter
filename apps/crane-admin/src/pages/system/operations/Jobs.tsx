@@ -26,6 +26,10 @@ type Job = {
   minutes: number;
   retries: number;
   last_run?: string;
+  next_run?: string;
+  finished_24h?: number;
+  failed_24h?: number;
+  interrupted_24h?: number;
   status: string;
 };
 type Run = {
@@ -69,7 +73,9 @@ export default function Jobs() {
   const { message } = App.useApp();
   const [edit, setEdit] = useState<Job>();
   const [filter, setFilter] = useState<string>();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(
+    () => new URLSearchParams(window.location.search).get('failed') === '1',
+  );
   const jobs = useQuery({
     queryKey: ['operations', 'jobs'],
     queryFn: () => api<Job[]>(`${base}/jobs`),
@@ -106,7 +112,7 @@ export default function Jobs() {
             rowKey="key"
             dataSource={jobs.data}
             pagination={false}
-            scroll={{ x: 830 }}
+            scroll={{ x: 1160 }}
             columns={[
               { title: '任务', dataIndex: 'name' },
               {
@@ -119,6 +125,29 @@ export default function Jobs() {
               },
               { title: '重试上限', dataIndex: 'retries' },
               { title: '上次启动', dataIndex: 'last_run', render: date },
+              {
+                title: '下次自动执行',
+                render: (_, job) => {
+                  if (!job.enabled) return '已暂停';
+                  if (!job.next_run) return job.last_run ? '—' : '等待调度';
+                  if (dayjs(job.next_run).valueOf() <= Date.now())
+                    return job.status === 'running' ? '本次结束后' : '等待调度';
+                  return date(job.next_run);
+                },
+              },
+              {
+                title: '近 24 小时 · 成功 / 失败 / 中断',
+                render: (_, job) =>
+                  job.finished_24h === undefined
+                    ? '—'
+                    : [
+                        job.finished_24h -
+                          (job.failed_24h ?? 0) -
+                          (job.interrupted_24h ?? 0),
+                        job.failed_24h ?? 0,
+                        job.interrupted_24h ?? 0,
+                      ].join(' / '),
+              },
               { title: '结果', dataIndex: 'status', render: status },
               {
                 title: '操作',
@@ -165,7 +194,11 @@ export default function Jobs() {
               onChange={setFilter}
               options={jobs.data?.map((j) => ({ label: j.name, value: j.key }))}
             />
-            <Switch checked={failed} onChange={setFailed} />
+            <Switch
+              aria-label="仅看异常"
+              checked={failed}
+              onChange={setFailed}
+            />
             仅看异常
           </Space>
         }

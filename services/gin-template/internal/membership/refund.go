@@ -357,38 +357,51 @@ type RefundFilter struct {
 	Keyword string
 }
 
-// ListRefunds 退款单列表
-func (s *Service) ListRefunds(ctx context.Context, filter RefundFilter, offset, limit int) ([]model.RefundRecord, int64, error) {
-	query := s.db.WithContext(ctx).Model(&model.RefundRecord{})
+// RefundView 只用于管理端读取，币种随原订单，不改变退款工单的存储与执行逻辑。
+type RefundView struct {
+	model.RefundRecord
+	Currency string `json:"currency"`
+}
+
+func (s *Service) refundRows(ctx context.Context) *gorm.DB {
+	return s.db.WithContext(ctx).Table("membership_refunds AS r").
+		Joins("LEFT JOIN membership_orders AS o ON o.id = r.order_id")
+}
+
+const refundColumns = "r.*, COALESCE(UPPER(TRIM(o.currency)), '') AS currency"
+
+// ListRefunds 查询退款工单，关联不到原订单的历史记录也要保留。
+func (s *Service) ListRefunds(ctx context.Context, filter RefundFilter, offset, limit int) ([]RefundView, int64, error) {
+	query := s.refundRows(ctx)
 	if filter.Status != "" {
-		query = query.Where("status = ?", filter.Status)
+		query = query.Where("r.status = ?", filter.Status)
 	}
 	if filter.Channel != "" {
-		query = query.Where("channel = ?", filter.Channel)
+		query = query.Where("r.channel = ?", filter.Channel)
 	}
 	if filter.OrderNo != "" {
-		query = query.Where("order_no = ?", filter.OrderNo)
+		query = query.Where("r.order_no = ?", filter.OrderNo)
 	}
 	if filter.UserID != "" {
-		query = query.Where("user_id = ?", filter.UserID)
+		query = query.Where("r.user_id = ?", filter.UserID)
 	}
 	if filter.Keyword != "" {
 		like := "%" + filter.Keyword + "%"
-		query = query.Where("order_no ILIKE ? OR refund_no ILIKE ? OR channel_refund_no ILIKE ?", like, like, like)
+		query = query.Where("r.order_no ILIKE ? OR r.refund_no ILIKE ? OR r.channel_refund_no ILIKE ?", like, like, like)
 	}
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	var list []model.RefundRecord
-	err := query.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
+	var list []RefundView
+	err := query.Select(refundColumns).Order("r.id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
 
 // GetRefund 退款单详情
-func (s *Service) GetRefund(ctx context.Context, refundNo string) (*model.RefundRecord, error) {
-	var record model.RefundRecord
-	if err := s.db.WithContext(ctx).Where("refund_no = ?", refundNo).First(&record).Error; err != nil {
+func (s *Service) GetRefund(ctx context.Context, refundNo string) (*RefundView, error) {
+	var record RefundView
+	if err := s.refundRows(ctx).Select(refundColumns).Where("r.refund_no = ?", refundNo).Take(&record).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrRefundNotFound
 		}
@@ -397,26 +410,39 @@ func (s *Service) GetRefund(ctx context.Context, refundNo string) (*model.Refund
 	return &record, nil
 }
 
-// RefundSummary 退款统计：待处理与已退金额
+// RefundSummary 的旧金额字段供旧版后台按人民币展示。外币单列，积分退款仅计笔数。
 func (s *Service) RefundSummary(ctx context.Context) (map[string]any, error) {
-	var pending int64
-	if err := s.db.WithContext(ctx).Model(&model.RefundRecord{}).
-		Where("status = ?", model.RefundStatusPending).Count(&pending).Error; err != nil {
+	var rows []struct {
+		CurrencyCode string
+		Pending      int64
+		Amount       int64
+		Completed    int64
+	}
+	const currency = "COALESCE(UPPER(TRIM(o.currency)), '')"
+	err := s.refundRows(ctx).Select(currency+` AS currency_code,
+		SUM(CASE WHEN r.status = ? THEN 1 ELSE 0 END) AS pending,
+		SUM(CASE WHEN r.status = ? AND r.points_refund = 0 THEN r.amount ELSE 0 END) AS amount,
+		SUM(CASE WHEN r.status = ? THEN 1 ELSE 0 END) AS completed`,
+		model.RefundStatusPending, model.RefundStatusSuccess, model.RefundStatusSuccess).
+		Where("r.status IN ?", []string{model.RefundStatusPending, model.RefundStatusSuccess}).
+		Group("currency_code").Scan(&rows).Error
+	if err != nil {
 		return nil, err
 	}
-	var row struct {
-		Amount int64
-		Count  int64
-	}
-	if err := s.db.WithContext(ctx).Model(&model.RefundRecord{}).
-		Select("COALESCE(SUM(amount),0) AS amount, COUNT(*) AS count").
-		Where("status = ?", model.RefundStatusSuccess).Scan(&row).Error; err != nil {
-		return nil, err
+	var pending, completed int64
+	byCurrency := make(map[string]int64)
+	for _, row := range rows {
+		pending += row.Pending
+		completed += row.Completed
+		if row.Amount > 0 {
+			byCurrency[row.CurrencyCode] = row.Amount
+		}
 	}
 	return map[string]any{
-		"pending_count":   pending,
-		"refunded_amount": row.Amount,
-		"refunded_count":  row.Count,
+		"pending_count":        pending,
+		"refunded_amount":      byCurrency["CNY"],
+		"refunded_count":       completed,
+		"refunded_by_currency": byCurrency,
 	}, nil
 }
 

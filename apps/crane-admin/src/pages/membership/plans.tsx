@@ -1,4 +1,5 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -67,9 +68,9 @@ function toFormValues(plan: Plan): FormValues {
     stack_strategy: plan.stack_strategy,
     available_channels: plan.available_channels,
     entitlement_keys: plan.entitlement_keys,
-    apple_sku: plan.channel_skus.apple,
-    wechat_sku: plan.channel_skus.wechat,
-    alipay_sku: plan.channel_skus.alipay,
+    apple_sku: plan.channel_skus?.apple,
+    wechat_sku: plan.channel_skus?.wechat,
+    alipay_sku: plan.channel_skus?.alipay,
     sort: plan.sort,
     is_active: plan.is_active,
   };
@@ -77,8 +78,8 @@ function toFormValues(plan: Plan): FormValues {
 
 function toPayload(values: FormValues): PlanPayload {
   return {
-    plan_key: values.plan_key,
-    name: values.name,
+    plan_key: values.plan_key.trim(),
+    name: values.name.trim(),
     description: values.description ?? '',
     type: values.type,
     sale_price: Math.round((values.sale_price ?? 0) * 100),
@@ -105,6 +106,8 @@ export default function MembershipPlansPage() {
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm<FormValues>();
 
+  const channels = Form.useWatch('available_channels', form) ?? [];
+  const needsBenefits = Form.useWatch('type', form) !== 'consumable';
   const plansQuery = useQuery({ queryKey: ['membership', 'plans'], queryFn: listPlans });
   const entitlementsQuery = useQuery({
     queryKey: ['membership', 'entitlements'],
@@ -305,7 +308,10 @@ export default function MembershipPlansPage() {
         <Button
           key="refresh"
           icon={<ReloadOutlined />}
-          onClick={() => void plansQuery.refetch()}
+          onClick={() => {
+            void plansQuery.refetch();
+            void entitlementsQuery.refetch();
+          }}
         >
           刷新
         </Button>,
@@ -314,16 +320,20 @@ export default function MembershipPlansPage() {
         </Button>,
       ]}
     >
+      <QueryState label="权益定义" query={entitlementsQuery} />
       <Card>
-        <Table
-          rowKey="id"
-          loading={plansQuery.isLoading}
-          columns={columns}
-          dataSource={plansQuery.data?.list ?? []}
-          pagination={false}
-          tableLayout="fixed"
-          locale={{ emptyText: <Empty description="还没有套餐，点右上角新建" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-        />
+        <QueryState label="会员套餐" query={plansQuery}>
+          <Table
+            rowKey="id"
+            loading={plansQuery.isLoading}
+            columns={columns}
+            dataSource={plansQuery.data?.list ?? []}
+            pagination={false}
+            tableLayout="fixed"
+            scroll={{ x: 1100 }}
+            locale={{ emptyText: <Empty description="还没有套餐，点右上角新建" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+          />
+        </QueryState>
       </Card>
 
       <Modal
@@ -331,9 +341,10 @@ export default function MembershipPlansPage() {
         title={editing ? '编辑套餐' : '新建套餐'}
         width={640}
         styles={{ body: { maxHeight: '66vh', overflowY: 'auto', paddingRight: 8 } }}
-        onCancel={() => setOpen(false)}
+        onCancel={() => !saveMutation.isPending && setOpen(false)}
         onOk={() => form.submit()}
         confirmLoading={saveMutation.isPending}
+        okButtonProps={{ disabled: !entitlementsQuery.isSuccess }}
         forceRender
       >
         <Form
@@ -345,18 +356,21 @@ export default function MembershipPlansPage() {
             <Form.Item
               name="plan_key"
               label="套餐标识"
-              rules={[{ required: true, message: '请输入 plan_key' }]}
+              rules={[
+                { required: true, message: '请输入套餐标识' },
+                { pattern: /^[a-z0-9][a-z0-9_-]{1,63}$/, message: '套餐标识须为 2 至 64 位小写字母、数字、下划线或短横线，以字母或数字开头' },
+              ]}
               style={{ flex: 1 }}
             >
-              <Input placeholder="vip_month" disabled={Boolean(editing)} />
+              <Input maxLength={64} placeholder="vip_month" disabled={Boolean(editing)} />
             </Form.Item>
             <Form.Item
               name="name"
               label="名称"
-              rules={[{ required: true, message: '请输入名称' }]}
+              rules={[{ required: true, whitespace: true, message: '请输入名称' }]}
               style={{ flex: 1 }}
             >
-              <Input placeholder="月卡" />
+              <Input maxLength={128} placeholder="月卡" />
             </Form.Item>
           </Space>
 
@@ -379,8 +393,14 @@ export default function MembershipPlansPage() {
                 ]}
               />
             </Form.Item>
-            <Form.Item name="duration_days" label="有效天数" style={{ flex: 1 }}>
-              <InputNumber min={1} max={36500} style={{ width: '100%' }} />
+            <Form.Item
+              name="duration_days"
+              label="有效天数"
+              extra="9999 天及以上为永久"
+              rules={[{ required: needsBenefits, message: '请输入有效天数' }]}
+              style={{ flex: 1 }}
+            >
+              <InputNumber min={1} max={36500} precision={0} style={{ width: '100%' }} />
             </Form.Item>
             <Form.Item name="stack_strategy" label="叠加策略" style={{ flex: 1 }}>
               <Select
@@ -401,7 +421,7 @@ export default function MembershipPlansPage() {
             </Form.Item>
             <Form.Item
               name="points_price"
-              label="积分价（分）"
+              label="兑换所需积分"
               extra="填 0 表示不支持积分购买"
               style={{ flex: 1 }}
             >
@@ -424,12 +444,12 @@ export default function MembershipPlansPage() {
           <Form.Item
             name="entitlement_keys"
             label="绑定权益"
-            rules={[{ required: true, message: '至少绑定一个权益' }]}
+            rules={[{ required: needsBenefits, type: 'array', min: needsBenefits ? 1 : 0, message: '至少绑定一个权益' }]}
           >
             <Select
               mode="multiple"
               placeholder="选择权益"
-              options={entitlements.map((item) => ({
+              options={entitlements.filter((item) => item.is_active).map((item) => ({
                 value: item.key,
                 label: `${item.name}（${item.key}）`,
               }))}
@@ -437,16 +457,31 @@ export default function MembershipPlansPage() {
           </Form.Item>
 
           <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>
-            渠道商品 ID 必须与微信商户 / 支付宝 / App Store Connect 中的商品一致，留空即表示该渠道不售卖。
+            只在勾选的渠道售卖。每个已选渠道都需填写与商户后台一致的商品 ID。
           </Typography.Paragraph>
           <Space size="middle" style={{ display: 'flex' }}>
-            <Form.Item name="apple_sku" label="Apple 商品 ID" style={{ flex: 1 }}>
+            <Form.Item
+              name="apple_sku"
+              label="Apple 商品 ID"
+              rules={[{ required: channels.includes('apple'), whitespace: true, message: '请填写 Apple 商品 ID' }]}
+              style={{ flex: 1 }}
+            >
               <Input placeholder="cn.crane.premium.month" />
             </Form.Item>
-            <Form.Item name="wechat_sku" label="微信商品号" style={{ flex: 1 }}>
+            <Form.Item
+              name="wechat_sku"
+              label="微信商品号"
+              rules={[{ required: channels.includes('wechat'), whitespace: true, message: '请填写微信商品号' }]}
+              style={{ flex: 1 }}
+            >
               <Input placeholder="SKU_WX_MONTH" />
             </Form.Item>
-            <Form.Item name="alipay_sku" label="支付宝商品号" style={{ flex: 1 }}>
+            <Form.Item
+              name="alipay_sku"
+              label="支付宝商品号"
+              rules={[{ required: channels.includes('alipay'), whitespace: true, message: '请填写支付宝商品号' }]}
+              style={{ flex: 1 }}
+            >
               <Input placeholder="SKU_ALI_MONTH" />
             </Form.Item>
           </Space>

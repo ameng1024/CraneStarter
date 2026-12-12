@@ -1,4 +1,4 @@
-import Conversation from './Conversation';
+import Conversation, { useConversation } from './Conversation';
 import { ReloadOutlined, UserOutlined } from '@ant-design/icons';
 import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
@@ -73,9 +73,11 @@ const SOURCE_COLORS: Record<FeedbackSource, string> = {
   desktop: 'geekblue',
 };
 
-const statusMeta: Record<FeedbackStatus, { color: string; label: string }> = {
-  pending: { color: 'orange', label: '待处理' },
-  done: { color: 'green', label: '已处理' },
+const queueTag = (row: Feedback) => {
+  if (row.status === 'done') return <Tag color="green">已处理</Tag>;
+  if (row.waiting_user) return <Tag color="blue">待用户回复</Tag>;
+  if (row.waiting_user === undefined) return <Tag color="orange">待处理</Tag>;
+  return <Tag color="orange">待客服回复</Tag>;
 };
 
 const sourceLabel = (source: FeedbackSource) =>
@@ -87,7 +89,13 @@ const FeedbackPage: FC = () => {
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [status, setStatus] = useState<FeedbackStatus | 'all'>('pending');
+  const [status, setStatus] = useState<
+    FeedbackStatus | 'all' | 'staff' | 'user'
+  >(() =>
+    new URLSearchParams(window.location.search).get('queue') === 'staff'
+      ? 'staff'
+      : 'pending',
+  );
   const [kind, setKind] = useState<FeedbackKind>();
   const [source, setSource] = useState<FeedbackSource>();
   const [keyword, setKeyword] = useState('');
@@ -98,6 +106,7 @@ const FeedbackPage: FC = () => {
   const queryKey = ['feedbacks', page, pageSize, status, kind, source, keyword];
 
   const tickets = useQuery({
+    refetchInterval: 30_000,
     queryKey,
     queryFn: () =>
       listFeedbacks({
@@ -117,23 +126,50 @@ const FeedbackPage: FC = () => {
       return getFeedback(detail.id);
     },
     enabled: Boolean(detail?.id),
+    refetchInterval: detail?.id ? 15000 : false,
   });
 
   const { data, isLoading } = tickets;
   const { data: detailData, isLoading: detailLoading } = detailQuery;
   const record = detailData || detail;
+  const conversation = useConversation(
+    detailQuery.isSuccess ? detailData : undefined,
+  );
+  const awaitingConversation =
+    Boolean(record?.user_id) &&
+    (!conversation.isSuccess || conversation.isFetching);
 
   const handleMutation = useMutation({
-    mutationFn: ({ id, adminNote }: { id: string; adminNote: string }) =>
-      handleFeedback(id, adminNote),
+    mutationFn: ({
+      id,
+      adminNote,
+      lastReplyId,
+    }: {
+      id: string;
+      adminNote: string;
+      lastReplyId?: number;
+    }) => handleFeedback(id, adminNote, lastReplyId),
     onSuccess: () => {
       message.success('反馈已标记处理');
-      if (status === 'pending' && page > 1 && data?.list.length === 1) setPage(page - 1);
+      if (
+        status !== 'all' &&
+        status !== 'done' &&
+        page > 1 &&
+        data?.list.length === 1
+      )
+        setPage(page - 1);
       setDetail(undefined);
+      void queryClient.invalidateQueries({
+        queryKey: ['operations', 'summary'],
+      });
       queryClient.invalidateQueries({ queryKey: ['feedbacks'] });
       queryClient.invalidateQueries({ queryKey: ['feedback'] });
     },
-    onError: (err: Error) => message.error(err.message || '操作失败'),
+    onError: (err: Error) => {
+      message.error(err.message || '操作失败');
+      if (record?.user_id) void conversation.refetch();
+      void detailQuery.refetch();
+    },
   });
 
   const resetFilters = () => {
@@ -151,19 +187,31 @@ const FeedbackPage: FC = () => {
   };
 
   const submitHandle = () => {
-    if (!detailQuery.isSuccess || detailQuery.isFetching || handleMutation.isPending || record?.status !== 'pending') return;
+    if (
+      hasDraft ||
+      awaitingConversation ||
+      !detailQuery.isSuccess ||
+      detailQuery.isFetching ||
+      handleMutation.isPending ||
+      record?.status !== 'pending'
+    )
+      return;
     handleMutation.mutate({
       id: record.id,
       adminNote: note.trim(),
+      lastReplyId: record.user_id
+        ? (conversation.data?.at(-1)?.id ?? 0)
+        : undefined,
     });
   };
 
   const columns: TableColumnsType<Feedback> = [
     {
-      title: '时间',
-      dataIndex: 'created_at',
+      title: '最近更新',
+      dataIndex: 'updated_at',
       width: 165,
-      render: (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm'),
+      render: (value: string, row) =>
+        dayjs(value || row.created_at).format('YYYY-MM-DD HH:mm'),
     },
     {
       title: '类型',
@@ -216,10 +264,8 @@ const FeedbackPage: FC = () => {
     {
       title: '状态',
       dataIndex: 'status',
-      width: 90,
-      render: (value: FeedbackStatus) => (
-        <Tag color={statusMeta[value].color}>{statusMeta[value].label}</Tag>
-      ),
+      width: 125,
+      render: (_, item) => queueTag(item),
     },
     {
       title: '操作',
@@ -238,36 +284,54 @@ const FeedbackPage: FC = () => {
 
   return (
     <PageContainer subTitle="回复登录用户的工单，游客反馈请通过预留联系方式处理">
-      {data && <Row gutter={16}>
-        <Col xs={24} sm={8}>
-          <Card variant="borderless">
-            <Statistic
-              title="待处理"
-              value={pendingCount}
-              suffix="条"
-              styles={{
-                content: {
-                  color: pendingCount > 0 ? '#fa8c16' : undefined,
-                },
-              }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card variant="borderless">
-            <Statistic title="已处理" value={doneCount} suffix="条" />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card variant="borderless">
-            <Statistic
-              title="累计反馈"
-              value={pendingCount + doneCount}
-              suffix="条"
-            />
-          </Card>
-        </Col>
-      </Row>}
+      {data && (
+        <Row gutter={16}>
+          <Col xs={12} sm={data.waiting_staff === undefined ? 8 : 6}>
+            <Card variant="borderless">
+              <Statistic
+                title={
+                  data.waiting_staff === undefined ? '待处理' : '待客服回复'
+                }
+                value={data.waiting_staff ?? pendingCount}
+                suffix="条"
+                styles={{
+                  content: {
+                    color:
+                      (data.waiting_staff ?? pendingCount) > 0
+                        ? '#fa8c16'
+                        : undefined,
+                  },
+                }}
+              />
+            </Card>
+          </Col>
+          {data.waiting_staff !== undefined && (
+            <Col xs={12} sm={6}>
+              <Card variant="borderless">
+                <Statistic
+                  title="待用户回复"
+                  value={pendingCount - data.waiting_staff}
+                  suffix="条"
+                />
+              </Card>
+            </Col>
+          )}
+          <Col xs={12} sm={data.waiting_staff === undefined ? 8 : 6}>
+            <Card variant="borderless">
+              <Statistic title="已处理" value={doneCount} suffix="条" />
+            </Card>
+          </Col>
+          <Col xs={12} sm={data.waiting_staff === undefined ? 8 : 6}>
+            <Card variant="borderless">
+              <Statistic
+                title="累计反馈"
+                value={pendingCount + doneCount}
+                suffix="条"
+              />
+            </Card>
+          </Col>
+        </Row>
+      )}
 
       <Card
         variant="borderless"
@@ -278,12 +342,14 @@ const FeedbackPage: FC = () => {
           <Select
             value={status}
             style={{ width: 130 }}
-            onChange={(value: FeedbackStatus | 'all') => {
+            onChange={(value: FeedbackStatus | 'all' | 'staff' | 'user') => {
               setStatus(value);
               setPage(1);
             }}
             options={[
-              { value: 'pending', label: '待处理' },
+              { value: 'pending', label: '全部未结单' },
+              { value: 'staff', label: '待客服回复' },
+              { value: 'user', label: '待用户回复' },
               { value: 'done', label: '已处理' },
               { value: 'all', label: '全部状态' },
             ]}
@@ -369,11 +435,21 @@ const FeedbackPage: FC = () => {
         footer={
           record ? (
             <Space>
-              <Button disabled={handleMutation.isPending} onClick={() => setDetail(undefined)}>关闭</Button>
+              <Button
+                disabled={handleMutation.isPending}
+                onClick={() => setDetail(undefined)}
+              >
+                关闭
+              </Button>
               {record.status === 'pending' && (
                 <Button
                   type="primary"
-                  disabled={hasDraft || !detailQuery.isSuccess || detailQuery.isFetching}
+                  disabled={
+                    hasDraft ||
+                    awaitingConversation ||
+                    !detailQuery.isSuccess ||
+                    detailQuery.isFetching
+                  }
                   loading={handleMutation.isPending}
                   onClick={submitHandle}
                 >
@@ -396,9 +472,7 @@ const FeedbackPage: FC = () => {
               <Tag color={SOURCE_COLORS[record.source]}>
                 {sourceLabel(record.source)}
               </Tag>
-              <Tag color={statusMeta[record.status].color}>
-                {statusMeta[record.status].label}
-              </Tag>
+              {queueTag(record)}
               <Text type="secondary">
                 {dayjs(record.created_at).format('YYYY-MM-DD HH:mm')}
               </Text>
@@ -468,13 +542,18 @@ const FeedbackPage: FC = () => {
 
             {record.user_id && detailQuery.isSuccess && (
               <Conversation
+                query={conversation}
                 key={record.id}
                 record={record}
                 disabled={handleMutation.isPending}
                 onDraft={setHasDraft}
               />
             )}
-            {hasDraft && <Text type="secondary">请先发送或清空公开回复，再标记已处理。</Text>}
+            {hasDraft && (
+              <Text type="secondary">
+                请先发送或清空公开回复，再标记已处理。
+              </Text>
+            )}
             {record.status === 'done' ? (
               <>
                 <div>
@@ -492,7 +571,9 @@ const FeedbackPage: FC = () => {
               </>
             ) : (
               <div style={{ paddingBottom: 24 }}>
-                <Text type="secondary">内部备注（用户不可见，最多 500 字）</Text>
+                <Text type="secondary">
+                  内部备注（用户不可见，最多 500 字）
+                </Text>
                 <Input.TextArea
                   rows={3}
                   maxLength={500}

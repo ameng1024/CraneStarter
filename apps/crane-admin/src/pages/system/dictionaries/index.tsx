@@ -1,3 +1,4 @@
+import { QueryState } from '@/components/QueryState';
 import {
   DeleteOutlined,
   EditOutlined,
@@ -14,7 +15,6 @@ import {
 } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Alert,
   App,
   Button,
   Card,
@@ -65,8 +65,8 @@ const Dictionaries = () => {
   });
 
   const types = typesQuery.data?.list ?? [];
-  const activeCode = selected ?? types[0]?.code;
-  const activeType = types.find((item) => item.code === activeCode);
+  const activeType = types.find((item) => item.code === selected) ?? types[0];
+  const activeCode = activeType?.code;
 
   const itemsQuery = useQuery({
     queryKey: ['dict-items', activeCode, keyword],
@@ -189,16 +189,6 @@ const Dictionaries = () => {
         </Button>,
       ]}
     >
-      {typesQuery.isError && (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="字典列表加载失败"
-          description={(typesQuery.error as Error)?.message}
-        />
-      )}
-
       <Row gutter={16}>
         <Col xs={24} md={8} lg={7}>
           <Card
@@ -216,77 +206,83 @@ const Dictionaries = () => {
             <Input.Search
               allowClear
               placeholder="搜索编码或名称"
-              onSearch={(value) => setTypeKeyword(value.trim())}
+              onSearch={(value) => {
+                setTypeKeyword(value.trim());
+                setSelected(undefined);
+                setKeyword('');
+              }}
               style={{ marginBottom: 12 }}
             />
-            <List
-              loading={typesQuery.isLoading}
-              dataSource={types}
-              locale={{ emptyText: <Empty description="还没有字典" /> }}
-              renderItem={(item) => (
-                <List.Item
-                  style={{
-                    cursor: 'pointer',
-                    padding: '10px 8px',
-                    borderRadius: 8,
-                    background:
-                      item.code === activeCode
-                        ? 'rgba(22,119,255,0.08)'
-                        : undefined,
-                  }}
-                  onClick={() => {
-                    setSelected(item.code);
-                    setKeyword('');
-                  }}
-                  actions={[
-                    <Button
-                      key="edit"
-                      type="text"
-                      size="small"
-                      icon={<EditOutlined />}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setEditingType(item);
-                      }}
-                    />,
-                    <Button
-                      key="delete"
-                      type="text"
-                      size="small"
-                      danger
-                      disabled={item.is_system}
-                      icon={<DeleteOutlined />}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        modal.confirm({
-                          title: `删除字典「${item.name}」？`,
-                          content: '字典下的字典项会一起删除。',
-                          okText: '删除',
-                          okButtonProps: { danger: true },
-                          cancelText: '取消',
-                          onOk: () =>
-                            deleteTypeMutation.mutateAsync(item.id),
-                        });
-                      }}
-                    />,
-                  ]}
-                >
-                  <List.Item.Meta
-                    title={
-                      <Space size={6}>
-                        <span>{item.name}</span>
-                        {item.is_system && <Tag color="gold">内置</Tag>}
-                      </Space>
-                    }
-                    description={
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        {item.code} · {item.item_count} 项
-                      </Text>
-                    }
-                  />
-                </List.Item>
-              )}
-            />
+            <QueryState label="字典列表" query={typesQuery}>
+              <List
+                loading={typesQuery.isLoading}
+                dataSource={types}
+                locale={{ emptyText: <Empty description="还没有字典" /> }}
+                renderItem={(item) => (
+                  <List.Item
+                    style={{
+                      cursor: 'pointer',
+                      padding: '10px 8px',
+                      borderRadius: 8,
+                      background:
+                        item.code === activeCode
+                          ? 'rgba(22,119,255,0.08)'
+                          : undefined,
+                    }}
+                    onClick={() => {
+                      setSelected(item.code);
+                      setKeyword('');
+                    }}
+                    actions={[
+                      <Button
+                        key="edit"
+                        type="text"
+                        size="small"
+                        icon={<EditOutlined />}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setEditingType(item);
+                        }}
+                      />,
+                      <Button
+                        key="delete"
+                        type="text"
+                        size="small"
+                        danger
+                        disabled={item.is_system}
+                        icon={<DeleteOutlined />}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          modal.confirm({
+                            title: `删除字典「${item.name}」？`,
+                            content: '字典下的字典项会一起删除。',
+                            okText: '删除',
+                            okButtonProps: { danger: true },
+                            cancelText: '取消',
+                            onOk: () =>
+                              deleteTypeMutation.mutateAsync(item.id),
+                          });
+                        }}
+                      />,
+                    ]}
+                  >
+                    <List.Item.Meta
+                      title={
+                        <Space size={6}>
+                          <span>{item.name}</span>
+                          {item.is_system && <Tag color="gold">内置</Tag>}
+                        </Space>
+                      }
+                      description={
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {item.code} · {item.item_count} 项
+                        </Text>
+                      }
+                    />
+                  </List.Item>
+                )}
+              />
+            </QueryState>
           </Card>
         </Col>
 
@@ -298,6 +294,8 @@ const Dictionaries = () => {
               <Space>
                 <Input.Search
                   allowClear
+                  key={activeCode}
+                  disabled={!activeCode || typesQuery.isError}
                   placeholder="搜索名称或值"
                   style={{ width: 200 }}
                   onSearch={(value) => setKeyword(value.trim())}
@@ -305,7 +303,7 @@ const Dictionaries = () => {
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
-                  disabled={!activeCode}
+                  disabled={!activeCode || typesQuery.isError}
                   onClick={() => setCreatingItem(true)}
                 >
                   新增字典项
@@ -316,17 +314,21 @@ const Dictionaries = () => {
             {activeType?.remark && (
               <Text type="secondary">{activeType.remark}</Text>
             )}
-            <Table<DictItem>
-              rowKey="id"
-              size="middle"
-              style={{ marginTop: activeType?.remark ? 12 : 0 }}
-              loading={itemsQuery.isLoading}
-              columns={itemColumns}
-              dataSource={itemsQuery.data?.list ?? []}
-              pagination={false}
-              scroll={{ x: 'max-content' }}
-              locale={{ emptyText: <Empty description="还没有字典项" /> }}
-            />
+            {!activeCode ? <Empty description="请先选择字典" /> : (
+              <QueryState label="字典项" query={itemsQuery}>
+                <Table<DictItem>
+                  rowKey="id"
+                  size="middle"
+                  style={{ marginTop: activeType?.remark ? 12 : 0 }}
+                  loading={itemsQuery.isLoading}
+                  columns={itemColumns}
+                  dataSource={itemsQuery.data?.list ?? []}
+                  pagination={false}
+                  scroll={{ x: 'max-content' }}
+                  locale={{ emptyText: <Empty description="还没有字典项" /> }}
+                />
+              </QueryState>
+            )}
           </Card>
         </Col>
       </Row>

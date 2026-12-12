@@ -140,7 +140,7 @@ struct FeedbackView: View {
     }
 }
 
-private nonisolated struct Ticket: Decodable, Sendable, Identifiable {
+nonisolated struct Ticket: Decodable, Sendable, Identifiable {
     let id, kind, content, status: String
 }
 
@@ -203,9 +203,10 @@ private struct TicketList: View {
     }
 }
 
-private struct TicketThread: View {
+struct TicketThread: View {
     @Environment(AppContainer.self) private var container
     let ticket: Ticket
+    @State private var refreshedStatus: String?
     @State private var replies: [TicketReply] = []
     @State private var draft = ""
     @State private var failed = false
@@ -213,13 +214,13 @@ private struct TicketThread: View {
 
     var body: some View {
         Form {
-            Section(ticket.kind) { Text(ticket.content) }
+            Section(ticket.kind + " · " + ((refreshedStatus ?? ticket.status) == "pending" ? L("处理中") : L("已处理"))) { Text(ticket.content) }
             ForEach(replies) { reply in
                 Section(reply.staff ? L("客服") : L("我")) { Text(reply.content) }
             }
             if busy { ProgressView() }
             if failed { Text(L("操作失败，请稍后重试")).foregroundStyle(.red) }
-            if ticket.status == "pending" {
+            if (refreshedStatus ?? ticket.status) == "pending" {
                 Section {
                     TextField(L("补充问题"), text: $draft, axis: .vertical)
                     Button(L("发送追问")) { Task { await load(send: true) } }
@@ -228,18 +229,22 @@ private struct TicketThread: View {
             }
         }
         .navigationTitle(L("我的工单"))
-        .toolbar { Button(L("刷新")) { Task { await load() } } }
+        .toolbar { Button(L("刷新")) { Task { await load(refreshTicket: true) } } }
         .disabled(busy)
         .task { await load() }
     }
 
-    private func load(send: Bool = false) async {
+    private func load(send: Bool = false, refreshTicket: Bool = false) async {
         guard !busy, container.session.isSignedIn else { return }
         busy = true
         failed = false
         defer { busy = false }
         let path = "/api/v1/tickets/\(ticket.id)/replies"
         do {
+            if refreshTicket {
+                let current = try await container.api.send(.get("/api/v1/tickets/\(ticket.id)"), as: Ticket.self)
+                refreshedStatus = current.status
+            }
             if send {
                 try await container.api.send(.post(path, body: ["content": draft]))
                 draft = ""

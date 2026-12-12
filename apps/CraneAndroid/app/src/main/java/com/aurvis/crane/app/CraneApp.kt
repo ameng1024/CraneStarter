@@ -454,6 +454,7 @@ fun CraneApp(container: AppContainer) {
 
                     composable<MessageDetailRoute> { entry ->
                         MessageDetailScreen(
+                            api = container.api,
                             repository = container.messages,
                             messageId = entry.toRoute<MessageDetailRoute>().id,
                             token = token,

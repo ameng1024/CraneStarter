@@ -31,13 +31,16 @@ func (s *Service) check(ctx context.Context) error {
 	if err := db.First(&p, 1).Error; err != nil {
 		// A database outage cannot be logged to that same database.
 		if !s.dbDown && ctx.Err() == nil {
-			s.notify(s.lastPolicy, "无法读取数据库，请检查服务与数据库连接")
+			s.downAt = time.Now()
+			s.downDelivery = s.notify(s.lastPolicy, "无法读取数据库，请检查服务与数据库连接")
 			s.dbDown = true
 		}
 		return err
 	}
 	if s.dbDown {
-		if err := s.event(ctx, p, "database", "数据库访问异常，现已恢复", true); err != nil {
+		// The outage notification already ran when the database was offline.
+		event := model.AlertEvent{Key: "database", Detail: "数据库访问异常", CreatedAt: s.downAt, Delivery: s.downDelivery}
+		if err := db.Create(&event).Error; err != nil {
 			return err
 		}
 		s.dbDown = false
@@ -91,7 +94,7 @@ func (s *Service) check(ctx context.Context) error {
 		return err
 	}
 	var count int64
-	if err := db.Model(&model.MessageDelivery{}).Where("status IN ? AND updated_at > ?", []string{"failed", "unknown"}, time.Now().Add(-10*time.Minute)).Count(&count).Error; err != nil {
+	if err := db.Model(&model.MessageDelivery{}).Where("verification = '' AND status IN ? AND updated_at > ?", []string{"failed", "unknown"}, time.Now().Add(-10*time.Minute)).Count(&count).Error; err != nil {
 		return err
 	}
 	return s.event(ctx, p, "delivery", fmt.Sprintf("10 分钟内有 %d 条外部消息失败或待确认", count), count >= 3)
@@ -120,7 +123,15 @@ func (s *Service) event(ctx context.Context, p model.AlertPolicy, key, detail st
 		if len(rows) == 0 {
 			return nil
 		}
-		return db.Model(&rows[0]).Update("resolved_at", time.Now()).Error
+		event := &rows[0]
+		if err := db.Model(event).Update("resolved_at", time.Now()).Error; err != nil {
+			return err
+		}
+		if p.Recovery && p.Email != "" {
+			result := s.send(p, "系统告警已恢复", "已恢复。原告警："+event.Detail)
+			return db.Model(event).Update("recovery_delivery", result).Error
+		}
+		return nil
 	}
 	if len(rows) > 0 {
 		return nil
@@ -133,13 +144,16 @@ func (s *Service) event(ctx context.Context, p model.AlertPolicy, key, detail st
 	return db.Model(&e).Update("delivery", s.notify(p, detail)).Error
 }
 func (s *Service) notify(p model.AlertPolicy, detail string) string {
+	return s.send(p, "系统异常告警", detail)
+}
+func (s *Service) send(p model.AlertPolicy, subject, detail string) string {
 	if p.Email == "" {
 		return "local"
 	}
 	if s.mail == nil || !s.mail.Enabled() {
 		return "disabled"
 	}
-	if err := s.mail.Send(p.Email, "系统异常告警", "<p>"+html.EscapeString(detail)+"</p>"); err != nil {
+	if err := s.mail.Send(p.Email, subject, "<p>"+html.EscapeString(detail)+"</p>"); err != nil {
 		slog.Error("告警邮件发送失败", "error", err)
 		return "failed"
 	}

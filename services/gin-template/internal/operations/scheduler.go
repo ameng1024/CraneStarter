@@ -31,6 +31,8 @@ type Service struct {
 	samples         map[string]int
 	lastSample      time.Time
 	dbDown          bool
+	downAt          time.Time
+	downDelivery    string
 	lastPolicy      model.AlertPolicy
 	errorMu         sync.Mutex
 	recentErrors    []time.Time
@@ -171,7 +173,7 @@ func (s *Service) launch(job model.ScheduledJob, trigger string) error {
 		} else if err != nil {
 			slog.Error("任务失败", "key", job.Key, "run", run.ID, "error", err)
 			run.Status = "failed"
-			run.Detail = "执行失败，请按任务名和记录编号查看服务日志"
+			run.Detail = failureReason(err, job.Key)
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -197,4 +199,25 @@ func invoke(ctx context.Context, task Task) (err error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	return task(ctx)
+}
+
+// Show the failed operation and a useful next step, never raw driver errors.
+func failureReason(err error, key string) string {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "执行超时，请检查服务负载及依赖响应"
+	}
+	if errors.Is(err, context.Canceled) {
+		return "执行已取消"
+	}
+	reasons := map[string]string{
+		"orders":       "关闭超时订单未完成，请检查订单库及锁等待",
+		"entitlements": "到期权益处理未完成，请检查权益变更流水",
+		"apple":        "苹果通知入队失败，请检查通知积压与消费状态",
+		"presence":     "在线索引清理失败，请检查 Redis 连接",
+		"retention":    "历史记录清理失败，请检查数据库负载",
+	}
+	if msg := reasons[key]; msg != "" {
+		return msg
+	}
+	return "执行失败，请按任务名和记录编号查看服务日志"
 }

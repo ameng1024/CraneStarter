@@ -1,5 +1,7 @@
 package com.aurvis.crane.feature.messages
 
+import com.aurvis.crane.feature.feedback.TicketScreen
+import com.aurvis.crane.core.network.ApiClient
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +39,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MessageDetailScreen(
+    api: ApiClient,
     repository: MessageRepository,
     messageId: String,
     token: String?,
@@ -44,28 +47,35 @@ fun MessageDetailScreen(
     onSignIn: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val detail = if (!token.isNullOrBlank()) {
+        viewModel<MessageDetailViewModel>(
+            key = "message-$messageId-${token.hashCode()}",
+            factory = viewModelFactory { initializer { MessageDetailViewModel(repository, messageId) } },
+        )
+    } else null
+    val state = detail?.state?.collectAsStateWithLifecycle()?.value
+    val message = state?.message
+    LaunchedEffect(message?.readAt) {
+        if (message?.readAt != null) onMessageRead(message.id)
+    }
+    val linked = message?.ticketId
+    if (!linked.isNullOrBlank() && state?.error == null) {
+        androidx.compose.runtime.key(token, linked) {
+            TicketScreen(api, Modifier.fillMaxSize(), linked, onBack)
+        }
+        return
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         PageTopBar(title = stringResource(R.string.messages_detail), onBack = onBack)
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = CraneSpacing.screen).padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
         ) {
-            if (token.isNullOrBlank()) {
+            if (detail == null || state == null) {
                 SignInPrompt(onSignIn)
                 return
             }
-
-            val viewModel: MessageDetailViewModel = viewModel(
-                key = "message-$messageId-${token.hashCode()}",
-                factory = viewModelFactory { initializer { MessageDetailViewModel(repository, messageId) } },
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            val message = state.message
             val error = state.error
-            LaunchedEffect(message?.readAt) {
-                if (message?.readAt != null) onMessageRead(message.id)
-            }
-
             when {
                 state.signInRequired -> SignInPrompt(onSignIn)
                 message != null -> Column(
@@ -81,12 +91,12 @@ fun MessageDetailScreen(
                     Text(message.content, style = MaterialTheme.typography.bodyLarge)
                     if (error == R.string.messages_read_failed) {
                         Text(stringResource(R.string.messages_read_failed), color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = viewModel::markRead) { Text(stringResource(R.string.retry)) }
+                        TextButton(onClick = detail::markRead) { Text(stringResource(R.string.retry)) }
                     }
                 }
                 error != null -> ErrorState(
                     message = stringResource(error),
-                    onRetry = if (error == R.string.messages_not_found) null else viewModel::load,
+                    onRetry = if (error == R.string.messages_not_found) null else detail::load,
                 )
                 else -> LoadingState()
             }

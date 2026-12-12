@@ -1,3 +1,4 @@
+import { isAutomatic } from './service';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   App,
@@ -54,8 +55,12 @@ export default function Templates() {
               render: (_, r) => (
                 <>
                   {r.name}{' '}
-                  {r.id === 'ticket-reply' && (
-                    <Tag color="blue">工单自动发送</Tag>
+                  {isAutomatic(r.id) && (
+                    <Tag color="blue">
+                      {r.id === 'ticket-closed'
+                        ? '结单自动发送'
+                        : '工单自动发送'}
+                    </Tag>
                   )}
                 </>
               ),
@@ -78,7 +83,7 @@ export default function Templates() {
                   <Button size="small" onClick={() => setEdit(r)}>
                     编辑
                   </Button>
-                  {r.id !== 'ticket-reply' && (
+                  {!isAutomatic(r.id) && (
                     <Popconfirm
                       title="删除此模板？已发布的消息不受影响。"
                       onConfirm={() => change.mutate({ id: r.id })}
@@ -124,9 +129,11 @@ export default function Templates() {
               name="content"
               label="正文"
               extra={
-                edit.id === 'ticket-reply'
-                  ? '客服回复后自动通知工单提交人。只填写固定提醒文案，请勿包含用户信息。'
-                  : '可使用 {{活动名称}} 等变量，发布前请替换为具体内容。'
+                edit.id === 'ticket-closed'
+                  ? '工单办结后自动通知登录用户，内部备注不会发送。'
+                  : edit.id === 'ticket-reply'
+                    ? '客服回复后自动通知工单提交人。只填写固定提醒文案，请勿包含用户信息。'
+                    : '可使用 {{活动名称}} 等变量，发布前请替换为具体内容。'
               }
               rules={[{ required: true, whitespace: true }]}
             >

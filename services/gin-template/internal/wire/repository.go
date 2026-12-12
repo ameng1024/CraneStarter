@@ -4,6 +4,7 @@ import (
 	"github.com/google/wire"
 	"gorm.io/gorm"
 
+	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
 	"aurvis.cn/crane-starter/gin-template/internal/repository"
 )
 
@@ -55,7 +56,7 @@ func ProvideAppVersionRepository(db *gorm.DB) repository.AppVersionRepository {
 
 // ProvideFeedbackRepository 提供意见反馈仓储
 func ProvideFeedbackRepository(db *gorm.DB) repository.FeedbackRepository {
-	return repository.NewFeedbackRepository(db)
+	return repository.NewTicketRepository(db, messagecenter.NotifyTicketClosed)
 }
 
 // ProvideRoleRepository 提供角色权限仓储

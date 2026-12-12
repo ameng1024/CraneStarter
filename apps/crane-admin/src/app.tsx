@@ -1,3 +1,4 @@
+import FeedbackBadge from '@/components/FeedbackBadge';
 import { LinkOutlined } from '@ant-design/icons';
 import type { Settings as LayoutSettings } from '@ant-design/pro-components';
 import { SettingDrawer } from '@ant-design/pro-components';
@@ -89,6 +90,7 @@ export const layout: RunTimeLayoutConfig = ({
         return (
           <Link to={item.path} prefetch>
             {dom}
+            {item.path === '/users/feedback' && <FeedbackBadge />}
           </Link>
         );
       }

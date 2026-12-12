@@ -17,6 +17,7 @@ private nonisolated struct InboxPage: Decodable, Sendable {
 
 private nonisolated struct InboxBody: Decodable, Sendable {
     let content: String
+    let ticketId: String?
 }
 
 struct ProfileInbox: View {
@@ -97,9 +98,22 @@ private struct InboxDetail: View {
     let item: InboxItem
     let onRead: () -> Void
     @State private var content: String?
+    @State private var ticket: Ticket?
     @State private var failed = false
 
     var body: some View {
+        Group {
+            if let ticket {
+                TicketThread(ticket: ticket)
+            } else {
+                messageBody.navigationTitle(L("消息详情"))
+            }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+    }
+
+    private var messageBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text(item.title).font(.title2.bold())
@@ -113,9 +127,6 @@ private struct InboxDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
-        .navigationTitle(L("消息详情"))
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await load() }
     }
 
     private func load() async {
@@ -127,6 +138,9 @@ private struct InboxDetail: View {
             if item.readAt == nil {
                 try await container.api.send(Endpoint(path: path + "/read", method: .patch))
                 onRead()
+            }
+            if let id = detail.ticketId, !id.isEmpty {
+                ticket = try await container.api.send(.get("/api/v1/tickets/\(id)"), as: Ticket.self)
             }
         } catch { failed = !Task.isCancelled }
     }

@@ -1,4 +1,5 @@
 import { InboxOutlined, ReloadOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -84,6 +85,7 @@ export default function MembershipReconcilePage() {
         `导入完成：${batch.total_count} 笔，差异 ${batch.diff_count} 笔`,
       );
       setFile(null);
+      setChannel(batch.channel);
       importForm.resetFields(['bill_date']);
       setPage(1);
       void queryClient.invalidateQueries({ queryKey: ['reconcile'] });
@@ -277,32 +279,34 @@ export default function MembershipReconcilePage() {
         </Button>,
       ]}
     >
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={12} md={8}>
-          <Card>
-            <Statistic title="本页账单笔数" value={totals.count} />
-          </Card>
-        </Col>
-        <Col xs={12} md={8}>
-          <Card>
-            <Statistic
-              title="本页账单金额"
-              value={totals.amount / 100}
-              precision={2}
-              prefix="¥"
-            />
-          </Card>
-        </Col>
-        <Col xs={12} md={8}>
-          <Card>
-            <Statistic
-              title="本页差异笔数"
-              value={totals.diff}
-              styles={{ content: totals.diff ? { color: '#cf1322' } : undefined }}
-            />
-          </Card>
-        </Col>
-      </Row>
+      <QueryState label="账单统计" query={batchesQuery}>
+        <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+          <Col xs={12} md={8}>
+            <Card>
+              <Statistic title="本页账单笔数" value={totals.count} />
+            </Card>
+          </Col>
+          <Col xs={12} md={8}>
+            <Card>
+              <Statistic
+                title="本页账单金额"
+                value={totals.amount / 100}
+                precision={2}
+                prefix="¥"
+              />
+            </Card>
+          </Col>
+          <Col xs={12} md={8}>
+            <Card>
+              <Statistic
+                title="本页差异笔数"
+                value={totals.diff}
+                styles={{ content: totals.diff ? { color: '#cf1322' } : undefined }}
+              />
+            </Card>
+          </Col>
+        </Row>
+      </QueryState>
 
       <Card style={{ marginBottom: 16 }} title="导入账单">
         <Alert
@@ -316,6 +320,7 @@ export default function MembershipReconcilePage() {
           form={importForm}
           layout="inline"
           initialValues={{ channel: 'wechat', bill_date: dayjs() }}
+          disabled={importMutation.isPending}
           onFinish={(values) => importMutation.mutate(values)}
         >
           <Form.Item name="channel" label="渠道" rules={[{ required: true }]}>
@@ -335,6 +340,11 @@ export default function MembershipReconcilePage() {
               accept=".csv,.txt"
               maxCount={1}
               beforeUpload={(picked) => {
+                if (!/\.(csv|txt)$/i.test(picked.name) || !picked.size || picked.size > 8 * 1024 * 1024) {
+                  setFile(null);
+                  message.error('请选择非空的 CSV 或 TXT 文件，文件大小不能超过 8 MiB');
+                  return Upload.LIST_IGNORE;
+                }
                 setFile(picked);
                 return false;
               }}
@@ -380,28 +390,30 @@ export default function MembershipReconcilePage() {
             }))}
           />
         </Space>
-        <Table
-          rowKey="id"
-          loading={batchesQuery.isLoading}
-          columns={batchColumns}
-          dataSource={batches}
-          scroll={{ x: 960 }}
-          pagination={{
-            current: page,
-            pageSize: 20,
-            total: batchesQuery.data?.total ?? 0,
-            showSizeChanger: false,
-            onChange: setPage,
-          }}
-          locale={{
-            emptyText: (
-              <Empty
-                description="还没有导入过账单"
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-              />
-            ),
-          }}
-        />
+        <QueryState label="对账批次" query={batchesQuery}>
+          <Table
+            rowKey="id"
+            loading={batchesQuery.isLoading}
+            columns={batchColumns}
+            dataSource={batches}
+            scroll={{ x: 960 }}
+            pagination={{
+              current: page,
+              pageSize: 20,
+              total: batchesQuery.data?.total ?? 0,
+              showSizeChanger: false,
+              onChange: setPage,
+            }}
+            locale={{
+              emptyText: (
+                <Empty
+                  description="还没有导入过账单"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              ),
+            }}
+          />
+        </QueryState>
       </Card>
 
       <Drawer
@@ -410,56 +422,58 @@ export default function MembershipReconcilePage() {
         size={900}
         onClose={() => setDetailId(null)}
       >
-        {detailQuery.data ? (
-          <>
-            <Descriptions column={3} size="small" style={{ marginBottom: 12 }}>
-              <Descriptions.Item label="批次">
-                {detailQuery.data.batch.batch_no}
-              </Descriptions.Item>
-              <Descriptions.Item label="渠道">
-                {channelLabels[detailQuery.data.batch.channel] ??
-                  detailQuery.data.batch.channel}
-              </Descriptions.Item>
-              <Descriptions.Item label="账单日期">
-                {detailQuery.data.batch.bill_date}
-              </Descriptions.Item>
-              <Descriptions.Item label="笔数">
-                {detailQuery.data.batch.total_count}
-              </Descriptions.Item>
-              <Descriptions.Item label="账单原始金额">
-                {yuan(detailQuery.data.batch.total_amount)}
-              </Descriptions.Item>
-              <Descriptions.Item label="对平明细金额">
-                {detailQuery.data.batch.matched_amount == null
-                  ? '—'
-                  : yuan(detailQuery.data.batch.matched_amount)}
-              </Descriptions.Item>
-              <Descriptions.Item label="差异">
-                {detailQuery.data.batch.diff_count}
-              </Descriptions.Item>
-            </Descriptions>
-            <Space style={{ marginBottom: 12 }}>
-              <span>只看差异</span>
-              <Switch checked={diffOnly} onChange={setDiffOnly} />
-            </Space>
-            <Table
-              rowKey="id"
-              size="small"
-              loading={detailQuery.isFetching}
-              columns={itemColumns}
-              dataSource={detailQuery.data.items}
-              pagination={{ pageSize: 20, showSizeChanger: false }}
-              locale={{
-                emptyText: (
-                  <Empty
-                    description={diffOnly ? '没有差异，账全对上了' : '没有明细'}
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  />
-                ),
-              }}
-            />
-          </>
-        ) : null}
+        <QueryState label="对账明细" query={detailQuery}>
+          {detailQuery.data ? (
+            <>
+              <Descriptions column={3} size="small" style={{ marginBottom: 12 }}>
+                <Descriptions.Item label="批次">
+                  {detailQuery.data.batch.batch_no}
+                </Descriptions.Item>
+                <Descriptions.Item label="渠道">
+                  {channelLabels[detailQuery.data.batch.channel] ??
+                    detailQuery.data.batch.channel}
+                </Descriptions.Item>
+                <Descriptions.Item label="账单日期">
+                  {detailQuery.data.batch.bill_date}
+                </Descriptions.Item>
+                <Descriptions.Item label="笔数">
+                  {detailQuery.data.batch.total_count}
+                </Descriptions.Item>
+                <Descriptions.Item label="账单原始金额">
+                  {yuan(detailQuery.data.batch.total_amount)}
+                </Descriptions.Item>
+                <Descriptions.Item label="对平明细金额">
+                  {detailQuery.data.batch.matched_amount == null
+                    ? '—'
+                    : yuan(detailQuery.data.batch.matched_amount)}
+                </Descriptions.Item>
+                <Descriptions.Item label="差异">
+                  {detailQuery.data.batch.diff_count}
+                </Descriptions.Item>
+              </Descriptions>
+              <Space style={{ marginBottom: 12 }}>
+                <span>只看差异</span>
+                <Switch checked={diffOnly} onChange={setDiffOnly} />
+              </Space>
+              <Table
+                rowKey="id"
+                size="small"
+                loading={detailQuery.isFetching}
+                columns={itemColumns}
+                dataSource={detailQuery.data.items}
+                pagination={{ pageSize: 20, showSizeChanger: false }}
+                locale={{
+                  emptyText: (
+                    <Empty
+                      description={diffOnly ? '没有差异，账全对上了' : '没有明细'}
+                      image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    />
+                  ),
+                }}
+              />
+            </>
+          ) : null}
+        </QueryState>
       </Drawer>
     </PageContainer>
   );

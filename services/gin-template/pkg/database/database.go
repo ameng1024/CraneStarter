@@ -103,8 +103,15 @@ func migrate(db *gorm.DB, cfg *config.Config) error {
 	); err != nil {
 		return err
 	}
+	// Keep pre-upgrade conversations in the correct queue, including after an interrupted migration.
+	if err := db.Exec(`UPDATE feedbacks SET waiting_user = recent.staff
+ FROM (SELECT DISTINCT ON (feedback_id) feedback_id, staff FROM ticket_replies ORDER BY feedback_id, id DESC) AS recent
+ WHERE feedbacks.id = recent.feedback_id AND feedbacks.status = 'pending'
+ AND feedbacks.waiting_user <> recent.staff`).Error; err != nil {
+		return err
+	}
 
-	notice := model.DefaultTicketTemplate()
+	notice := []model.MessageTemplate{model.DefaultTicketTemplate(), model.ClosedTicketTemplate()}
 	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&notice).Error; err != nil {
 		return err
 	}

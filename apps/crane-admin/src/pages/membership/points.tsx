@@ -1,4 +1,5 @@
 import { ReloadOutlined, SettingOutlined, UserAddOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -165,29 +166,31 @@ function AccountTab() {
           发放 / 扣减积分
         </Button>
       </Space>
-      <Table
-        rowKey="id"
-        loading={accountsQuery.isLoading}
-        columns={columns}
-        dataSource={accountsQuery.data?.list ?? []}
-        pagination={{
-          current: page,
-          pageSize: 20,
-          total: accountsQuery.data?.total ?? 0,
-          showSizeChanger: false,
-          onChange: setPage,
-        }}
-        locale={{
-          emptyText: (
-            <Empty description="还没有用户拥有积分" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-          ),
-        }}
-      />
+      <QueryState label="积分账户" query={accountsQuery}>
+        <Table
+          rowKey="id"
+          loading={accountsQuery.isLoading}
+          columns={columns}
+          dataSource={accountsQuery.data?.list ?? []}
+          pagination={{
+            current: page,
+            pageSize: 20,
+            total: accountsQuery.data?.total ?? 0,
+            showSizeChanger: false,
+            onChange: setPage,
+          }}
+          locale={{
+            emptyText: (
+              <Empty description="还没有用户拥有积分" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+            ),
+          }}
+        />
+      </QueryState>
 
       <Modal
         open={adjustOpen}
         title="调整积分"
-        onCancel={() => setAdjustOpen(false)}
+        onCancel={() => !adjustMutation.isPending && setAdjustOpen(false)}
         onOk={() => form.submit()}
         confirmLoading={adjustMutation.isPending}
         okText="提交"
@@ -197,7 +200,7 @@ function AccountTab() {
           <Form.Item
             name="user_id"
             label="用户 ID"
-            rules={[{ required: true, message: '请填写用户 ID' }]}
+            rules={[{ required: true, whitespace: true, message: '请填写用户 ID' }]}
           >
             <Input placeholder="用户 UUID" style={{ fontFamily: monoFont }} />
           </Form.Item>
@@ -205,14 +208,17 @@ function AccountTab() {
             name="change"
             label="积分变动"
             extra="正数发放，负数扣减；扣减不能超过当前余额"
-            rules={[{ required: true, message: '请填写变动数量' }]}
+            rules={[
+              { required: true, message: '请填写变动数量' },
+              { validator: (_, n) => n === 0 ? Promise.reject(new Error('变动数量不能为 0')) : Promise.resolve() },
+            ]}
           >
             <InputNumber style={{ width: '100%' }} precision={0} placeholder="例如 500 或 -200" />
           </Form.Item>
           <Form.Item
             name="reason"
             label="原因"
-            rules={[{ required: true, message: '请填写调整原因' }]}
+            rules={[{ required: true, whitespace: true, message: '请填写调整原因' }]}
           >
             <Input placeholder="活动补偿 / 客诉补偿 / 数据修正" maxLength={255} />
           </Form.Item>
@@ -331,23 +337,25 @@ function TransactionTab() {
           }))}
         />
       </Space>
-      <Table
-        rowKey="id"
-        loading={transactionsQuery.isLoading}
-        columns={columns}
-        dataSource={transactionsQuery.data?.list ?? []}
-        scroll={{ x: 1000 }}
-        pagination={{
-          current: page,
-          pageSize: 20,
-          total: transactionsQuery.data?.total ?? 0,
-          showSizeChanger: false,
-          onChange: setPage,
-        }}
-        locale={{
-          emptyText: <Empty description="没有积分流水" image={Empty.PRESENTED_IMAGE_SIMPLE} />,
-        }}
-      />
+      <QueryState label="积分流水" query={transactionsQuery}>
+        <Table
+          rowKey="id"
+          loading={transactionsQuery.isLoading}
+          columns={columns}
+          dataSource={transactionsQuery.data?.list ?? []}
+          scroll={{ x: 1000 }}
+          pagination={{
+            current: page,
+            pageSize: 20,
+            total: transactionsQuery.data?.total ?? 0,
+            showSizeChanger: false,
+            onChange: setPage,
+          }}
+          locale={{
+            emptyText: <Empty description="没有积分流水" image={Empty.PRESENTED_IMAGE_SIMPLE} />,
+          }}
+        />
+      </QueryState>
     </>
   );
 }
@@ -359,15 +367,20 @@ function RuleTab() {
 
   const ruleQuery = useQuery({ queryKey: ['points', 'rule'], queryFn: getPointsRule });
 
+  const [editingBase, setEditingBase] = useState<PointsRule>();
+  // React Query reuses the data object on an unchanged refresh.
+  const changed = editingBase !== undefined && editingBase !== ruleQuery.data;
   useEffect(() => {
-    if (ruleQuery.data) {
+    if (!editingBase && ruleQuery.data) {
       form.setFieldsValue(ruleQuery.data);
     }
-  }, [ruleQuery.data, form]);
+  }, [ruleQuery.data, form, editingBase]);
 
   const saveMutation = useMutation({
     mutationFn: (values: PointsRule) => updatePointsRule(values),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['points', 'rule'], saved);
+      setEditingBase(undefined);
       message.success('积分规则已保存');
       void queryClient.invalidateQueries({ queryKey: ['points'] });
     },
@@ -377,40 +390,64 @@ function RuleTab() {
   return (
     <Row gutter={[16, 16]}>
       <Col xs={24} lg={14}>
-        <Card title="积分规则" loading={ruleQuery.isLoading}>
-          <Alert
-            type="info"
-            showIcon
-            style={{ marginBottom: 16 }}
-            title="积分按消费金额赠送，兑换按套餐定价"
-            description="现金订单支付成功后按消费金额返积分。用户兑换套餐时一次性扣除套餐标示的全部积分，暂不支持抵扣部分现金。"
-          />
-          <Form
-            form={form}
-            layout="vertical"
-            onFinish={(formValues) => saveMutation.mutate(formValues)}
-          >
-            <Form.Item name="enabled" label="启用积分" valuePropName="checked">
-              <Switch checkedChildren="开" unCheckedChildren="关" />
-            </Form.Item>
-            <Form.Item
-              name="earn_per_yuan"
-              label="每消费 1 元返积分"
-              extra="0 表示现金支付不返积分"
+        <QueryState label="积分规则" query={ruleQuery}>
+          <Card title="积分规则" loading={ruleQuery.isLoading}>
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              title="积分按消费金额赠送，兑换按套餐定价"
+              description="现金订单支付成功后按消费金额返积分。用户兑换套餐时一次性扣除套餐标示的全部积分，暂不支持抵扣部分现金。"
+            />
+            {changed && (
+              <Alert
+                type="warning"
+                showIcon
+                title="积分规则已更新，请核对后重新编辑"
+                description={ruleQuery.data?.enabled
+                  ? `最新规则为每消费 1 元返 ${ruleQuery.data.earn_per_yuan} 积分`
+                  : '最新规则已停用积分'}
+                action={
+                  <Button onClick={() => setEditingBase(undefined)}>
+                    放弃修改并加载最新规则
+                  </Button>
+                }
+              />
+            )}
+            <Form
+              form={form}
+              layout="vertical"
+              disabled={ruleQuery.isError || changed || saveMutation.isPending}
+              onValuesChange={() => setEditingBase((base) => base ?? ruleQuery.data)}
+              onFinish={(values) => {
+                if (ruleQuery.isSuccess && !changed && !saveMutation.isPending) {
+                  saveMutation.mutate(values);
+                }
+              }}
             >
-              <InputNumber min={0} max={10000} precision={0} style={{ width: '100%' }} />
-            </Form.Item>
-            <Form.Item name="redeem_per_yuan" hidden>
-              <InputNumber />
-            </Form.Item>
-            <Form.Item name="min_redeem" hidden>
-              <InputNumber />
-            </Form.Item>
-            <Button type="primary" htmlType="submit" loading={saveMutation.isPending}>
-              保存规则
-            </Button>
-          </Form>
-        </Card>
+              <Form.Item name="enabled" label="启用积分" valuePropName="checked">
+                <Switch checkedChildren="开" unCheckedChildren="关" />
+              </Form.Item>
+              <Form.Item
+                name="earn_per_yuan"
+                label="每消费 1 元返积分"
+                extra="0 表示现金支付不返积分"
+                rules={[{ required: true, message: '请输入每元返还的积分数' }]}
+              >
+                <InputNumber min={0} max={10000} precision={0} style={{ width: '100%' }} />
+              </Form.Item>
+              <Form.Item name="redeem_per_yuan" hidden>
+                <InputNumber />
+              </Form.Item>
+              <Form.Item name="min_redeem" hidden>
+                <InputNumber />
+              </Form.Item>
+              <Button type="primary" htmlType="submit" loading={saveMutation.isPending}>
+                保存规则
+              </Button>
+            </Form>
+          </Card>
+        </QueryState>
       </Col>
       <Col xs={24} lg={10}>
         <Card title="怎么用">

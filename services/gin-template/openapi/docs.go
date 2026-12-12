@@ -4761,6 +4761,9 @@ const docTemplate = `{
                 },
                 "total": {
                     "type": "integer"
+                },
+                "waiting_staff": {
+                    "type": "integer"
                 }
             }
         },
@@ -4814,6 +4817,9 @@ const docTemplate = `{
                 },
                 "user_name": {
                     "type": "string"
+                },
+                "waiting_user": {
+                    "type": "boolean"
                 }
             }
         },
@@ -4826,6 +4832,9 @@ const docTemplate = `{
                 "admin_note": {
                     "type": "string",
                     "maxLength": 500
+                },
+                "last_reply_id": {
+                    "type": "integer"
                 },
                 "status": {
                     "type": "string",
@@ -6277,6 +6286,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "read_at": {
+                    "type": "string"
+                },
+                "ticket_id": {
                     "type": "string"
                 },
                 "title": {

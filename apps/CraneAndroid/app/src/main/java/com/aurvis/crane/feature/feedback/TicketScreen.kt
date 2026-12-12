@@ -42,7 +42,7 @@ private data class Tickets(val items: List<Ticket>, val more: Boolean)
 private data class Reply(val staff: Boolean, val content: String)
 
 @Composable
-internal fun TicketScreen(api: ApiClient, modifier: Modifier, close: () -> Unit) {
+internal fun TicketScreen(api: ApiClient, modifier: Modifier, initialTicketId: String? = null, close: () -> Unit) {
     var page by remember { mutableIntStateOf(1) }
     var selected by remember { mutableStateOf<Ticket?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -56,14 +56,19 @@ internal fun TicketScreen(api: ApiClient, modifier: Modifier, close: () -> Unit)
     val path = "/api/v1/tickets"
     val thread = "$path/${ticket?.id}/replies"
 
-    LaunchedEffect(page, ticket, refresh) {
+    LaunchedEffect(page, ticket?.id, refresh) {
         failed = false
         busy = true
         try {
-            if (ticket == null) {
+            if (ticket == null && initialTicketId != null) {
+                selected = api.get("$path/$initialTicketId", Ticket.serializer())
+            } else if (ticket == null) {
                 list = null
                 list = api.get(path, Tickets.serializer(), mapOf("page" to page.toString()))
             } else {
+                if (refresh > 0) {
+                    selected = api.get("$path/${ticket.id}", Ticket.serializer())
+                }
                 replies = api.get(thread, ListSerializer(Reply.serializer()))
             }
         } catch (_: ApiError) {
@@ -74,7 +79,7 @@ internal fun TicketScreen(api: ApiClient, modifier: Modifier, close: () -> Unit)
     }
     fun back() {
         if (sending) return
-        if (ticket != null) selected = null else close()
+        if (ticket != null && initialTicketId == null) selected = null else close()
     }
     BackHandler { back() }
     key(ticket?.id, page) {
@@ -97,7 +102,11 @@ internal fun TicketScreen(api: ApiClient, modifier: Modifier, close: () -> Unit)
                     }
                 }
             } else {
-                CraneCard { Text(ticket.content) }
+                CraneCard {
+                    Text(stringResource(if (ticket.status == "pending") R.string.ticket_open else R.string.ticket_closed),
+                        color = MaterialTheme.colorScheme.primary)
+                    Text(ticket.content)
+                }
                 replies.forEach { reply ->
                     CraneCard {
                         Text(stringResource(if (reply.staff) R.string.ticket_staff else R.string.ticket_me),

@@ -69,10 +69,32 @@ export const templatesQuery = {
 export type Delivery = Pick<DeliveryCount, 'channel' | 'status'> & {
   title: string;
   updated_at: string;
+  verification?: 'received' | 'undelivered' | '';
+  verified_at?: string;
+  reason?: string;
   user_id: string;
   message_id: string;
 };
-export const deliveries = (page: number, channel?: string, status?: string) =>
+export const deliveries = (
+  page: number,
+  channel?: string,
+  status?: string,
+  review?: boolean,
+) =>
   api<Page<Delivery> & { counts: DeliveryCount[] }>(`${adminPath}/deliveries`, {
-    params: { page, channel, status },
+    params: { page, channel, status, review },
   });
+
+export function verifyDelivery(
+  row: Delivery,
+  result: 'received' | 'undelivered',
+) {
+  const { message_id, user_id, channel } = row;
+  return api(`${adminPath}/deliveries/verify`, {
+    method: 'POST',
+    data: { message_id, user_id, channel, result },
+  });
+}
+
+export const isAutomatic = (id: string) =>
+  id === 'ticket-reply' || id === 'ticket-closed';

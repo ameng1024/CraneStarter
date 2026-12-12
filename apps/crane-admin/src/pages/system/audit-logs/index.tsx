@@ -1,8 +1,8 @@
 import { ReloadOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Alert,
   Button,
   Card,
   DatePicker,
@@ -84,10 +84,11 @@ const AuditLogs = () => {
     end: range?.[1]?.format('YYYY-MM-DD'),
   };
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const auditQuery = useQuery({
     queryKey: ['audit-logs', params],
     queryFn: () => listAuditLogs(params),
   });
+  const { data, isLoading, isFetching, refetch } = auditQuery;
 
   const columns: ColumnsType<AuditLog> = [
     {
@@ -101,7 +102,7 @@ const AuditLogs = () => {
       dataIndex: 'actor_name',
       width: 150,
       render: (value: string, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <Text strong>{value || '—'}</Text>
           <Text type="secondary" style={{ fontSize: 12 }}>
             {record.ip || '—'}
@@ -240,46 +241,38 @@ const AuditLogs = () => {
         </Space>
       </Card>
 
-      {isError && (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="审计日志加载失败"
-          description={(error as Error)?.message}
-        />
-      )}
-
       <Card variant="borderless">
-        <Table<AuditLog>
-          rowKey="id"
-          size="middle"
-          loading={isLoading}
-          columns={columns}
-          dataSource={data?.list ?? []}
-          scroll={{ x: 1100 }}
-          pagination={{
-            current: page,
-            pageSize,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            showTotal: (count) => `共 ${count} 条`,
-            onChange: (nextPage, nextPageSize) => {
-              setPage(nextPage);
-              setPageSize(nextPageSize);
-            },
-          }}
-        />
+        <QueryState label="审计日志" query={auditQuery}>
+          <Table<AuditLog>
+            rowKey="id"
+            size="middle"
+            loading={isLoading}
+            columns={columns}
+            dataSource={data?.list ?? []}
+            scroll={{ x: 1100 }}
+            pagination={{
+              current: page,
+              pageSize,
+              total: data?.total ?? 0,
+              showSizeChanger: true,
+              showTotal: (count) => `共 ${count} 条`,
+              onChange: (nextPage, nextPageSize) => {
+                setPage(nextPage);
+                setPageSize(nextPageSize);
+              },
+            }}
+          />
+        </QueryState>
       </Card>
 
       <Drawer
         title="审计详情"
-        width={520}
+        size={520}
         open={Boolean(detail)}
         onClose={() => setDetail(undefined)}
       >
         {detail && (
-          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Descriptions column={1} size="small" bordered>
               <Descriptions.Item label="时间">
                 {dayjs(detail.created_at).format('YYYY-MM-DD HH:mm:ss')}

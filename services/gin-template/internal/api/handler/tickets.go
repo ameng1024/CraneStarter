@@ -25,6 +25,21 @@ type ticketView struct {
 
 func (h *Handler) RegisterTickets(mine, admin *gin.RouterGroup) {
 	mine.GET("", h.myTickets)
+	mine.GET("/:id", func(c *gin.Context) {
+		var item ticketView
+		err := h.sessionDB.WithContext(c.Request.Context()).Model(&model.Feedback{}).
+			Select("id,kind,content,status,updated_at").Where("id = ? AND user_id = ?", c.Param("id"), c.GetString("userID")).Take(&item).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			response.NotFound(c, "未找到工单")
+			return
+		}
+		if err != nil {
+			response.InternalError(c, err)
+			return
+		}
+		c.Header("Cache-Control", "no-store")
+		response.Success(c, item)
+	})
 	mine.GET("/:id/replies", h.conversation(false))
 	mine.POST("/:id/replies", h.conversation(false))
 	admin.GET("/:id/replies", h.conversation(true))
@@ -89,13 +104,13 @@ func (h *Handler) conversation(staff bool) gin.HandlerFunc {
 			if err := tx.Create(&reply).Error; err != nil {
 				return err
 			}
-			if err := tx.Model(&f).Update("updated_at", time.Now()).Error; err != nil {
+			if err := tx.Model(&f).Updates(map[string]any{"updated_at": time.Now(), "waiting_user": staff}).Error; err != nil {
 				return err
 			}
 			if !staff {
 				return nil
 			}
-			return messagecenter.NotifyTicketReply(tx, user, *f.UserID)
+			return messagecenter.NotifyTicketReply(tx, user, *f.UserID, f.ID)
 		})
 		switch {
 		case errors.Is(err, gorm.ErrRecordNotFound):

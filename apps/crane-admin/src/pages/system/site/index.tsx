@@ -1,8 +1,8 @@
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Alert,
   App,
   Button,
   Card,
@@ -13,7 +13,6 @@ import {
   Row,
   Select,
   Space,
-  Spin,
   Switch,
   Tabs,
   Tag,
@@ -66,10 +65,11 @@ const SiteManagement: FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<SiteAsset | undefined>();
 
-  const { data, isLoading, isError, error } = useQuery({
+  const siteQuery = useQuery({
     queryKey: ['site-assets', position, keyword],
     queryFn: () => listSiteAssets({ position, keyword }),
   });
+  const { data } = siteQuery;
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['site-assets'] });
@@ -118,8 +118,8 @@ const SiteManagement: FC = () => {
   };
 
   const assets = (data?.list || []).filter((item) => item.type === activeType);
-  const bannerCount = data?.banner_count ?? 0;
-  const ugCount = data?.ug_count ?? 0;
+  const bannerCount = data?.banner_count ?? '—';
+  const ugCount = data?.ug_count ?? '—';
   const onlineCount = (data?.list || []).filter(
     (item) => item.status === 'enabled',
   ).length;
@@ -289,19 +289,21 @@ const SiteManagement: FC = () => {
   return (
     <PageContainer subTitle="配置 App 内的 Banner 与 UG 通栏素材，支持跳转外链或 APP 页面">
       <div className={styles.page}>
-        <Card variant="borderless">
-          <Row>
-            <Col sm={8} xs={24}>
-              <Info title="Banner 数量" value={`${bannerCount} 张`} bordered />
-            </Col>
-            <Col sm={8} xs={24}>
-              <Info title="UG 数量" value={`${ugCount} 张`} bordered />
-            </Col>
-            <Col sm={8} xs={24}>
-              <Info title="当前展位已上线" value={`${onlineCount} 张`} />
-            </Col>
-          </Row>
-        </Card>
+        {data && (
+          <Card variant="borderless">
+            <Row>
+              <Col sm={8} xs={24}>
+                <Info title="Banner 数量" value={`${bannerCount} 张`} bordered />
+              </Col>
+              <Col sm={8} xs={24}>
+                <Info title="UG 数量" value={`${ugCount} 张`} bordered />
+              </Col>
+              <Col sm={8} xs={24}>
+                <Info title="当前展位已上线" value={`${onlineCount} 张`} />
+              </Col>
+            </Row>
+          </Card>
+        )}
 
         <Card
           variant="borderless"
@@ -324,19 +326,7 @@ const SiteManagement: FC = () => {
             ]}
           />
 
-          {isError && (
-            <Alert
-              type="error"
-              showIcon
-              style={{ marginBottom: 16 }}
-              title="素材加载失败"
-              description={
-                error instanceof Error ? error.message : '请稍后重试'
-              }
-            />
-          )}
-
-          <Spin spinning={isLoading}>
+          <QueryState label="展位素材" query={siteQuery}>
             {assets.length === 0 ? (
               <Empty
                 className={styles.empty}
@@ -359,7 +349,7 @@ const SiteManagement: FC = () => {
                 )}
               </div>
             )}
-          </Spin>
+          </QueryState>
         </Card>
       </div>
 

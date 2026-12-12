@@ -22,6 +22,7 @@ export interface Overview {
 }
 
 export interface Message {
+  ticket_id?: string;
   id: string;
   title: string;
   created_at: string;

@@ -202,7 +202,7 @@ func (s *Service) inbox(ctx context.Context, userID string, req inboxQuery) (inb
 	}
 	fields := "messages.*, r.read_at"
 	if req.Summary {
-		fields = "messages.id, messages.title, messages.created_at, r.read_at"
+		fields = "messages.id, messages.ticket_id, messages.title, messages.created_at, r.read_at"
 	}
 	err := req.apply(query).Select(fields).Scan(&result.Items).Error
 	return result, err

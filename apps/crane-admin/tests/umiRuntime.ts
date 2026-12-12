@@ -14,6 +14,7 @@ export {
   missingRuntime as getLocale,
   missingRuntime as setLocale,
   missingRuntime as useIntl,
+  missingRuntime as useAccess,
   missingRuntime as useModel,
   missingRuntime as useSearchParams,
 };

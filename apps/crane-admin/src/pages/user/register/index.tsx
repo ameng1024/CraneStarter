@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { history, Link } from '@umijs/max';
 import {
+  App,
   Button,
   Col,
   Form,
   Input,
-  message,
   Popover,
   Progress,
   Row,
@@ -51,7 +51,7 @@ const PasswordProgress: React.FC<{
       <Progress
         status={passwordProgressMap[passwordStatus]}
         size={6}
-        percent={value.length * 10 > 100 ? 100 : value.length * 10}
+        percent={Math.min(value.length * 10, 100)}
         showInfo={false}
       />
     </div>
@@ -59,6 +59,7 @@ const PasswordProgress: React.FC<{
 };
 
 const Register: FC = () => {
+  const { message } = App.useApp();
   const { styles } = useStyles();
   const [count, setCount]: [number, any] = useState(0);
   const [open, setVisible]: [boolean, any] = useState(false);
@@ -206,9 +207,7 @@ const Register: FC = () => {
               </div>
             )
           }
-          overlayStyle={{
-            width: 240,
-          }}
+          styles={{ root: { width: 240 } }}
           placement="right"
           open={open}
         >

@@ -23,6 +23,7 @@ interface FollowUp {
 
 @ComponentV2
 export struct TicketPage {
+  @Param ticketId: string = '';
   private app: AppContainer = AppContainer.get();
   @Local items: Ticket[] = [];
   @Local selected: Ticket | undefined = undefined;
@@ -37,7 +38,7 @@ export struct TicketPage {
     void this.load();
   }
 
-  private async load(send: boolean = false): Promise<void> {
+  private async load(send: boolean = false, refreshTicket: boolean = false): Promise<void> {
     const token = this.app.session.token;
     if (this.busy || !token) {
       return;
@@ -45,6 +46,12 @@ export struct TicketPage {
     this.busy = true;
     this.failed = false;
     try {
+      const reloadId = refreshTicket && this.selected ? this.selected.id : this.ticketId;
+      if (reloadId && (!this.selected || refreshTicket)) {
+        const linked = await this.app.api.get<Ticket>('/api/v1/tickets/' + encodeURIComponent(reloadId));
+        if (token !== this.app.session.token) { return; }
+        this.selected = linked;
+      }
       if (this.selected) {
         const path = '/api/v1/tickets/' + encodeURIComponent(this.selected.id) + '/replies';
         if (send) {
@@ -84,10 +91,15 @@ export struct TicketPage {
             Text($r('app.string.ticket_failed')).fontColor(accentColor())
           }
           if (this.selected) {
-            Button($r('app.string.ticket_tickets'), { buttonStyle: ButtonStyleMode.TEXTUAL })
-              .onClick(() => { this.selected = undefined; this.draft = ''; void this.load(); })
+            if (!this.ticketId) {
+              Button($r('app.string.ticket_tickets'), { buttonStyle: ButtonStyleMode.TEXTUAL })
+                .enabled(!this.busy)
+                .onClick(() => { this.selected = undefined; this.draft = ''; void this.load(); })
+            }
             CraneCard() {
-              Text(this.selected.content).width('100%')
+              Text(this.selected.status === 'pending' ? $r('app.string.ticket_open') : $r('app.string.ticket_closed'))
+                .fontColor(accentColor()).width('100%')
+              Text(this.selected.content).width('100%').margin({ top: 8 })
             }
             ForEach(this.replies, (reply: Reply) => {
               CraneCard() {
@@ -132,7 +144,7 @@ export struct TicketPage {
             }
           }
           Button($r('app.string.ticket_refresh'), { buttonStyle: ButtonStyleMode.TEXTUAL })
-            .onClick(() => { void this.load(); })
+            .onClick(() => { void this.load(false, true); })
         }
       }.width('100%').padding(20).enabled(!this.busy)
     }.width('100%').height('100%').align(Alignment.Top)

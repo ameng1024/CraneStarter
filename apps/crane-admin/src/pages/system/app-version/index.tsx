@@ -4,6 +4,7 @@ import {
   CheckCircleOutlined,
   HarmonyOSOutlined,
 } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -17,7 +18,6 @@ import {
   Row,
   Select,
   Space,
-  Spin,
   Switch,
   Tabs,
   Tag,
@@ -28,6 +28,7 @@ import { useState } from 'react';
 import {
   type AppPlatform,
   type AppVersionPolicy,
+  type AppVersionPolicyList,
   type AppVersionPolicyPayload,
   checkAppVersion,
   listAppVersionPolicies,
@@ -54,19 +55,22 @@ const PLATFORM_ICON: Record<AppPlatform, React.ReactNode> = {
 const POLICY_HINT =
   '最低支持版本是硬门槛：低于它的 App 启动时必须更新；高于或等于它、但低于最新版本时，只提示有新版本。';
 
-const PolicySummary: FC<{ policy?: AppVersionPolicy }> = ({ policy }) => (
+const PolicySummary: FC<{
+  platform: AppPlatform;
+  policy?: AppVersionPolicy;
+}> = ({ platform, policy }) => (
   <Card variant="borderless">
     <Space orientation="vertical" size={6} style={{ width: '100%' }}>
       <Space size={8}>
-        <span style={{ fontSize: 18 }}>
-          {policy ? PLATFORM_ICON[policy.platform] : null}
-        </span>
-        <Text strong>{policy ? PLATFORM_LABEL[policy.platform] : '--'}</Text>
+        <span style={{ fontSize: 18 }}>{PLATFORM_ICON[platform]}</span>
+        <Text strong>{PLATFORM_LABEL[platform]}</Text>
         {policy ? (
           <Tag color={policy.enabled ? 'green' : 'default'}>
-            {policy.enabled ? '强制更新已开启' : '未启用'}
+            {policy.enabled ? '更新策略已开启' : '未启用'}
           </Tag>
-        ) : null}
+        ) : (
+          <Tag>未配置</Tag>
+        )}
       </Space>
       <Text type="secondary">最低支持版本：{policy?.min_version || '--'}</Text>
       <Text type="secondary">最新版本：{policy?.latest_version || '--'}</Text>
@@ -77,17 +81,30 @@ const PolicySummary: FC<{ policy?: AppVersionPolicy }> = ({ policy }) => (
 type PolicyFormProps = {
   platform: AppPlatform;
   policy?: AppVersionPolicy;
+  readOnly: boolean;
   onSubmit: (payload: AppVersionPolicyPayload) => Promise<void>;
 };
 
-const PolicyForm: FC<PolicyFormProps> = ({ platform, policy, onSubmit }) => {
+const PolicyForm: FC<PolicyFormProps> = ({
+  platform,
+  policy,
+  readOnly,
+  onSubmit,
+}) => {
   const { message } = App.useApp();
   const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState<{ base?: AppVersionPolicy }>();
+  const shown = draft ? draft.base : policy;
+  // updated_at 只有秒级精度，同一秒的两次保存也要区分。
+  const revision = JSON.stringify(shown);
+  const changed = draft !== undefined && revision !== JSON.stringify(policy);
 
   const handleFinish = async (values: AppVersionPolicyPayload) => {
+    if (readOnly || changed || saving) return;
     try {
       setSaving(true);
       await onSubmit(values);
+      setDraft(undefined);
     } catch (error) {
       message.error(
         error instanceof Error ? error.message : '保存失败，请重试',
@@ -99,19 +116,35 @@ const PolicyForm: FC<PolicyFormProps> = ({ platform, policy, onSubmit }) => {
 
   return (
     <Form<AppVersionPolicyPayload>
+      key={revision ?? 'new'}
+      disabled={readOnly || changed || saving}
+      onValuesChange={() =>
+        setDraft((previous) => previous ?? { base: policy })
+      }
       name={platform}
       layout="vertical"
       initialValues={{
-        min_version: policy?.min_version || '1.0.0',
-        latest_version:
-          policy?.latest_version || policy?.min_version || '1.0.0',
-        download_url: policy?.download_url || '',
-        release_note: policy?.release_note || '',
-        enabled: policy?.enabled ?? false,
+        min_version: shown?.min_version || '1.0.0',
+        latest_version: shown?.latest_version || shown?.min_version || '1.0.0',
+        download_url: shown?.download_url || '',
+        release_note: shown?.release_note || '',
+        enabled: shown?.enabled ?? false,
       }}
       onFinish={handleFinish}
       style={{ maxWidth: 720 }}
     >
+      {changed && (
+        <Alert
+          type="warning"
+          showIcon
+          title="版本策略已更新，保留了你尚未保存的内容"
+          action={
+            <Button disabled={false} onClick={() => setDraft(undefined)}>
+              放弃修改并加载最新策略
+            </Button>
+          }
+        />
+      )}
       <Alert
         type="info"
         showIcon
@@ -127,7 +160,11 @@ const PolicyForm: FC<PolicyFormProps> = ({ platform, policy, onSubmit }) => {
             label="最低支持版本"
             extra="低于该版本时，App 启动后必须强制更新"
             rules={[
-              { required: true, message: '请填写最低支持版本' },
+              {
+                required: true,
+                whitespace: true,
+                message: '请填写最低支持版本',
+              },
               { max: 32, message: '版本号不超过 32 个字符' },
             ]}
           >
@@ -176,9 +213,9 @@ const PolicyForm: FC<PolicyFormProps> = ({ platform, policy, onSubmit }) => {
 
       <Form.Item
         name="enabled"
-        label="开启强制更新"
+        label="启用更新策略"
         valuePropName="checked"
-        extra="关闭后接口仍返回版本配置，但不会要求客户端更新"
+        extra="关闭后保留配置，客户端不再显示建议更新或强制更新"
       >
         <Switch checkedChildren="已开启" unCheckedChildren="已关闭" />
       </Form.Item>
@@ -199,11 +236,11 @@ const AppVersionPage: FC = () => {
   const [checkPlatform, setCheckPlatform] = useState<AppPlatform>('ios');
   const [checkVersion, setCheckVersion] = useState('1.0.0');
 
-  const { data, isLoading } = useQuery({
+  const policiesQuery = useQuery({
     queryKey: ['app-version-policies'],
     queryFn: listAppVersionPolicies,
   });
-  const policies = data?.list || [];
+  const policies = policiesQuery.data?.list || [];
   const policyFor = (platform: AppPlatform) =>
     policies.find((item) => item.platform === platform);
 
@@ -215,7 +252,20 @@ const AppVersionPage: FC = () => {
       platform: AppPlatform;
       payload: AppVersionPolicyPayload;
     }) => updateAppVersionPolicy(platform, payload),
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData<AppVersionPolicyList>(
+        ['app-version-policies'],
+        (old) => ({
+          ...old,
+          list: [
+            ...(old?.list || []).filter(
+              (item) => item.platform !== saved.platform,
+            ),
+            saved,
+          ],
+        }),
+      );
+      checkMutation.reset();
       message.success('版本策略已保存');
       queryClient.invalidateQueries({ queryKey: ['app-version-policies'] });
     },
@@ -232,7 +282,11 @@ const AppVersionPage: FC = () => {
     onError: (error: Error) => message.error(error.message || '检查失败'),
   });
 
-  const checkResult = checkMutation.data;
+  const checkResult =
+    checkMutation.variables?.platform === checkPlatform &&
+    checkMutation.variables.version === checkVersion.trim()
+      ? checkMutation.data
+      : undefined;
 
   const renderCheckResult = () => {
     if (!checkResult) {
@@ -249,6 +303,16 @@ const AppVersionPage: FC = () => {
           showIcon
           title="尚未配置该平台版本策略"
           description="客户端会按「无需更新」处理。"
+        />
+      );
+    }
+    if (!checkResult.enabled) {
+      return (
+        <Alert
+          type="info"
+          showIcon
+          title="该平台的更新策略已停用"
+          description="客户端不会收到更新提示。启用策略后再检查版本。"
         />
       );
     }
@@ -298,11 +362,11 @@ const AppVersionPage: FC = () => {
 
   return (
     <PageContainer subTitle="配置 iOS / Android / 鸿蒙最低支持版本，低于最低版本的 App 必须强制更新">
-      <Spin spinning={isLoading}>
+      <QueryState label="版本策略" query={policiesQuery}>
         <Row gutter={16}>
           {PLATFORMS.map((platform) => (
             <Col xs={24} md={8} key={platform}>
-              <PolicySummary policy={policyFor(platform)} />
+              <PolicySummary platform={platform} policy={policyFor(platform)} />
             </Col>
           ))}
         </Row>
@@ -312,6 +376,7 @@ const AppVersionPage: FC = () => {
             activeKey={activePlatform}
             onChange={(key) => {
               const platform = key as AppPlatform;
+              checkMutation.reset();
               setActivePlatform(platform);
               setCheckPlatform(platform);
             }}
@@ -322,13 +387,14 @@ const AppVersionPage: FC = () => {
                   {PLATFORM_ICON[platform]}
                   {PLATFORM_LABEL[platform]}
                   {policyFor(platform)?.enabled ? (
-                    <Tag color="green">强制更新</Tag>
+                    <Tag color="green">已启用</Tag>
                   ) : null}
                 </Space>
               ),
               children: (
                 <PolicyForm
-                  key={`${platform}-${policyFor(platform)?.updated_at || 'new'}`}
+                  key={platform}
+                  readOnly={policiesQuery.isError}
                   platform={platform}
                   policy={policyFor(platform)}
                   onSubmit={async (payload) => {
@@ -355,16 +421,23 @@ const AppVersionPage: FC = () => {
                 { label: 'Android', value: 'android' },
                 { label: '鸿蒙', value: 'harmonyos' },
               ]}
-              onChange={(value) => setCheckPlatform(value)}
+              onChange={(value) => {
+                checkMutation.reset();
+                setCheckPlatform(value);
+              }}
             />
             <Input
               value={checkVersion}
               style={{ width: 220 }}
               placeholder="例如 1.2.0"
-              onChange={(event) => setCheckVersion(event.target.value)}
+              onChange={(event) => {
+                checkMutation.reset();
+                setCheckVersion(event.target.value);
+              }}
             />
             <Button
               type="primary"
+              disabled={!checkVersion.trim() || saveMutation.isPending}
               loading={checkMutation.isPending}
               onClick={() =>
                 checkMutation.mutate({
@@ -378,7 +451,7 @@ const AppVersionPage: FC = () => {
           </Space>
           <div style={{ marginTop: 16 }}>{renderCheckResult()}</div>
         </Card>
-      </Spin>
+      </QueryState>
     </PageContainer>
   );
 };

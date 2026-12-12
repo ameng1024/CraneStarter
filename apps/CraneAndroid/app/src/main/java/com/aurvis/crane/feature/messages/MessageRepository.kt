@@ -24,6 +24,7 @@ data class MessageDetail(
     val content: String,
     @SerialName("created_at") val createdAt: String,
     @SerialName("read_at") val readAt: String? = null,
+    @SerialName("ticket_id") val ticketId: String? = null,
 )
 
 class MessageRepository(private val api: ApiClient) {

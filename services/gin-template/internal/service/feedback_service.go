@@ -137,6 +137,7 @@ func (s *feedbackService) List(ctx context.Context, req *dto.ListFeedbacksReques
 		Page:         req.Page,
 		PageSize:     req.PageSize,
 		Total:        total,
+		WaitingStaff: counts["staff"],
 		PendingCount: counts[model.FeedbackStatusPending],
 		DoneCount:    counts[model.FeedbackStatusDone],
 		List:         items,
@@ -182,7 +183,10 @@ func (s *feedbackService) Handle(ctx context.Context, id, handledBy string, req 
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repo.Update(ctx, feedback); err != nil {
+	if err := s.repo.Update(ctx, feedback, req.LastReplyID); err != nil {
+		if errors.Is(err, repository.ErrNewReply) {
+			return nil, fmt.Errorf("%w: 工单有新回复，请核对后再结单", ErrFeedbackInvalid)
+		}
 		if errors.Is(err, repository.ErrFeedbackClosed) {
 			return nil, ErrFeedbackAlreadyHandled
 		}
@@ -283,20 +287,21 @@ func toFeedbackResponse(feedback *model.Feedback, user *model.User) *dto.Feedbac
 	}
 
 	return &dto.FeedbackResponse{
-		ID:         feedback.ID,
-		Kind:       feedback.Kind,
-		Content:    feedback.Content,
-		Images:     images,
-		Contact:    feedback.Contact,
-		Source:     feedback.Source,
-		Status:     feedback.Status,
-		UserID:     userID,
-		UserName:   userName,
-		UserAvatar: userAvatar,
-		AdminNote:  feedback.AdminNote,
-		HandledBy:  feedback.HandledBy,
-		HandledAt:  handledAt,
-		CreatedAt:  feedback.CreatedAt.Format(time.DateTime),
-		UpdatedAt:  feedback.UpdatedAt.Format(time.DateTime),
+		ID:          feedback.ID,
+		Kind:        feedback.Kind,
+		Content:     feedback.Content,
+		Images:      images,
+		Contact:     feedback.Contact,
+		Source:      feedback.Source,
+		Status:      feedback.Status,
+		WaitingUser: feedback.Status == model.FeedbackStatusPending && feedback.WaitingUser,
+		UserID:      userID,
+		UserName:    userName,
+		UserAvatar:  userAvatar,
+		AdminNote:   feedback.AdminNote,
+		HandledBy:   feedback.HandledBy,
+		HandledAt:   handledAt,
+		CreatedAt:   feedback.CreatedAt.Format(time.DateTime),
+		UpdatedAt:   feedback.UpdatedAt.Format(time.DateTime),
 	}
 }

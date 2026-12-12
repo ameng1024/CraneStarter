@@ -12,11 +12,23 @@ type Reply = {
   created_at: string;
   content: string;
 };
+export function useConversation(record?: Feedback) {
+  return useQuery({
+    queryKey: ['conversation', record?.id],
+    enabled: !!record?.user_id,
+    queryFn: () =>
+      api<Reply[]>(`/api/v1/system/feedbacks/${record?.id}/replies`),
+    refetchInterval: record?.status === 'pending' ? 15000 : false,
+  });
+}
+
 export default function Conversation({
+  query,
   record,
   disabled,
   onDraft,
 }: {
+  query: ReturnType<typeof useConversation>;
   record: Feedback;
   disabled: boolean;
   onDraft: (hasDraft: boolean) => void;
@@ -25,11 +37,6 @@ export default function Conversation({
   const [content, setContent] = useState('');
   const client = useQueryClient();
   const path = `/api/v1/system/feedbacks/${record.id}/replies`;
-  const query = useQuery({
-    queryKey: ['conversation', record.id],
-    queryFn: () => api<Reply[]>(path),
-    refetchInterval: record.status === 'pending' ? 15000 : false,
-  });
   const update = (v: string) => {
     setContent(v);
     onDraft(!!v.trim());
@@ -42,6 +49,8 @@ export default function Conversation({
       message.success('已回复并发送站内提醒');
       void query.refetch();
       void client.invalidateQueries({ queryKey: ['feedbacks'] });
+      void client.invalidateQueries({ queryKey: ['feedback', record.id] });
+      void client.invalidateQueries({ queryKey: ['operations', 'summary'] });
     },
     onError: (e) => message.error(e.message),
   });

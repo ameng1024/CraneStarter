@@ -1,3 +1,4 @@
+import { QueryState } from '@/components/QueryState';
 import {
   CheckOutlined,
   DeleteOutlined,
@@ -14,7 +15,6 @@ import {
 } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Alert,
   App,
   Button,
   Card,
@@ -51,13 +51,16 @@ const Roles = () => {
   const [checked, setChecked] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
-  const { data, isLoading, isError, error } = useQuery({
+  const rolesQuery = useQuery({
     queryKey: ['permission-catalog'],
     queryFn: getPermissionCatalog,
   });
+  const { data, isLoading } = rolesQuery;
 
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ['permission-catalog'] });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['role-options'] });
+    return queryClient.invalidateQueries({ queryKey: ['permission-catalog'] });
+  };
 
   const deleteMutation = useMutation({
     mutationFn: deleteRole,
@@ -100,7 +103,7 @@ const Roles = () => {
       title: '角色',
       dataIndex: 'name',
       render: (_, record) => (
-        <Space direction="vertical" size={0}>
+        <Space orientation="vertical" size={0}>
           <Space size={6}>
             <Text strong>{record.name}</Text>
             {record.is_system && <Tag color="gold">内置</Tag>}
@@ -212,24 +215,16 @@ const Roles = () => {
         </Button>,
       ]}
     >
-      {isError && (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="角色列表加载失败"
-          description={(error as Error)?.message}
-        />
-      )}
-
       <Card variant="borderless">
-        <Table<Role>
-          rowKey="id"
-          loading={isLoading}
-          columns={columns}
-          dataSource={data?.roles ?? []}
-          pagination={false}
-        />
+        <QueryState label="角色列表" query={rolesQuery}>
+          <Table<Role>
+            rowKey="id"
+            loading={isLoading}
+            columns={columns}
+            dataSource={data?.roles ?? []}
+            pagination={false}
+          />
+        </QueryState>
       </Card>
 
       <ModalForm<{ code: string; name: string; description?: string }>
@@ -297,7 +292,7 @@ const Roles = () => {
 
       <Drawer
         title={`分配权限${permissionTarget ? ` · ${permissionTarget.name}` : ''}`}
-        width={520}
+        size={520}
         open={Boolean(permissionTarget)}
         onClose={() => setPermissionTarget(undefined)}
         extra={
@@ -314,7 +309,7 @@ const Roles = () => {
           </Space>
         }
       >
-        <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <Text type="secondary">
             权限点由代码里的模块目录生成；勾选即授予，保存后最迟 30 秒生效。
           </Text>

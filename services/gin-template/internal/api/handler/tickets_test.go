@@ -6,7 +6,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
+	"aurvis.cn/crane-starter/gin-template/internal/messagecenter"
 	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/repository"
 	"aurvis.cn/crane-starter/gin-template/internal/testdb"
 	"aurvis.cn/crane-starter/gin-template/internal/testhttp"
 )
@@ -32,6 +34,11 @@ func TestTicketConversation(t *testing.T) {
 	api := testhttp.API{T: t, Handler: g}
 	var list struct{ Items []map[string]any }
 	api.JSON("GET", "/tickets", nil, &list)
+	var ticket map[string]any
+	api.JSON("GET", "/tickets/t", nil, &ticket)
+	require.Equal(t, "t", ticket["id"])
+	require.NotContains(t, ticket, "admin_note")
+	api.Reject("GET", "/other/t", nil, 404)
 	require.Len(t, list.Items, 1)
 	require.NotContains(t, list.Items[0], "admin_note")
 	require.NotContains(t, list.Items[0], "contact")
@@ -40,7 +47,14 @@ func TestTicketConversation(t *testing.T) {
 	api.Reject("POST", "/other/t/replies", msg, 404)
 	api.Reject("POST", "/staff/t/replies", gin.H{"content": " "}, 400)
 	api.JSON("POST", "/staff/t/replies", msg, nil)
+	repo := repository.NewTicketRepository(db, messagecenter.NotifyTicketClosed)
+	waiting, err := repo.Count(t.Context(), repository.FeedbackFilter{Status: "user"})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, waiting)
 	api.JSON("POST", "/tickets/t/replies", gin.H{"content": "追加说明", "staff": true}, nil)
+	counts, err := repo.CountByStatus(t.Context())
+	require.NoError(t, err)
+	require.EqualValues(t, 2, counts["staff"])
 	var replies []model.TicketReply
 	api.JSON("GET", "/tickets/t/replies", nil, &replies)
 	require.Len(t, replies, 2)
@@ -59,8 +73,17 @@ func TestTicketConversation(t *testing.T) {
 	var published model.Message
 	require.NoError(t, db.First(&published).Error)
 	require.Equal(t, tpl.Title, published.Title)
+	require.Equal(t, "t", published.TicketID)
 	require.NotContains(t, published.Content, "客服答复")
-	require.NoError(t, db.Model(&model.Feedback{}).Where("id = ?", "t").Update("status", "done").Error)
+	item, err := repo.Get(t.Context(), "t")
+	require.NoError(t, err)
+	item.Status = model.FeedbackStatusDone
+	require.ErrorIs(t, repo.Update(t.Context(), item, &replies[0].ID), repository.ErrNewReply)
+	require.NoError(t, repo.Update(t.Context(), item, &replies[1].ID))
+	require.ErrorIs(t, repo.Update(t.Context(), item, &replies[1].ID), repository.ErrFeedbackClosed)
+	var total int64
+	require.NoError(t, db.Model(&model.MessageReceipt{}).Count(&total).Error)
+	require.EqualValues(t, 2, total)
 	api.Reject("POST", "/tickets/t/replies", msg, 400)
 	api.Reject("POST", "/staff/t/replies", msg, 400)
 	api.JSON("GET", "/staff/t/replies", nil, &replies)

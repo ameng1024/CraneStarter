@@ -8,6 +8,7 @@ import {
   type MessageKind,
   publishMessage,
   templatesQuery,
+  isAutomatic,
 } from './service';
 
 type Values = {
@@ -112,7 +113,7 @@ export default function Composer({
             loading={templates.isFetching}
             disabled={channels.isPending}
             options={templates.data
-              ?.filter((t) => t.id !== 'ticket-reply')
+              ?.filter((t) => !isAutomatic(t.id))
               .map((t) => ({
                 value: t.id,
                 label: t.name,

@@ -4755,6 +4755,9 @@
                 },
                 "total": {
                     "type": "integer"
+                },
+                "waiting_staff": {
+                    "type": "integer"
                 }
             }
         },
@@ -4808,6 +4811,9 @@
                 },
                 "user_name": {
                     "type": "string"
+                },
+                "waiting_user": {
+                    "type": "boolean"
                 }
             }
         },
@@ -4820,6 +4826,9 @@
                 "admin_note": {
                     "type": "string",
                     "maxLength": 500
+                },
+                "last_reply_id": {
+                    "type": "integer"
                 },
                 "status": {
                     "type": "string",
@@ -6271,6 +6280,9 @@
                     "type": "string"
                 },
                 "read_at": {
+                    "type": "string"
+                },
+                "ticket_id": {
                     "type": "string"
                 },
                 "title": {

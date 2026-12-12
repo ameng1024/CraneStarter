@@ -6,6 +6,8 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { api } from '@/services/crane/http';
 import Feedback from './feedback';
+import WorkQueue from './dashboard/business/WorkQueue';
+import FeedbackBadge from '@/components/FeedbackBadge';
 import Messages from './messages';
 import Alerts from './system/operations/Alerts';
 import Jobs from './system/operations/Jobs';
@@ -15,6 +17,10 @@ vi.mock('@/services/crane/http', () => ({
   resolveAssetUrl: (url: string) => url,
 }));
 vi.mock('@umijs/max', () => ({
+  useAccess: () => ({ canSettings: true, canRefund: true, canMessages: true }),
+  Link: ({ children, to }: { children: ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
   useIntl: () => ({ formatMessage: () => '消息中心' }),
 }));
 vi.mock('@ant-design/pro-components', () => ({
@@ -154,4 +160,180 @@ it('工单回复与内部备注分开，未发出的内容阻止结单', async (
       { method: 'POST', data: { content: '客服回复' } },
     ]);
   await expect.element(button('标记已处理')).toBeEnabled();
+});
+
+it('待办与菜单共享待回复数，失败项不显示零，链接保留筛选条件', async () => {
+  request.mockImplementation(async (url) => {
+    if (url.endsWith('/operations/summary'))
+      return { waiting_staff: 6, active_alerts: 2, failed_jobs: 1 };
+    if (url.endsWith('/deliveries/summary')) return { unverified: 3 };
+    throw new Error('退款服务未就绪');
+  });
+  await show(
+    <>
+      <FeedbackBadge />
+      <WorkQueue />
+    </>,
+  );
+  await expect
+    .element(page.getByRole('link', { name: /待客服回复\s*6/ }))
+    .toHaveAttribute('href', '/users/feedback?queue=staff');
+  await expect
+    .element(page.getByRole('link', { name: /待核对投递\s*3/ }))
+    .toHaveAttribute('href', '/users/messages?review=1');
+  await expect
+    .element(page.getByRole('link', { name: /待处理退款.*读取失败/ }))
+    .toBeVisible();
+  expect(
+    request.mock.calls.filter(([url]) => url.endsWith('/operations/summary')),
+  ).toHaveLength(1);
+});
+it('告警测试使用保存的接收地址，点击确认后才发出请求', async () => {
+  request.mockResolvedValue({
+    policy: {
+      email: 'ops@example.test',
+      cpu: 80,
+      memory: 80,
+      disk: 80,
+      samples: 3,
+    },
+    mail_enabled: true,
+    events: [],
+  });
+  await show(<Alerts />);
+  await button('发送测试邮件').click();
+  await expect.element(page.getByText(/向已保存的邮箱/)).toBeVisible();
+  expect(request.mock.calls.some(([url]) => url.endsWith('/test'))).toBe(false);
+  await button(/OK|确\s*定/).click();
+  await expect
+    .poll(() => request.mock.calls)
+    .toContainEqual([
+      '/api/v1/system/operations/alerts/test',
+      { method: 'POST' },
+    ]);
+});
+it('任务执行统计排除未完成记录，暂停任务不展示下一次时间', async () => {
+  request.mockImplementation(async (url) =>
+    url.endsWith('/jobs')
+      ? [
+          {
+            key: 'demo',
+            name: '演示任务',
+            enabled: false,
+            minutes: 10,
+            finished_24h: 9,
+            failed_24h: 2,
+            interrupted_24h: 1,
+            next_run: '2026-12-10T00:00:00Z',
+          },
+        ]
+      : [],
+  );
+  await show(<Jobs />);
+  await expect
+    .element(page.getByText('6 / 2 / 1', { exact: true }).first())
+    .toBeVisible();
+  await expect.element(page.getByText('等待调度')).not.toBeInTheDocument();
+});
+it('失败投递核对保留渠道状态，只提交核对结果', async () => {
+  let checked = false;
+  request.mockImplementation(async (url) => {
+    if (url.endsWith('/verify')) {
+      checked = true;
+      return null;
+    }
+    if (url.endsWith('/deliveries'))
+      return {
+        items: [
+          {
+            message_id: 'm',
+            user_id: 'u',
+            title: '测试通知',
+            channel: 'sms',
+            status: 'unknown',
+            reason: '请核对回执',
+            verification: checked ? 'received' : '',
+          },
+        ],
+        total: 1,
+        counts: [],
+      };
+    return { items: [], total: 0 };
+  });
+  await show(<Messages />);
+  await page.getByRole('tab', { name: '短信与邮件' }).click();
+  await expect.element(page.getByText('请核对回执')).toBeVisible();
+  await button('已送达').click();
+  await button(/OK|确\s*定/).click();
+  await expect
+    .poll(() =>
+      request.mock.calls.filter(([, options]) => options?.method === 'POST'),
+    )
+    .toEqual([
+      [
+        '/api/v1/system/messages/deliveries/verify',
+        {
+          method: 'POST',
+          data: {
+            message_id: 'm',
+            user_id: 'u',
+            channel: 'sms',
+            result: 'received',
+          },
+        },
+      ],
+    ]);
+  await expect.element(button('未送达')).not.toBeInTheDocument();
+  await expect
+    .element(page.getByText('待确认', { exact: true }).first())
+    .toBeVisible();
+});
+
+it('结单带上客服实际看到的最后一条回复，有新追问时保留备注并刷新会话', async () => {
+  const ticket = {
+    id: 'qa',
+    kind: '功能建议',
+    content: '工单版本校验',
+    user_id: 'user',
+    status: 'pending',
+    images: [],
+    waiting_user: false,
+  };
+  let updated = false;
+  request.mockImplementation(async (url, options) => {
+    if (options?.method === 'PATCH') {
+      updated = true;
+      throw new Error('工单有新回复，请核对后再结单');
+    }
+    if (url.endsWith('/replies'))
+      return [
+        {
+          id: updated ? 8 : 7,
+          staff: false,
+          content: updated ? '还有一个问题' : '补充说明',
+        },
+      ];
+    if (url.endsWith('/qa')) return ticket;
+    return {
+      list: [ticket],
+      total: 1,
+      pending_count: 1,
+      done_count: 0,
+      waiting_staff: 1,
+    };
+  });
+  await show(<Feedback />);
+  await page.getByText(ticket.content).click();
+  await expect
+    .element(page.getByText('补充说明', { exact: true }))
+    .toBeVisible();
+  const note = page.getByPlaceholder('记录处理结论，便于后续追溯');
+  await note.fill('等待确认');
+  await button('标记已处理').click();
+  await expect.element(page.getByText('还有一个问题')).toBeVisible();
+  await expect.element(note).toHaveValue('等待确认');
+  expect(
+    request.mock.calls.find(([, options]) => options?.method === 'PATCH')?.[1]
+      ?.data,
+  ).toEqual({ status: 'done', last_reply_id: 7, admin_note: '等待确认' });
 });

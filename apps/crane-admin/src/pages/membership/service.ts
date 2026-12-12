@@ -271,6 +271,7 @@ export type Refund = {
   user_id: string;
   channel: string;
   amount: number;
+  currency?: string;
   points_refund: number;
   reason: string;
   status: RefundStatus;
@@ -285,6 +286,7 @@ export type Refund = {
 export type RefundSummary = {
   pending_count: number;
   refunded_amount: number;
+  refunded_by_currency?: Record<string, number>;
   refunded_count: number;
 };
 

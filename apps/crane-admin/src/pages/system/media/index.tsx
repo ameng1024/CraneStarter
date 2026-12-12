@@ -5,10 +5,10 @@ import {
   ReloadOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Alert,
   App,
   Button,
   Card,
@@ -20,7 +20,6 @@ import {
   Row,
   Segmented,
   Space,
-  Spin,
   Statistic,
   Typography,
   Upload,
@@ -56,10 +55,11 @@ const MediaLibrary = () => {
   const [keyword, setKeyword] = useState('');
   const [uploading, setUploading] = useState(false);
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+  const mediaQuery = useQuery({
     queryKey: ['media', page, pageSize, kind, keyword],
     queryFn: () => listMedia({ page, pageSize, kind, keyword: keyword || undefined }),
   });
+  const { data, isFetching, refetch } = mediaQuery;
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['media'] });
@@ -90,6 +90,7 @@ const MediaLibrary = () => {
         try {
           await deleteMedia(asset.id);
           message.success('已移除');
+          if (data?.list.length === 1 && page > 1) setPage(page - 1);
           refresh();
         } catch (err) {
           message.error((err as Error).message || '删除失败');
@@ -137,7 +138,7 @@ const MediaLibrary = () => {
         </Upload>,
       ]}
     >
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+      {stats && <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={12} md={6}>
           <Card variant="borderless">
             <Statistic title="素材总数" value={stats?.total ?? 0} />
@@ -162,7 +163,7 @@ const MediaLibrary = () => {
             <Statistic title="占用空间" value={formatSize(stats?.total_size ?? 0)} />
           </Card>
         </Col>
-      </Row>
+      </Row>}
 
       <Card variant="borderless" style={{ marginBottom: 16 }}>
         <Space size={12} wrap>
@@ -191,20 +192,10 @@ const MediaLibrary = () => {
         </Space>
       </Card>
 
-      {isError && (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          message="素材加载失败"
-          description={(error as Error)?.message}
-        />
-      )}
-
-      <Spin spinning={isLoading}>
+      <QueryState label="素材库" query={mediaQuery}>
         {list.length === 0 ? (
           <Card variant="borderless">
-            <Empty description="还没有素材，点右上角上传第一张图" />
+            <Empty description="暂无符合条件的素材" />
           </Card>
         ) : (
           <Row gutter={[16, 16]}>
@@ -214,7 +205,12 @@ const MediaLibrary = () => {
                   variant="borderless"
                   styles={{ body: { padding: 10 } }}
                   cover={
-                    <Image
+                    asset.kind !== 'image' ? (
+                      <div style={{ height: 130, display: 'grid', placeItems: 'center' }}>
+                        <Text type="secondary">{asset.kind === 'video' ? '视频' : '文件'} · {asset.mime}</Text>
+                      </div>
+                    ) : <Image
+                      alt={asset.name}
                       src={asset.url}
                       height={130}
                       style={{ objectFit: 'cover' }}
@@ -243,7 +239,7 @@ const MediaLibrary = () => {
                     </Button>,
                   ]}
                 >
-                  <Space direction="vertical" size={0} style={{ width: '100%' }}>
+                  <Space orientation="vertical" size={0} style={{ width: '100%' }}>
                     <Text ellipsis title={asset.name}>
                       {asset.name}
                     </Text>
@@ -256,10 +252,10 @@ const MediaLibrary = () => {
             ))}
           </Row>
         )}
-      </Spin>
+      </QueryState>
 
       <div style={{ marginTop: 16, textAlign: 'right' }}>
-        <Pagination
+        {data && <Pagination
           current={page}
           pageSize={pageSize}
           total={data?.total ?? 0}
@@ -270,7 +266,7 @@ const MediaLibrary = () => {
             setPage(nextPage);
             setPageSize(nextPageSize);
           }}
-        />
+        />}
       </div>
     </PageContainer>
   );

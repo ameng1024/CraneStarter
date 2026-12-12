@@ -13,7 +13,7 @@ type CreateFeedbackRequest struct {
 type ListFeedbacksRequest struct {
 	Page     int    `form:"page" binding:"omitempty,gte=1"`
 	PageSize int    `form:"page_size" binding:"omitempty,gte=1,lte=100"`
-	Status   string `form:"status" binding:"omitempty,oneof=pending done"`
+	Status   string `form:"status" binding:"omitempty,oneof=pending done staff user"`
 	Kind     string `form:"kind" binding:"omitempty,oneof=功能建议 内容纠错 产品体验 账号问题 其他"`
 	Source   string `form:"source" binding:"omitempty,oneof=web ios android harmonyos miniapp desktop"`
 	Keyword  string `form:"keyword" binding:"omitempty,max=100"`
@@ -36,27 +36,29 @@ type FeedbackIDRequest struct {
 
 // HandleFeedbackRequest 标记反馈已处理
 type HandleFeedbackRequest struct {
-	Status    string `json:"status" binding:"required,oneof=done"`
-	AdminNote string `json:"admin_note" binding:"omitempty,max=500"`
+	LastReplyID *uint64 `json:"last_reply_id"`
+	Status      string  `json:"status" binding:"required,oneof=done"`
+	AdminNote   string  `json:"admin_note" binding:"omitempty,max=500"`
 }
 
 // FeedbackResponse 反馈详情
 type FeedbackResponse struct {
-	ID         string   `json:"id"`
-	Kind       string   `json:"kind"`
-	Content    string   `json:"content"`
-	Images     []string `json:"images"`
-	Contact    string   `json:"contact"`
-	Source     string   `json:"source"`
-	Status     string   `json:"status"`
-	UserID     string   `json:"user_id"`
-	UserName   string   `json:"user_name"`
-	UserAvatar string   `json:"user_avatar"`
-	AdminNote  string   `json:"admin_note"`
-	HandledBy  string   `json:"handled_by"`
-	HandledAt  string   `json:"handled_at"`
-	CreatedAt  string   `json:"created_at"`
-	UpdatedAt  string   `json:"updated_at"`
+	ID          string   `json:"id"`
+	Kind        string   `json:"kind"`
+	Content     string   `json:"content"`
+	Images      []string `json:"images"`
+	Contact     string   `json:"contact"`
+	Source      string   `json:"source"`
+	Status      string   `json:"status"`
+	WaitingUser bool     `json:"waiting_user"`
+	UserID      string   `json:"user_id"`
+	UserName    string   `json:"user_name"`
+	UserAvatar  string   `json:"user_avatar"`
+	AdminNote   string   `json:"admin_note"`
+	HandledBy   string   `json:"handled_by"`
+	HandledAt   string   `json:"handled_at"`
+	CreatedAt   string   `json:"created_at"`
+	UpdatedAt   string   `json:"updated_at"`
 }
 
 // FeedbackListResponse 反馈列表
@@ -64,6 +66,7 @@ type FeedbackListResponse struct {
 	Page         int                 `json:"page"`
 	PageSize     int                 `json:"page_size"`
 	Total        int64               `json:"total"`
+	WaitingStaff int64               `json:"waiting_staff"`
 	PendingCount int64               `json:"pending_count"`
 	DoneCount    int64               `json:"done_count"`
 	List         []*FeedbackResponse `json:"list"`

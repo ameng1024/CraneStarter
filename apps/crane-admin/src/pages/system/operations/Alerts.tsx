@@ -8,6 +8,9 @@ import {
   Input,
   InputNumber,
   Modal,
+  Space,
+  Switch,
+  Popconfirm,
   Table,
   Tag,
 } from 'antd';
@@ -22,6 +25,7 @@ type Policy = {
   disk: number;
   samples: number;
   email: string;
+  recovery?: boolean;
 };
 type Event = {
   id: number;
@@ -29,6 +33,7 @@ type Event = {
   created_at: string;
   resolved_at?: string;
   delivery: string;
+  recovery_delivery?: string;
 };
 type AlertsData = { policy: Policy; events: Event[]; mail_enabled: boolean };
 const path = '/api/v1/system/operations/alerts';
@@ -57,19 +62,39 @@ export default function Alerts() {
     },
     onError: (e) => message.error(e.message),
   });
+  const testMail = useMutation({
+    mutationFn: () => api(`${path}/test`, { method: 'POST' }),
+    onSuccess: () => message.success('测试邮件已提交，请查看收件箱'),
+    onError: (e: Error) => message.error(e.message),
+  });
   const policy = query.data?.policy;
   const active = query.data?.events.filter((e) => !e.resolved_at).length;
   return (
     <PageContainer
       subTitle="每 15 秒检查，同一异常恢复前只通知一次"
       extra={
-        <Button
-          type="primary"
-          disabled={!policy}
-          onClick={() => setEdit(policy)}
-        >
-          告警设置
-        </Button>
+        <Space>
+          <Popconfirm
+            title={`向已保存的邮箱 ${policy?.email || ''} 发送一封测试邮件？`}
+            onConfirm={() => testMail.mutate()}
+          >
+            <Button
+              loading={testMail.isPending}
+              disabled={
+                !query.isSuccess || !policy?.email || !query.data?.mail_enabled
+              }
+            >
+              发送测试邮件
+            </Button>
+          </Popconfirm>
+          <Button
+            type="primary"
+            disabled={!policy || query.isError}
+            onClick={() => setEdit(policy)}
+          >
+            告警设置
+          </Button>
+        </Space>
       }
     >
       <QueryState label="告警记录" query={query}>
@@ -114,9 +139,14 @@ export default function Alerts() {
               { title: '触发时间', dataIndex: 'created_at', render: date },
               { title: '恢复时间', dataIndex: 'resolved_at', render: date },
               {
-                title: '通知',
+                title: '触发通知',
                 dataIndex: 'delivery',
                 render: (v: string) => channels[v] ?? v,
+              },
+              {
+                title: '恢复通知',
+                dataIndex: 'recovery_delivery',
+                render: (v?: string) => (v ? (channels[v] ?? v) : '—'),
               },
             ]}
           />
@@ -160,6 +190,14 @@ export default function Alerts() {
               rules={[{ type: 'email' }]}
             >
               <Input allowClear />
+            </Form.Item>
+            <Form.Item
+              name="recovery"
+              label="恢复后再发一封邮件"
+              valuePropName="checked"
+              extra="每次异常恢复时通知一次，使用已保存的收件邮箱。"
+            >
+              <Switch />
             </Form.Item>
             <Button type="primary" htmlType="submit" loading={save.isPending}>
               保存设置

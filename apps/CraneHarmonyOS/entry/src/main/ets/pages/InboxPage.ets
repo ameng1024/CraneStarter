@@ -1,3 +1,4 @@
+import { TicketPage } from './TicketPage';
 import { accentColor } from '../core/Accent';
 import { AppContainer } from 'common';
 import { Account, Message } from '../core/Account';
@@ -121,21 +122,25 @@ export struct MessagePage {
   }
 
   build() {
-    Scroll() {
-      Column({ space: 18 }) {
-        if (this.data && this.app.session.token) {
-          Text(this.data.title).fontSize(22).fontWeight(FontWeight.Bold)
-          Text(this.data.created_at).fontSize(14).fontColor($r('app.color.text_secondary'))
-          Text(this.data.content ?? '').lineHeight(26).copyOption(CopyOptions.InApp)
-        }
-        if (this.failed) {
-          Text(this.data ? $r('app.string.me_mark_failed') : $r('app.string.me_failed'))
-            .fontSize(14).fontColor($r('app.color.text_secondary'))
-          Button($r('app.string.retry')).onClick(() => { void this.load(); })
-        } else if (!this.data) {
-          LoadingProgress().width(36)
-        }
-      }.alignItems(HorizontalAlign.Start).width('100%').padding(20)
-    }.align(Alignment.Top).height('100%').width('100%')
+    if (this.data?.ticket_id && this.app.session.token && !this.failed) {
+      TicketPage({ ticketId: this.data.ticket_id })
+    } else {
+      Scroll() {
+        Column({ space: 18 }) {
+          if (this.data && this.app.session.token) {
+            Text(this.data.title).fontSize(22).fontWeight(FontWeight.Bold)
+            Text(this.data.created_at).fontSize(14).fontColor($r('app.color.text_secondary'))
+            Text(this.data.content ?? '').lineHeight(26).copyOption(CopyOptions.InApp)
+          }
+          if (this.failed) {
+            Text(this.data ? $r('app.string.me_mark_failed') : $r('app.string.me_failed'))
+              .fontSize(14).fontColor($r('app.color.text_secondary'))
+            Button($r('app.string.retry')).onClick(() => { void this.load(); })
+          } else if (!this.data) {
+            LoadingProgress().width(36)
+          }
+        }.alignItems(HorizontalAlign.Start).width('100%').padding(20)
+      }.align(Alignment.Top).height('100%').width('100%')
+    }
   }
 }

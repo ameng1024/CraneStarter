@@ -1,3 +1,4 @@
+import { QueryState } from '@/components/QueryState';
 import { PlusOutlined } from '@ant-design/icons';
 import {
   ModalForm,
@@ -11,7 +12,6 @@ import {
   App,
   Button,
   Card,
-  Modal,
   Space,
   Table,
   type TableColumnsType,
@@ -30,16 +30,17 @@ import {
 } from '@/services/crane/article';
 
 const Categories: FC = () => {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ArticleCategory>();
 
-  const { data = [], isLoading } = useQuery({
+  const categoriesQuery = useQuery({
     queryKey: ['article-categories'],
     queryFn: listCategories,
   });
 
+  const { data = [], isLoading } = categoriesQuery;
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['article-categories'] });
     queryClient.invalidateQueries({ queryKey: ['articles'] });
@@ -74,7 +75,7 @@ const Categories: FC = () => {
   };
 
   const confirmDelete = (category: ArticleCategory) => {
-    Modal.confirm({
+    modal.confirm({
       title: '删除分类',
       content: `确定删除「${category.name}」吗？分类下有文章时无法删除。`,
       okText: '删除',
@@ -161,14 +162,16 @@ const Categories: FC = () => {
           </Button>
         }
       >
-        <Table<ArticleCategory>
-          rowKey="id"
-          size="middle"
-          loading={isLoading}
-          columns={columns}
-          dataSource={data}
-          pagination={false}
-        />
+        <QueryState label="文章分类" query={categoriesQuery}>
+          <Table<ArticleCategory>
+            rowKey="id"
+            size="middle"
+            loading={isLoading}
+            columns={columns}
+            dataSource={data}
+            pagination={false}
+          />
+        </QueryState>
       </Card>
 
       <ModalForm<CategoryPayload>

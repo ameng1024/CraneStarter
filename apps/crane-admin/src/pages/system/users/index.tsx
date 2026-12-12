@@ -4,11 +4,11 @@ import {
   PlusOutlined,
   UserOutlined,
 } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useModel } from '@umijs/max';
 import {
-  Alert,
   App,
   Avatar,
   Button,
@@ -98,10 +98,11 @@ const UserManagement: FC = () => {
   const queryClient = useQueryClient();
   const queryKey = ['system-users', page, pageSize, keyword, role, sort, order];
 
-  const { data, isLoading, isError, error } = useQuery({
+  const usersQuery = useQuery({
     queryKey,
     queryFn: () => listUsers({ page, pageSize, keyword, role, sort, order }),
   });
+  const { data, isLoading } = usersQuery;
 
   const rolesQuery = useQuery({
     queryKey: ['role-options'],
@@ -350,23 +351,25 @@ const UserManagement: FC = () => {
   return (
     <PageContainer subTitle="管理系统管理员与普通用户账号">
       <div className={styles.standardList}>
-        <Card variant="borderless">
-          <Row>
-            <Col sm={8} xs={24}>
-              <Info title="当前筛选账号" value={`${total} 人`} bordered />
-            </Col>
-            <Col sm={8} xs={24}>
-              <Info
-                title="系统管理员"
-                value={`${data?.system_count ?? 0} 人`}
-                bordered
-              />
-            </Col>
-            <Col sm={8} xs={24}>
-              <Info title="普通用户" value={`${data?.normal_count ?? 0} 人`} />
-            </Col>
-          </Row>
-        </Card>
+        {data && (
+          <Card variant="borderless">
+            <Row>
+              <Col sm={8} xs={24}>
+                <Info title="当前筛选账号" value={`${total} 人`} bordered />
+              </Col>
+              <Col sm={8} xs={24}>
+                <Info
+                  title="系统管理员"
+                  value={`${data?.system_count ?? 0} 人`}
+                  bordered
+                />
+              </Col>
+              <Col sm={8} xs={24}>
+                <Info title="普通用户" value={`${data?.normal_count ?? 0} 人`} />
+              </Col>
+            </Row>
+          </Card>
+        )}
 
         <Card
           className={styles.listCard}
@@ -376,142 +379,134 @@ const UserManagement: FC = () => {
           styles={{ body: { padding: '0 32px 40px 32px' } }}
           extra={extraContent}
         >
-          {isError && (
-            <Alert
-              type="error"
-              showIcon
-              style={{ marginTop: 16 }}
-              title="用户列表加载失败"
-              description={
-                error instanceof Error ? error.message : '请稍后重试'
-              }
-            />
-          )}
-          <List
-            size="large"
-            rowKey="id"
-            loading={isLoading}
-            locale={{
-              emptyText: <Empty description="暂无用户" />,
-            }}
-            pagination={{
-              current: page,
-              pageSize,
-              total,
-              showSizeChanger: true,
-              showQuickJumper: true,
-              showTotal: (count) => `共 ${count} 个账号`,
-              onChange: (nextPage, nextPageSize) => {
-                setPage(nextPage);
-                setPageSize(nextPageSize);
-              },
-            }}
-            dataSource={list}
-            renderItem={(item) => {
-              const isSelf = item.id === currentUserId;
-              return (
-                <List.Item
-                  actions={[
-                    <Button
-                      key="edit"
-                      type="link"
-                      onClick={() => openEdit(item)}
-                    >
-                      编辑
-                    </Button>,
-                    <Dropdown
-                      key="more"
-                      trigger={['click']}
-                      menu={{
-                        items: [
-                          {
-                            key: 'reset-password',
-                            label: '重置密码',
+          <QueryState label="角色选项" query={rolesQuery} />
+          <QueryState label="用户列表" query={usersQuery}>
+            <List
+              size="large"
+              rowKey="id"
+              loading={isLoading}
+              locale={{
+                emptyText: <Empty description="暂无用户" />,
+              }}
+              pagination={{
+                current: page,
+                pageSize,
+                total,
+                showSizeChanger: true,
+                showQuickJumper: true,
+                showTotal: (count) => `共 ${count} 个账号`,
+                onChange: (nextPage, nextPageSize) => {
+                  setPage(nextPage);
+                  setPageSize(nextPageSize);
+                },
+              }}
+              dataSource={list}
+              renderItem={(item) => {
+                const isSelf = item.id === currentUserId;
+                return (
+                  <List.Item
+                    actions={[
+                      <Button
+                        key="edit"
+                        type="link"
+                        onClick={() => openEdit(item)}
+                      >
+                        编辑
+                      </Button>,
+                      <Dropdown
+                        key="more"
+                        trigger={['click']}
+                        menu={{
+                          items: [
+                            {
+                              key: 'reset-password',
+                              label: '重置密码',
+                            },
+                            {
+                              key: 'toggle-status',
+                              label: item.disabled ? '启用账号' : '禁用账号',
+                              danger: !item.disabled,
+                              disabled: isSelf,
+                            },
+                            {
+                              key: 'logout-all',
+                              label: '强制下线',
+                              disabled: isSelf,
+                            },
+                            { type: 'divider' as const },
+                            {
+                              key: 'delete',
+                              label: '删除用户',
+                              danger: true,
+                              disabled: isSelf,
+                            },
+                          ],
+                          onClick: ({ key, domEvent }) => {
+                            domEvent.stopPropagation();
+                            if (key === 'reset-password') setResetting(item);
+                            if (key === 'toggle-status') confirmToggleStatus(item);
+                            if (key === 'logout-all') confirmLogoutAll(item);
+                            if (key === 'delete') confirmDelete(item);
                           },
-                          {
-                            key: 'toggle-status',
-                            label: item.disabled ? '启用账号' : '禁用账号',
-                            danger: !item.disabled,
-                            disabled: isSelf,
-                          },
-                          {
-                            key: 'logout-all',
-                            label: '强制下线',
-                            disabled: isSelf,
-                          },
-                          { type: 'divider' as const },
-                          {
-                            key: 'delete',
-                            label: '删除用户',
-                            danger: true,
-                            disabled: isSelf,
-                          },
-                        ],
-                        onClick: ({ key, domEvent }) => {
-                          domEvent.stopPropagation();
-                          if (key === 'reset-password') setResetting(item);
-                          if (key === 'toggle-status') confirmToggleStatus(item);
-                          if (key === 'logout-all') confirmLogoutAll(item);
-                          if (key === 'delete') confirmDelete(item);
-                        },
-                      }}
-                    >
-                      <Button type="link" icon={<EllipsisOutlined />}>
-                        更多
-                      </Button>
-                    </Dropdown>,
-                  ]}
-                >
-                  <List.Item.Meta
-                    avatar={
-                      item.avatar ? (
-                        <Avatar src={item.avatar} size="large" />
-                      ) : (
-                        <Avatar size="large" icon={<UserOutlined />} />
-                      )
-                    }
-                    title={
-                      <div className={styles.userMeta}>
-                        <span>{item.nickname || item.username}</span>
-                        {roleTag(item.role, roleMap)}
-                        {item.disabled && <Tag color="red">已禁用</Tag>}
-                        {isSelf && <Tag>当前账号</Tag>}
+                        }}
+                      >
+                        <Button type="link" icon={<EllipsisOutlined />}>
+                          更多
+                        </Button>
+                      </Dropdown>,
+                    ]}
+                  >
+                    <List.Item.Meta
+                      avatar={
+                        item.avatar ? (
+                          <Avatar src={item.avatar} size="large" />
+                        ) : (
+                          <Avatar size="large" icon={<UserOutlined />} />
+                        )
+                      }
+                      title={
+                        <div className={styles.userMeta}>
+                          <span>{item.nickname || item.username}</span>
+                          {roleTag(item.role, roleMap)}
+                          {item.disabled && <Tag color="red">已禁用</Tag>}
+                          {isSelf && <Tag>当前账号</Tag>}
+                        </div>
+                      }
+                      description={
+                        <span className={styles.username}>
+                          @{item.username} · {item.email}
+                        </span>
+                      }
+                    />
+                    <div className={styles.listContent}>
+                      <div className={styles.listContentItem}>
+                        <span>注册时间</span>
+                        <p>
+                          {item.created_at
+                            ? dayjs(item.created_at).format('YYYY-MM-DD HH:mm')
+                            : '-'}
+                        </p>
                       </div>
-                    }
-                    description={
-                      <span className={styles.username}>
-                        @{item.username} · {item.email}
-                      </span>
-                    }
-                  />
-                  <div className={styles.listContent}>
-                    <div className={styles.listContentItem}>
-                      <span>注册时间</span>
-                      <p>
-                        {item.created_at
-                          ? dayjs(item.created_at).format('YYYY-MM-DD HH:mm')
-                          : '-'}
-                      </p>
+                      <div className={styles.listContentItem}>
+                        <span>最近登录</span>
+                        <p>
+                          {item.last_login_at
+                            ? `${dayjs(item.last_login_at).format(
+                                'YYYY-MM-DD HH:mm',
+                              )}${
+                                item.last_login_ip
+                                  ? ` · ${item.last_login_ip}`
+                                  : ''
+                              }`
+                            : '从未登录'}
+                        </p>
+                      </div>
                     </div>
-                    <div className={styles.listContentItem}>
-                      <span>最近登录</span>
-                      <p>
-                        {item.last_login_at
-                          ? `${dayjs(item.last_login_at).format(
-                              'YYYY-MM-DD HH:mm',
-                            )}${
-                              item.last_login_ip
-                                ? ` · ${item.last_login_ip}`
-                                : ''
-                            }`
-                          : '从未登录'}
-                      </p>
-                    </div>
-                  </div>
-                </List.Item>
-              );
-            }}
-          />
+                  </List.Item>
+                );
+              }}
+            />
+          </QueryState>
         </Card>
       </div>
 

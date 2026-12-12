@@ -638,6 +638,8 @@ const getUser = async (userId, token) => {
 
 ### 会员与对账
 
+管理端 `GET /api/v1/system/refunds` 和 `GET /api/v1/system/refunds/{refund_no}` 返回原订单的 `currency`。找不到原订单时该值为空，需人工核对。`GET /api/v1/system/refunds/summary` 的 `refunded_by_currency` 按币种汇总成功的现金退款，以百分之一货币单位计，空键表示币种未知。`refunded_amount` 只计人民币。积分退款只计入 `refunded_count`，不计入现金金额。
+
 `GET /api/v1/membership/plans?channel=apple` 仅列出当前渠道在售套餐。尚未配置时返回以下内容。
 
 ```json

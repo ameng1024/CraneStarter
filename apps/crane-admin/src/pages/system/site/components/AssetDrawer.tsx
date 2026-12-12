@@ -103,9 +103,10 @@ const AssetDrawer: FC<AssetDrawerProps> = ({
       }
       open={open}
       size={640}
-      onClose={onClose}
+      onClose={() => !saving && onClose()}
       destroyOnHidden
-      maskClosable={!saving}
+      mask={{ closable: !saving }}
+      closable={!saving}
       footer={
         <Space style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button onClick={onClose} disabled={saving}>

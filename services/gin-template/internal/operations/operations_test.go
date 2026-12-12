@@ -119,3 +119,76 @@ func TestObserveHTTP(t *testing.T) {
 	require.True(t, s.errorBurst(time.Now()))
 	require.False(t, s.errorBurst(time.Now().Add(6*time.Minute)))
 }
+
+func TestAlertTestAndRecovery(t *testing.T) {
+	s, api := fixture(t)
+	p := model.AlertPolicy{ID: 1, CPU: 90, Disk: 90, Memory: 90, Samples: 1, Recovery: true}
+	require.NoError(t, s.db.Create(&p).Error)
+	api.Reject("POST", "/ops/alerts/test", nil, 400)
+	p.Email = "demo@example.test"
+	api.JSON("PUT", "/ops/alerts", p, nil)
+	api.JSON("POST", "/ops/alerts/test", nil, nil)
+	for _, active := range []bool{true, true, false, false} {
+		require.NoError(t, s.event(t.Context(), p, "cpu", "CPU 过高", active))
+	}
+	require.Equal(t, 3, s.mail.(*recorder).sent)
+	var events []model.AlertEvent
+	require.NoError(t, s.db.Find(&events).Error)
+	require.Len(t, events, 1)
+	require.Equal(t, "submitted", events[0].RecoveryDelivery)
+	require.NotNil(t, events[0].ResolvedAt)
+}
+
+func TestOpsQueueAndDailyRuns(t *testing.T) {
+	s, api := fixture(t)
+	db := s.db
+	require.NoError(t, db.AutoMigrate(&model.Feedback{}))
+	for _, f := range []model.Feedback{{ID: "a", Status: "pending"}, {ID: "b", Status: "pending", WaitingUser: true}, {ID: "c", Status: "done"}} {
+		require.NoError(t, db.Create(&f).Error)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	job := model.ScheduledJob{Key: "retention", Name: "清理", Status: "failed", Enabled: true, Minutes: 30, LastRun: &now}
+	require.NoError(t, db.Create(&job).Error)
+	require.NoError(t, db.Create(&model.AlertEvent{Key: "cpu"}).Error)
+	for i, status := range []string{"success", "failed", "interrupted", "running", "failed"} {
+		at := now
+		if i == 4 {
+			at = at.Add(-25 * time.Hour)
+		}
+		require.NoError(t, db.Create(&model.JobRun{Key: job.Key, StartedAt: at, Status: status}).Error)
+	}
+	var counts map[string]int
+	api.JSON("GET", "/ops/summary", nil, &counts)
+	require.Equal(t, map[string]int{"waiting_staff": 1, "active_alerts": 1, "failed_jobs": 1}, counts)
+	var items []jobView
+	api.JSON("GET", "/ops/jobs", nil, &items)
+	require.Len(t, items, 1)
+	require.EqualValues(t, 3, items[0].Completed)
+	require.EqualValues(t, 1, items[0].Interrupted)
+	require.EqualValues(t, 1, items[0].Failed)
+	require.True(t, items[0].NextRun.Equal(now.Add(30*time.Minute)))
+	api.JSON("PUT", "/ops/jobs/retention", gin.H{"enabled": false, "minutes": 20}, nil)
+	items = nil
+	api.JSON("GET", "/ops/jobs", nil, &items)
+	require.Nil(t, items[0].NextRun)
+	require.Contains(t, failureReason(context.DeadlineExceeded, "apple"), "超时")
+	require.Contains(t, failureReason(errors.New("internal"), "presence"), "Redis")
+}
+
+func TestDatabaseRecoveryDoesNotResendFailure(t *testing.T) {
+	s, _ := fixture(t)
+	p := model.AlertPolicy{ID: 1, CPU: 90, Memory: 90, Disk: 90, Samples: 1, Email: "ops@example.test", Recovery: true}
+	require.NoError(t, s.db.Create(&p).Error)
+	s.dbDown = true
+	s.downAt = time.Now().UTC().Add(-time.Minute).Truncate(time.Second)
+	s.downDelivery = "submitted"
+	require.NoError(t, s.check(t.Context()))
+	require.NoError(t, s.check(t.Context()))
+	var event model.AlertEvent
+	require.NoError(t, s.db.Where("key=?", "database").First(&event).Error)
+	require.NotNil(t, event.ResolvedAt)
+	require.True(t, event.CreatedAt.Equal(s.downAt))
+	require.Equal(t, "submitted", event.Delivery)
+	require.Equal(t, "submitted", event.RecoveryDelivery)
+	require.Equal(t, 1, s.mail.(*recorder).sent)
+}

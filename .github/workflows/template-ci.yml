@@ -94,12 +94,13 @@ jobs:
       - run: go vet ./...
       - run: go test -race -count=1 -coverprofile=/tmp/server.cover ./...
       - run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /tmp/crane-server ./cmd/server
-      - name: 核对接口定义和备份脚本
+      - name: 核对接口定义、备份与可用性检查
         run: |
           go install github.com/swaggo/swag/cmd/swag@v1.16.3
           make swagger
           git diff --exit-code -- openapi
           bash scripts/test-backup.sh
+          python3 scripts/test_check_availability.py
 
   web:
     name: 官网构建

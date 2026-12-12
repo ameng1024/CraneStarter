@@ -1,4 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,7 +8,6 @@ import {
   Card,
   Col,
   Input,
-  Modal,
   Row,
   Select,
   Space,
@@ -41,7 +41,7 @@ const statusMeta: Record<ArticleStatus, { color: string; label: string }> = {
 
 const Articles: FC = () => {
   const { styles } = useStyles();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
 
   const [page, setPage] = useState(1);
@@ -54,17 +54,19 @@ const Articles: FC = () => {
 
   const queryKey = ['articles', page, pageSize, keyword, categoryId, status];
 
-  const { data, isLoading } = useQuery({
+  const articlesQuery = useQuery({
     queryKey,
     queryFn: () =>
       listArticles({ page, pageSize, keyword, categoryId, status }),
   });
 
-  const { data: categories = [] } = useQuery({
+  const categoriesQuery = useQuery({
     queryKey: ['article-categories'],
     queryFn: listCategories,
   });
 
+  const { data, isLoading } = articlesQuery;
+  const { data: categories = [] } = categoriesQuery;
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['articles'] });
     queryClient.invalidateQueries({ queryKey: ['article-categories'] });
@@ -74,6 +76,7 @@ const Articles: FC = () => {
     mutationFn: deleteArticle,
     onSuccess: () => {
       message.success('文章已删除');
+      if (data?.list.length === 1 && page > 1) setPage(page - 1);
       refresh();
     },
     onError: (error: Error) => message.error(error.message || '删除失败'),
@@ -105,7 +108,7 @@ const Articles: FC = () => {
   };
 
   const confirmDelete = (article: Article) => {
-    Modal.confirm({
+    modal.confirm({
       title: '删除文章',
       content: `确定删除「${article.title}」吗？该操作不可恢复。`,
       okText: '删除',
@@ -200,7 +203,7 @@ const Articles: FC = () => {
 
   return (
     <PageContainer subTitle="CMS 文章发布与分类管理">
-      <Row gutter={16}>
+      {data && <Row gutter={16}>
         <Col xs={24} sm={8}>
           <Card variant="borderless">
             <Statistic title="文章总数" value={data?.total ?? 0} suffix="篇" />
@@ -224,7 +227,8 @@ const Articles: FC = () => {
             />
           </Card>
         </Col>
-      </Row>
+      </Row>}
+      <QueryState label="文章分类" query={categoriesQuery} />
 
       <Card
         variant="borderless"
@@ -283,25 +287,27 @@ const Articles: FC = () => {
           </Space>
         }
       >
-        <Table<Article>
-          rowKey="id"
-          size="middle"
-          loading={isLoading}
-          columns={columns}
-          dataSource={data?.list || []}
-          pagination={{
-            current: page,
-            pageSize,
-            total: data?.total || 0,
-            showSizeChanger: true,
-            showTotal: (count) => `共 ${count} 篇文章`,
-            onChange: (nextPage, nextPageSize) => {
-              setPage(nextPage);
-              setPageSize(nextPageSize);
-            },
-          }}
-          scroll={{ x: 960 }}
-        />
+        <QueryState label="文章列表" query={articlesQuery}>
+          <Table<Article>
+            rowKey="id"
+            size="middle"
+            loading={isLoading}
+            columns={columns}
+            dataSource={data?.list || []}
+            pagination={{
+              current: page,
+              pageSize,
+              total: data?.total || 0,
+              showSizeChanger: true,
+              showTotal: (count) => `共 ${count} 篇文章`,
+              onChange: (nextPage, nextPageSize) => {
+                setPage(nextPage);
+                setPageSize(nextPageSize);
+              },
+            }}
+            scroll={{ x: 960 }}
+          />
+        </QueryState>
       </Card>
 
       <ArticleDrawer

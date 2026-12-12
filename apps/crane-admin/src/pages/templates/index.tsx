@@ -4,7 +4,6 @@ import {
   BarChartOutlined,
   CheckCircleOutlined,
   FormOutlined,
-  IdcardOutlined,
   ProfileOutlined,
   TableOutlined,
   UserOutlined,

@@ -1,4 +1,5 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -45,6 +46,11 @@ const statusColors: Record<string, string> = {
   canceled: 'default',
 };
 
+function refundMoney(cents: number, currency?: string) {
+  if (currency === 'CNY') return yuan(cents);
+  return `${currency || '币种待核对'} ${(cents / 100).toFixed(2)}`;
+}
+
 function shortUUID(value: string) {
   return value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
 }
@@ -66,7 +72,7 @@ export default function MembershipRefundsPage() {
   const queryClient = useQueryClient();
 
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<string | undefined>();
+  const [status, setStatus] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('pending') === '1' ? 'pending' : undefined);
   const [channel, setChannel] = useState<string | undefined>();
   const [keyword, setKeyword] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -95,6 +101,12 @@ export default function MembershipRefundsPage() {
     queryFn: getRefundSummary,
   });
   const summary = summaryQuery.data;
+  const totals = summary?.refunded_by_currency;
+  const refreshBalances = () => {
+    for (const key of ['membership', 'points', 'business-dashboard']) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
 
   const refresh = () => {
     void refundsQuery.refetch();
@@ -120,7 +132,7 @@ export default function MembershipRefundsPage() {
       );
       setCreateOpen(false);
       refresh();
-      void queryClient.invalidateQueries({ queryKey: ['membership'] });
+      refreshBalances();
     },
     onError: (error: Error) => message.error(error.message),
   });
@@ -143,7 +155,7 @@ export default function MembershipRefundsPage() {
       setFinishTarget(null);
       setDetail(null);
       refresh();
-      void queryClient.invalidateQueries({ queryKey: ['membership'] });
+      refreshBalances();
     },
     onError: (error: Error) => message.error(error.message),
   });
@@ -208,13 +220,13 @@ export default function MembershipRefundsPage() {
     {
       title: '退款内容',
       dataIndex: 'amount',
-      width: 110,
+      width: 150,
       align: 'right',
       render: (_, record) =>
         record.points_refund > 0 ? (
           <Typography.Text strong>{record.points_refund} 积分</Typography.Text>
         ) : (
-          <Typography.Text strong>{yuan(record.amount)}</Typography.Text>
+          <Typography.Text strong>{refundMoney(record.amount, record.currency)}</Typography.Text>
         ),
     },
     {
@@ -290,28 +302,38 @@ export default function MembershipRefundsPage() {
         </Button>,
       ]}
     >
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={12} md={8}>
-          <Card>
-            <Statistic title="待渠道退款" value={summary?.pending_count ?? 0} />
-          </Card>
-        </Col>
-        <Col xs={12} md={8}>
-          <Card>
-            <Statistic
-              title="累计退款金额"
-              value={summary ? summary.refunded_amount / 100 : 0}
-              precision={2}
-              prefix="¥"
-            />
-          </Card>
-        </Col>
-        <Col xs={12} md={8}>
-          <Card>
-            <Statistic title="已退款单数" value={summary?.refunded_count ?? 0} />
-          </Card>
-        </Col>
-      </Row>
+      <QueryState label="退款统计" query={summaryQuery}>
+        <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+          <Col xs={12} md={8}>
+            <Card>
+              <Statistic title="待渠道退款" value={summary?.pending_count ?? 0} />
+            </Card>
+          </Col>
+          <Col xs={12} md={8}>
+            <Card>
+              <Typography.Text type="secondary">累计现金退款（按币种）</Typography.Text>
+              <div>
+                {!totals ? (
+                  <Typography.Text type="secondary">服务端未提供币种明细</Typography.Text>
+                ) : Object.keys(totals).length === 0 ? (
+                  <Typography.Text>暂无现金退款</Typography.Text>
+                ) : (
+                  <Space wrap>
+                    {Object.entries(totals).map(([currency, amount]) => (
+                      <Typography.Text strong key={currency}>{refundMoney(amount, currency)}</Typography.Text>
+                    ))}
+                  </Space>
+                )}
+              </div>
+            </Card>
+          </Col>
+          <Col xs={12} md={8}>
+            <Card>
+              <Statistic title="已退款单数" value={summary?.refunded_count ?? 0} />
+            </Card>
+          </Col>
+        </Row>
+      </QueryState>
 
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
@@ -353,36 +375,38 @@ export default function MembershipRefundsPage() {
           />
         </Space>
 
-        <Table
-          rowKey="id"
-          loading={refundsQuery.isLoading}
-          columns={columns}
-          dataSource={refundsQuery.data?.list ?? []}
-          scroll={{ x: 1120 }}
-          pagination={{
-            current: page,
-            pageSize: 20,
-            total: refundsQuery.data?.total ?? 0,
-            showSizeChanger: false,
-            onChange: setPage,
-          }}
-          locale={{
-            emptyText: (
-              <Empty
-                description="还没有退款单"
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-              />
-            ),
-          }}
-        />
+        <QueryState label="退款工单" query={refundsQuery}>
+          <Table
+            rowKey="id"
+            loading={refundsQuery.isLoading}
+            columns={columns}
+            dataSource={refundsQuery.data?.list ?? []}
+            scroll={{ x: 1120 }}
+            pagination={{
+              current: page,
+              pageSize: 20,
+              total: refundsQuery.data?.total ?? 0,
+              showSizeChanger: false,
+              onChange: setPage,
+            }}
+            locale={{
+              emptyText: (
+                <Empty
+                  description="还没有退款单"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              ),
+            }}
+          />
+        </QueryState>
       </Card>
 
       {/* 发起退款 */}
       <Drawer
         open={createOpen}
         title="发起退款"
-        width={480}
-        onClose={() => setCreateOpen(false)}
+        size={480}
+        onClose={() => !createMutation.isPending && setCreateOpen(false)}
         extra={
           <Button
             type="primary"
@@ -408,21 +432,21 @@ export default function MembershipRefundsPage() {
           <Form.Item
             name="order_no"
             label="订单号"
-            rules={[{ required: true, message: '请填写要退款的订单号' }]}
+            rules={[{ required: true, whitespace: true, message: '请填写要退款的订单号' }]}
           >
             <Input placeholder="M2026..." style={{ fontFamily: monoFont }} />
           </Form.Item>
           <Form.Item
             name="amount"
-            label="退款金额（元）"
-            extra="部分退款填金额，全额退款留空；积分订单不要填金额"
+            label="退款金额（原订单币种）"
+            extra="按原订单币种填写，不做汇率换算。全额退款或积分订单请留空。"
           >
             <InputNumber min={0.01} precision={2} style={{ width: '100%' }} />
           </Form.Item>
           <Form.Item
             name="reason"
             label="退款原因"
-            rules={[{ required: true, message: '请填写退款原因' }]}
+            rules={[{ required: true, whitespace: true, message: '请填写退款原因' }]}
           >
             <Input placeholder="用户申请退款 / 重复支付 / 功能异常补偿" maxLength={200} />
           </Form.Item>
@@ -436,11 +460,11 @@ export default function MembershipRefundsPage() {
       <Drawer
         open={Boolean(finishTarget)}
         title={finishTarget?.success ? '确认退款成功' : '标记退款失败'}
-        width={460}
-        onClose={() => setFinishTarget(null)}
+        size={460}
+        onClose={() => !finishMutation.isPending && setFinishTarget(null)}
         extra={
           <Button
-            type={finishTarget?.success ? 'primary' : 'primary'}
+            type="primary"
             danger={!finishTarget?.success}
             loading={finishMutation.isPending}
             onClick={() => finishForm.submit()}
@@ -459,7 +483,7 @@ export default function MembershipRefundsPage() {
           <Descriptions.Item label="金额">
             {finishTarget?.refund.points_refund
               ? `${finishTarget.refund.points_refund} 积分`
-              : yuan(finishTarget?.refund.amount ?? 0)}
+              : refundMoney(finishTarget?.refund.amount ?? 0, finishTarget?.refund.currency)}
           </Descriptions.Item>
         </Descriptions>
         <Form
@@ -478,9 +502,9 @@ export default function MembershipRefundsPage() {
             <Form.Item
               name="channel_refund_no"
               label="渠道退款单号"
-              extra="微信 / 支付宝后台的退款单号，便于财务对账查询"
+              extra="请核对原订单币种与金额，填写渠道提供的退款单号"
             >
-              <Input placeholder="50300..." style={{ fontFamily: monoFont }} />
+              <Input maxLength={128} placeholder="50300..." style={{ fontFamily: monoFont }} />
             </Form.Item>
           ) : null}
           <Form.Item name="remark" label="备注">
@@ -493,12 +517,12 @@ export default function MembershipRefundsPage() {
       <Drawer
         open={Boolean(detail)}
         title="退款单详情"
-        width={520}
+        size={520}
         onClose={() => setDetail(null)}
         extra={
           detail?.status === 'pending' ? (
             <Space>
-              <Button onClick={() => openFinish(detail, true)}>已退款</Button>
+              <Button disabled={cancelMutation.isPending} onClick={() => openFinish(detail, true)}>已退款</Button>
               <Button
                 onClick={() =>
                   modal.confirm({
@@ -539,7 +563,7 @@ export default function MembershipRefundsPage() {
             <Descriptions.Item label="退款金额">
               {detail.points_refund > 0
                 ? `${detail.points_refund} 积分`
-                : yuan(detail.amount)}
+                : refundMoney(detail.amount, detail.currency)}
             </Descriptions.Item>
             <Descriptions.Item label="渠道退款单号">
               {detail.channel_refund_no || '-'}

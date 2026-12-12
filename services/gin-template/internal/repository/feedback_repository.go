@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"aurvis.cn/crane-starter/gin-template/internal/model"
 )
@@ -18,6 +19,7 @@ type FeedbackFilter struct {
 	Keyword string
 }
 
+var ErrNewReply = errors.New("ticket conversation changed")
 var ErrFeedbackClosed = errors.New("feedback is no longer pending")
 
 // FeedbackRepository 意见反馈仓储接口
@@ -27,11 +29,12 @@ type FeedbackRepository interface {
 	CountByStatus(ctx context.Context) (map[string]int64, error)
 	Get(ctx context.Context, id string) (*model.Feedback, error)
 	Create(ctx context.Context, feedback *model.Feedback) error
-	Update(ctx context.Context, feedback *model.Feedback) error
+	Update(ctx context.Context, feedback *model.Feedback, lastReplyID *uint64) error
 }
 
 type feedbackRepository struct {
-	db *gorm.DB
+	db      *gorm.DB
+	onClose func(*gorm.DB, *model.Feedback) error
 }
 
 // NewFeedbackRepository 创建意见反馈仓储
@@ -57,14 +60,15 @@ func (r *feedbackRepository) Count(ctx context.Context, filter FeedbackFilter) (
 
 func (r *feedbackRepository) CountByStatus(ctx context.Context) (map[string]int64, error) {
 	type row struct {
-		Status string
-		Count  int64
+		Status      string
+		WaitingUser bool
+		Count       int64
 	}
 	var rows []row
 	if err := r.db.WithContext(ctx).
 		Model(&model.Feedback{}).
-		Select("status, COUNT(*) AS count").
-		Group("status").
+		Select("status, waiting_user, COUNT(*) AS count").
+		Group("status, waiting_user").
 		Scan(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -73,7 +77,10 @@ func (r *feedbackRepository) CountByStatus(ctx context.Context) (map[string]int6
 		model.FeedbackStatusDone:    0,
 	}
 	for _, item := range rows {
-		result[item.Status] = item.Count
+		result[item.Status] += item.Count
+		if item.Status == model.FeedbackStatusPending && !item.WaitingUser {
+			result["staff"] += item.Count
+		}
 	}
 	return result, nil
 }
@@ -94,18 +101,49 @@ func (r *feedbackRepository) Create(ctx context.Context, feedback *model.Feedbac
 	return r.db.WithContext(ctx).Create(feedback).Error
 }
 
-func (r *feedbackRepository) Update(ctx context.Context, feedback *model.Feedback) error {
-	result := r.db.WithContext(ctx).Model(&model.Feedback{}).Where("id = ? AND status = ?", feedback.ID, model.FeedbackStatusPending).
-		Select("status", "admin_note", "handled_at", "handled_by", "updated_at").Updates(feedback)
-	if result.Error == nil && result.RowsAffected == 0 {
-		return ErrFeedbackClosed
-	}
-	return result.Error
+func NewTicketRepository(db *gorm.DB, onClose func(*gorm.DB, *model.Feedback) error) FeedbackRepository {
+	return &feedbackRepository{db: db, onClose: onClose}
+}
+
+func (r *feedbackRepository) Update(ctx context.Context, feedback *model.Feedback, lastReplyID *uint64) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		// Serialize with posting a reply. Check the revision only after acquiring the ticket lock.
+		if lastReplyID != nil {
+			var current model.Feedback
+			if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Select("id", "status").Where("id=?", feedback.ID).Take(&current).Error; err != nil {
+				return err
+			}
+			if current.Status != model.FeedbackStatusPending {
+				return ErrFeedbackClosed
+			}
+			var latest uint64
+			if err := tx.Model(&model.TicketReply{}).Select("COALESCE(MAX(id),0)").Where("feedback_id=?", feedback.ID).Scan(&latest).Error; err != nil {
+				return err
+			}
+			if latest != *lastReplyID {
+				return ErrNewReply
+			}
+		}
+		result := tx.Model(&model.Feedback{}).Where("id = ? AND status = ?", feedback.ID, model.FeedbackStatusPending).
+			Select("status", "admin_note", "handled_at", "handled_by", "updated_at").Updates(feedback)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return ErrFeedbackClosed
+		}
+		if r.onClose != nil && feedback.Status == model.FeedbackStatusDone {
+			return r.onClose(tx, feedback)
+		}
+		return nil
+	})
 }
 
 func (r *feedbackRepository) query(ctx context.Context, filter FeedbackFilter) *gorm.DB {
 	query := r.db.WithContext(ctx).Model(&model.Feedback{})
-	if filter.Status != "" {
+	if filter.Status == "staff" || filter.Status == "user" {
+		query = query.Where("status = ? AND waiting_user = ?", model.FeedbackStatusPending, filter.Status == "user")
+	} else if filter.Status != "" {
 		query = query.Where("status = ?", filter.Status)
 	}
 	if filter.Kind != "" {

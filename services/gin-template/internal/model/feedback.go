@@ -29,17 +29,18 @@ const (
 
 // Feedback 意见反馈工单
 type Feedback struct {
-	ID        string     `json:"id" gorm:"primaryKey;type:varchar(36)"`
-	UserID    *string    `json:"user_id" gorm:"type:varchar(36);index"`
-	Kind      string     `json:"kind" gorm:"type:varchar(20);not null;index"`
-	Content   string     `json:"content" gorm:"type:text;not null"`
-	Contact   string     `json:"contact" gorm:"type:varchar(120);not null;default:''"`
-	Source    string     `json:"source" gorm:"type:varchar(20);not null;index"`
-	Images    []string   `json:"images" gorm:"type:jsonb;serializer:json"`
-	Status    string     `json:"status" gorm:"type:varchar(16);not null;default:'pending';index"`
-	AdminNote string     `json:"admin_note" gorm:"type:varchar(500);not null;default:''"`
-	HandledBy string     `json:"handled_by" gorm:"type:varchar(50);not null;default:''"`
-	HandledAt *time.Time `json:"handled_at"`
+	ID          string     `json:"id" gorm:"primaryKey;type:varchar(36)"`
+	UserID      *string    `json:"user_id" gorm:"type:varchar(36);index"`
+	Kind        string     `json:"kind" gorm:"type:varchar(20);not null;index"`
+	Content     string     `json:"content" gorm:"type:text;not null"`
+	Contact     string     `json:"contact" gorm:"type:varchar(120);not null;default:''"`
+	Source      string     `json:"source" gorm:"type:varchar(20);not null;index"`
+	Images      []string   `json:"images" gorm:"type:jsonb;serializer:json"`
+	Status      string     `json:"status" gorm:"type:varchar(16);not null;default:'pending';index"`
+	WaitingUser bool       `json:"waiting_user" gorm:"not null;default:false"`
+	AdminNote   string     `json:"admin_note" gorm:"type:varchar(500);not null;default:''"`
+	HandledBy   string     `json:"handled_by" gorm:"type:varchar(50);not null;default:''"`
+	HandledAt   *time.Time `json:"handled_at"`
 
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`

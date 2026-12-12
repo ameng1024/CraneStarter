@@ -28,18 +28,9 @@ export default [
         path: '/user',
         redirect: '/user/login',
       },
-      {
-        name: 'register-result',
-        icon: 'checkCircle',
-        path: '/user/register-result',
-        component: './user/register-result',
-      },
-      {
-        name: 'register',
-        icon: 'userAdd',
-        path: '/user/register',
-        component: './user/register',
-      },
+      // 管理员由系统分配账号，旧模板的模拟注册入口不再对外展示。
+      { path: '/user/register', redirect: '/user/login' },
+      { path: '/user/register-result', redirect: '/user/login' },
       {
         name: '404',
         component: './exception/404',

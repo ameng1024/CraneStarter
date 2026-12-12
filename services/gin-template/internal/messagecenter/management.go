@@ -25,7 +25,7 @@ func (s *Service) management(g *gin.RouterGroup) {
 	g.POST("/templates", s.saveTemplate)
 	g.PUT("/templates/:id", s.saveTemplate)
 	g.DELETE("/templates/:id", func(c *gin.Context) {
-		if c.Param("id") == model.TicketTemplateID {
+		if model.IsTicketTemplate(c.Param("id")) {
 			response.BadRequest(c, "系统模板不可删除")
 			return
 		}
@@ -36,6 +36,15 @@ func (s *Service) management(g *gin.RouterGroup) {
 		response.Success(c, nil)
 	})
 	g.GET("/deliveries", s.deliveries)
+	g.GET("/deliveries/summary", func(c *gin.Context) {
+		var count int64
+		if err := s.db.WithContext(c.Request.Context()).Model(&model.MessageDelivery{}).Where(reviewFilter).Count(&count).Error; err != nil {
+			response.InternalError(c, err)
+			return
+		}
+		response.Success(c, gin.H{"unverified": count})
+	})
+	g.POST("/deliveries/verify", s.verifyDelivery)
 }
 
 func (s *Service) saveTemplate(c *gin.Context) {
@@ -55,7 +64,7 @@ func (s *Service) saveTemplate(c *gin.Context) {
 		response.BadRequest(c, "请填写模板名称、标题和正文")
 		return
 	}
-	if t.ID == model.TicketTemplateID {
+	if model.IsTicketTemplate(t.ID) {
 		if strings.Contains(t.Title+t.Content, "{{") {
 			response.BadRequest(c, "自动提醒请使用固定文案")
 			return
@@ -97,6 +106,7 @@ func (s *Service) deliveries(c *gin.Context) {
 		Page      int    `form:"page" binding:"omitempty,min=1,max=100000"`
 		Channel   string `form:"channel" binding:"omitempty,oneof=email sms"`
 		Status    string `form:"status" binding:"omitempty,oneof=pending sending submitted skipped failed unknown"`
+		Review    bool   `form:"review"`
 		MessageID string `form:"message_id" binding:"omitempty,uuid"`
 	}
 	if c.ShouldBindQuery(&req) != nil {
@@ -104,6 +114,9 @@ func (s *Service) deliveries(c *gin.Context) {
 		return
 	}
 	q := s.db.WithContext(c.Request.Context()).Table("message_deliveries AS d").Joins("JOIN messages AS m ON m.id = d.message_id")
+	if req.Review {
+		q = q.Where(reviewFilter)
+	}
 	if req.Channel != "" {
 		q = q.Where("d.channel = ?", req.Channel)
 	}
@@ -119,14 +132,17 @@ func (s *Service) deliveries(c *gin.Context) {
 		return
 	}
 	var items []struct {
-		MessageID string    `json:"message_id"`
-		Title     string    `json:"title"`
-		UserID    string    `json:"user_id"`
-		Channel   string    `json:"channel"`
-		Status    string    `json:"status"`
-		UpdatedAt time.Time `json:"updated_at"`
+		MessageID    string     `json:"message_id"`
+		Title        string     `json:"title"`
+		UserID       string     `json:"user_id"`
+		Channel      string     `json:"channel"`
+		Status       string     `json:"status"`
+		Reason       string     `json:"reason"`
+		Verification string     `json:"verification"`
+		VerifiedAt   *time.Time `json:"verified_at"`
+		UpdatedAt    time.Time  `json:"updated_at"`
 	}
-	if err := q.Select("d.message_id,m.title,d.user_id,d.channel,d.status,d.updated_at").Order("d.updated_at DESC,d.message_id,d.user_id,d.channel").Offset((max(1, req.Page) - 1) * 20).Limit(20).Scan(&items).Error; err != nil {
+	if err := q.Select("d.message_id,m.title,d.user_id,d.channel,d.status,d.reason,d.verification,d.verified_at,d.updated_at").Order("d.updated_at DESC,d.message_id,d.user_id,d.channel").Offset((max(1, req.Page) - 1) * 20).Limit(20).Scan(&items).Error; err != nil {
 		response.InternalError(c, err)
 		return
 	}
@@ -140,16 +156,24 @@ func (s *Service) deliveries(c *gin.Context) {
 
 // NotifyTicketReply joins the caller's transaction. No private conversation text
 // is copied into the publication log or forwarded to external providers.
-func NotifyTicketReply(tx *gorm.DB, author, recipient string) error {
+func NotifyTicketReply(tx *gorm.DB, author, recipient, ticketID string) error {
+	return ticketNotice(tx, author, recipient, ticketID, model.DefaultTicketTemplate())
+}
+func NotifyTicketClosed(tx *gorm.DB, feedback *model.Feedback) error {
+	if feedback.UserID == nil || *feedback.UserID == "" {
+		return nil
+	}
+	return ticketNotice(tx, feedback.HandledBy, *feedback.UserID, feedback.ID, model.ClosedTicketTemplate())
+}
+func ticketNotice(tx *gorm.DB, author, recipient, ticketID string, t model.MessageTemplate) error {
 	var templates []model.MessageTemplate
-	if err := tx.Where("id = ?", model.TicketTemplateID).Limit(1).Find(&templates).Error; err != nil {
+	if err := tx.Where("id = ?", t.ID).Limit(1).Find(&templates).Error; err != nil {
 		return err
 	}
-	t := model.DefaultTicketTemplate()
 	if len(templates) > 0 {
 		t = templates[0]
 	}
-	msg := model.Message{ID: uuid.NewString(), Kind: kindMessage, Audience: audienceSelected, Title: t.Title, Content: t.Content, CreatedBy: author}
+	msg := model.Message{ID: uuid.NewString(), TicketID: ticketID, Kind: kindMessage, Audience: audienceSelected, Title: t.Title, Content: t.Content, CreatedBy: author}
 	if err := tx.Create(&msg).Error; err != nil {
 		return err
 	}
@@ -164,4 +188,32 @@ func NotifyTicketReply(tx *gorm.DB, author, recipient string) error {
 		}
 	}
 	return nil
+}
+
+const reviewFilter = "status IN ('failed','unknown') AND verification = ''"
+
+// Manual verification never changes the channel status, its timestamp or the send queue.
+func (s *Service) verifyDelivery(c *gin.Context) {
+	var in struct {
+		MessageID string `json:"message_id" binding:"required,max=36"`
+		UserID    string `json:"user_id" binding:"required,max=36"`
+		Channel   string `json:"channel" binding:"oneof=email sms"`
+		Result    string `json:"result" binding:"oneof=received undelivered"`
+	}
+	if c.ShouldBindJSON(&in) != nil {
+		response.BadRequest(c, "请填写核对结果")
+		return
+	}
+	r := s.db.WithContext(c.Request.Context()).Model(&model.MessageDelivery{}).
+		Where("message_id = ? AND user_id = ? AND channel = ?", in.MessageID, in.UserID, in.Channel).
+		Where(reviewFilter).UpdateColumns(map[string]any{"verification": in.Result, "verified_at": time.Now(), "verified_by": c.GetString("userID")})
+	if r.Error != nil {
+		response.InternalError(c, r.Error)
+		return
+	}
+	if r.RowsAffected == 0 {
+		response.BadRequest(c, "该记录已核对或状态已变化，请刷新")
+		return
+	}
+	response.Success(c, nil)
 }

@@ -1,3 +1,4 @@
+import { QueryState } from '@/components/QueryState';
 import {
   ClockCircleOutlined,
   ClusterOutlined,
@@ -10,6 +11,7 @@ import {
 import { GridContent } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  App,
   Avatar,
   Card,
   Col,
@@ -17,7 +19,6 @@ import {
   Flex,
   Input,
   type InputRef,
-  message,
   Row,
   Tag,
 } from 'antd';
@@ -63,12 +64,14 @@ const TagList: React.FC<{
   onChange: (tags: ProfileTag[]) => void;
   saving?: boolean;
 }> = ({ tags, onChange, saving }) => {
+  const { message } = App.useApp();
   const { styles } = useStyles();
   const ref = useRef<InputRef | null>(null);
   const [inputVisible, setInputVisible] = useState(false);
   const [inputValue, setInputValue] = useState('');
 
   const showInput = () => {
+    if (saving) return;
     setInputVisible(true);
     requestAnimationFrame(() => ref.current?.focus());
   };
@@ -77,7 +80,7 @@ const TagList: React.FC<{
     const label = inputValue.trim();
     setInputVisible(false);
     setInputValue('');
-    if (!label) return;
+    if (!label || saving) return;
     if (tags.some((tag) => tag.label === label)) {
       message.warning('标签已存在');
       return;
@@ -116,6 +119,7 @@ const TagList: React.FC<{
         ) : (
           <Tag
             data-testid="tag-add"
+            hidden={saving}
             onClick={showInput}
             style={{ borderStyle: 'dashed', cursor: 'pointer' }}
           >
@@ -190,14 +194,15 @@ const TabContent: React.FC<{ tabValue: tabKeyType }> = ({ tabValue }) => {
 
 const Center: React.FC = () => {
   const { styles } = useStyles();
+  const { message } = App.useApp();
   const queryClient = useQueryClient();
   const [tabKey, setTabKey] = useState<tabKeyType>('articles');
 
-  const { data: overview, isLoading } = useQuery({
+  const overviewQuery = useQuery({
     queryKey: ['account-overview'],
     queryFn: getAccountOverview,
   });
-  const profile = overview?.profile;
+  const profile = overviewQuery.data?.profile;
 
   const { mutate: saveProfile, isPending: savingTags } = useMutation({
     mutationFn: updateProfile,
@@ -218,51 +223,50 @@ const Center: React.FC = () => {
     <GridContent>
       <Row gutter={24}>
         <Col lg={7} md={24}>
-          <Card
-            variant="borderless"
-            style={{ marginBottom: 24 }}
-            loading={isLoading}
-          >
-            {profile && (
-              <>
-                <div className={styles.avatarHolder}>
-                  <Avatar
-                    size={104}
-                    src={profile.avatar || undefined}
-                    style={{ marginBottom: 20, fontSize: 40 }}
-                  >
-                    {(profile.nickname || profile.username).slice(0, 1)}
-                  </Avatar>
-                  <div className={styles.name}>
-                    {profile.nickname || profile.username}
+          <QueryState label="个人资料" query={overviewQuery}>
+            <Card variant="borderless" style={{ marginBottom: 24 }}>
+              {profile && (
+                <>
+                  <div className={styles.avatarHolder}>
+                    <Avatar
+                      size={104}
+                      src={profile.avatar || undefined}
+                      style={{ marginBottom: 20, fontSize: 40 }}
+                    >
+                      {(profile.nickname || profile.username).slice(0, 1)}
+                    </Avatar>
+                    <div className={styles.name}>
+                      {profile.nickname || profile.username}
+                    </div>
+                    <div>{profile.signature || '这个人很懒，什么都没留下'}</div>
                   </div>
-                  <div>{profile.signature || '这个人很懒，什么都没留下'}</div>
-                </div>
-                <UserInfo
-                  title={profile.title}
-                  team={profile.team}
-                  location={location}
-                />
-                <Divider dashed />
-                <TagList
-                  tags={profile.tags || []}
-                  saving={savingTags}
-                  onChange={(tags) => saveProfile({ tags })}
-                />
-                <Divider style={{ marginTop: 16 }} dashed />
-                <AccountMeta
-                  username={profile.username}
-                  email={profile.email}
-                  createdAt={profile.created_at}
-                />
-              </>
-            )}
-          </Card>
+                  <UserInfo
+                    title={profile.title}
+                    team={profile.team}
+                    location={location}
+                  />
+                  <Divider dashed />
+                  <TagList
+                    tags={profile.tags || []}
+                    saving={savingTags || overviewQuery.isError}
+                    onChange={(tags) => saveProfile({ tags })}
+                  />
+                  <Divider style={{ marginTop: 16 }} dashed />
+                  <AccountMeta
+                    username={profile.username}
+                    email={profile.email}
+                    createdAt={profile.created_at}
+                  />
+                </>
+              )}
+            </Card>
+          </QueryState>
         </Col>
         <Col lg={17} md={24}>
           <Card
             className={styles.tabsCard}
             variant="borderless"
+            title="示例内容"
             tabList={operationTabList}
             activeTabKey={tabKey}
             onTabChange={(key: string) => setTabKey(key as tabKeyType)}

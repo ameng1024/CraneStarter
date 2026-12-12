@@ -1,4 +1,5 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -90,7 +91,7 @@ export default function MembershipEntitlementsPage() {
   });
 
   const plans = plansQuery.data?.list ?? [];
-  const usedBy = (key: string) => plans.filter((plan) => plan.entitlement_keys.includes(key));
+  const usedBy = (key: string) => plans.filter((plan) => plan.entitlement_keys?.includes(key));
 
   const columns: TableColumnsType<Entitlement> = [
     {
@@ -121,6 +122,7 @@ export default function MembershipEntitlementsPage() {
       dataIndex: 'key',
       width: 240,
       render: (key: string) => {
+        if (!plansQuery.isSuccess) return '—';
         const list = usedBy(key);
         if (list.length === 0) {
           return <Typography.Text type="secondary">未绑定</Typography.Text>;
@@ -167,6 +169,7 @@ export default function MembershipEntitlementsPage() {
               type="link"
               size="small"
               danger
+              disabled={!plansQuery.isSuccess}
               onClick={() =>
                 modal.confirm({
                   title: `停用权益「${item.key}」？`,
@@ -226,14 +229,17 @@ export default function MembershipEntitlementsPage() {
         </Button>,
       ]}
     >
+      <QueryState label="套餐引用" query={plansQuery} />
       <Card>
-        <Table
-          rowKey="id"
-          loading={entitlementsQuery.isLoading}
-          columns={columns}
-          dataSource={entitlementsQuery.data?.list ?? []}
-          pagination={false}
-        />
+        <QueryState label="权益定义" query={entitlementsQuery}>
+          <Table
+            rowKey="id"
+            loading={entitlementsQuery.isLoading}
+            columns={columns}
+            dataSource={entitlementsQuery.data?.list ?? []}
+            pagination={false}
+          />
+        </QueryState>
       </Card>
 
       <Modal
@@ -259,7 +265,7 @@ export default function MembershipEntitlementsPage() {
             tooltip="客户端用它判断功能开关，创建后不可修改，建议用英文小写下划线，例如 premium"
             rules={[
               { required: true, message: '请输入权益 Key' },
-              { pattern: /^[a-z][a-z0-9_]{1,63}$/, message: '小写字母开头，仅字母、数字、下划线' },
+              { pattern: /^[a-z0-9][a-z0-9_-]{1,63}$/, message: '请输入 2 至 64 位小写字母、数字、下划线或短横线，以字母或数字开头' },
             ]}
           >
             <Input placeholder="premium" disabled={Boolean(editing)} maxLength={64} />
@@ -267,7 +273,7 @@ export default function MembershipEntitlementsPage() {
           <Form.Item
             name="name"
             label="展示名称"
-            rules={[{ required: true, message: '请输入名称' }]}
+            rules={[{ required: true, whitespace: true, message: '请输入名称' }]}
           >
             <Input placeholder="高级会员" maxLength={128} />
           </Form.Item>

@@ -1,8 +1,10 @@
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIntl } from '@umijs/max';
 import {
+  App,
+  Switch,
   Button,
   Card,
   Modal,
@@ -22,6 +24,7 @@ import {
   type Delivery,
   type DeliveryCount,
   deliveries,
+  verifyDelivery,
   listPublications,
   type Message,
   type Publication,
@@ -154,6 +157,11 @@ export default function MessageCenter() {
       ]}
     >
       <Tabs
+        defaultActiveKey={
+          new URLSearchParams(window.location.search).get('review') === '1'
+            ? 'delivery'
+            : 'published'
+        }
         items={[
           {
             key: 'published',
@@ -220,17 +228,51 @@ export default function MessageCenter() {
 function DeliveryLog() {
   const [page, setPage] = useState(1);
   const [channel, setChannel] = useState<string>();
+  const { modal, message } = App.useApp();
+  const client = useQueryClient();
+  const [review, setReview] = useState(
+    () => new URLSearchParams(window.location.search).get('review') === '1',
+  );
   const [status, setStatus] = useState<string>();
   const query = useQuery({
-    queryKey: ['deliveries', page, channel, status],
-    queryFn: () => deliveries(page, channel, status),
+    queryKey: ['deliveries', page, channel, status, review],
+    queryFn: () => deliveries(page, channel, status, review),
     refetchInterval: 15000,
+  });
+  const verify = useMutation({
+    mutationFn: ({
+      row,
+      result,
+    }: {
+      row: Delivery;
+      result: 'received' | 'undelivered';
+    }) => verifyDelivery(row, result),
+    onSuccess: () => {
+      if (review && page > 1 && query.data?.items.length === 1)
+        setPage(page - 1);
+      message.success('已记录核对结果');
+      void client.invalidateQueries({ queryKey: ['deliveries'] });
+    },
+    onError: (e: Error) => {
+      message.error(e.message);
+      void query.refetch();
+    },
   });
   return (
     <Card
       title="外部提醒记录"
       extra={
-        <Space>
+        <Space wrap>
+          <Switch
+            aria-label="只看待核对"
+            checked={review}
+            onChange={(v) => {
+              setPage(1);
+              setStatus(undefined);
+              setReview(v);
+            }}
+          />
+          只看待核对
           <Select
             allowClear
             placeholder="全部渠道"
@@ -246,7 +288,9 @@ function DeliveryLog() {
           />
           <Select
             allowClear
-            placeholder="全部状态"
+            value={status}
+            disabled={review}
+            placeholder={review ? '失败及待确认' : '全部状态'}
             style={{ width: 130 }}
             options={Object.entries(deliveryLabels).map(([value, label]) => ({
               value,
@@ -260,6 +304,9 @@ function DeliveryLog() {
         </Space>
       }
     >
+      <Typography.Text type="secondary">
+        已提交表示渠道已受理。请查阅渠道回执后记录实际结果，核对不会重发消息。
+      </Typography.Text>
       <QueryState label="外部提醒" query={query}>
         <p>
           近 24 小时全部提醒　
@@ -270,6 +317,7 @@ function DeliveryLog() {
           )}
         </p>
         <Table<Delivery>
+          scroll={{ x: 1100 }}
           rowKey={(r) => r.message_id + r.user_id + r.channel}
           dataSource={query.data?.items}
           pagination={{
@@ -284,7 +332,45 @@ function DeliveryLog() {
             { title: '用户 ID', dataIndex: 'user_id', ellipsis: true },
             { title: '渠道', render: (_, r) => channelLabels[r.channel] },
             { title: '状态', render: (_, r) => deliveryLabels[r.status] },
+            { title: '原因', render: (_, row) => row.reason || '—' },
             { title: '更新时间', dataIndex: 'updated_at', render: formatDate },
+            {
+              title: '人工核对',
+              width: 190,
+              render: (_, row) => {
+                if (row.verification)
+                  return (
+                    <span>
+                      {row.verification === 'received' ? '已送达' : '未送达'}{' '}
+                      {row.verified_at && formatDate(row.verified_at)}
+                    </span>
+                  );
+                if (!['failed', 'unknown'].includes(row.status)) return '—';
+                return (
+                  <Space>
+                    {(['received', 'undelivered'] as const).map((result) => {
+                      const label = result === 'received' ? '已送达' : '未送达';
+                      return (
+                        <Button
+                          size="small"
+                          key={result}
+                          disabled={verify.isPending || query.isError}
+                          onClick={() =>
+                            modal.confirm({
+                              title: `确认核对结果为「${label}」？`,
+                              content: `${row.title} · ${channelLabels[row.channel]} · ${row.user_id}。保存后将移出待核对列表。`,
+                              onOk: () => verify.mutateAsync({ row, result }),
+                            })
+                          }
+                        >
+                          {label}
+                        </Button>
+                      );
+                    })}
+                  </Space>
+                );
+              },
+            },
           ]}
         />
       </QueryState>

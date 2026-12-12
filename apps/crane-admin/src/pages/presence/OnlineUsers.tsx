@@ -8,6 +8,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons';
 import { Area } from '@ant-design/plots';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -106,7 +107,7 @@ const OnlineUsers: FC = () => {
   const historyQuery = useQuery({
     queryKey: ['presence-history', 24],
     queryFn: () => getPresenceHistory(24),
-    // 服务端每 5 分钟采一个点，这里 1 分钟拉一次足够，不必跟着 15 秒轮询
+    // 服务端每半小时采一个点，这里 1 分钟拉一次足够，不必跟着 15 秒轮询
     refetchInterval: autoRefresh ? 60_000 : false,
     refetchIntervalInBackground: false,
   });
@@ -133,7 +134,7 @@ const OnlineUsers: FC = () => {
     mutationFn: cleanupPresence,
     onSuccess: (res) => {
       message.success(`索引清理完成，移除 ${res.removed} 条残留`);
-      queryClient.invalidateQueries({ queryKey: ['presence-online'] });
+      refresh();
     },
     onError: (err: Error) => message.error(err.message || '清理失败'),
   });
@@ -141,6 +142,7 @@ const OnlineUsers: FC = () => {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['presence-online'] });
     queryClient.invalidateQueries({ queryKey: ['presence-stats'] });
+    queryClient.invalidateQueries({ queryKey: ['presence-history'] });
   };
 
   const rows = listQuery.data?.items ?? [];
@@ -322,74 +324,78 @@ const OnlineUsers: FC = () => {
         </Space>,
       ]}
     >
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={12} sm={12} md={6} lg={5}>
-          <Card variant="borderless">
-            <Statistic title="在线会话" value={onlineTotal} suffix={stats ? "个" : undefined} />
-          </Card>
-        </Col>
-        <Col xs={12} sm={12} md={6} lg={5}>
-          <Card variant="borderless">
-            <Statistic
-              title="iOS"
-              value={stats ? (stats.by_platform.ios ?? 0) : '—'}
-              prefix={<AppleOutlined />}
-            />
-          </Card>
-        </Col>
-        <Col xs={12} sm={12} md={6} lg={5}>
-          <Card variant="borderless">
-            <Statistic
-              title="Android"
-              value={stats ? (stats.by_platform.android ?? 0) : '—'}
-              prefix={<AndroidOutlined />}
-            />
-          </Card>
-        </Col>
-        <Col xs={12} sm={12} md={6} lg={5}>
-          <Card variant="borderless">
-            <Statistic
-              title="Web"
-              value={stats ? (stats.by_platform.web ?? 0) : '—'}
-              prefix={<GlobalOutlined />}
-            />
-          </Card>
-        </Col>
-        <Col xs={12} sm={12} md={6} lg={4}>
-          <Card variant="borderless">
-            <Statistic
-              title="鸿蒙"
-              value={stats ? (stats.by_platform.harmony ?? 0) : '—'}
-              prefix={<HarmonyOSOutlined />}
-            />
-          </Card>
-        </Col>
-      </Row>
+      <QueryState label="在线统计" query={statsQuery}>
+        <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+          <Col xs={12} sm={12} md={6} lg={5}>
+            <Card variant="borderless">
+              <Statistic title="在线会话" value={onlineTotal} suffix={stats ? "个" : undefined} />
+            </Card>
+          </Col>
+          <Col xs={12} sm={12} md={6} lg={5}>
+            <Card variant="borderless">
+              <Statistic
+                title="iOS"
+                value={stats ? (stats.by_platform.ios ?? 0) : '—'}
+                prefix={<AppleOutlined />}
+              />
+            </Card>
+          </Col>
+          <Col xs={12} sm={12} md={6} lg={5}>
+            <Card variant="borderless">
+              <Statistic
+                title="Android"
+                value={stats ? (stats.by_platform.android ?? 0) : '—'}
+                prefix={<AndroidOutlined />}
+              />
+            </Card>
+          </Col>
+          <Col xs={12} sm={12} md={6} lg={5}>
+            <Card variant="borderless">
+              <Statistic
+                title="Web"
+                value={stats ? (stats.by_platform.web ?? 0) : '—'}
+                prefix={<GlobalOutlined />}
+              />
+            </Card>
+          </Col>
+          <Col xs={12} sm={12} md={6} lg={4}>
+            <Card variant="borderless">
+              <Statistic
+                title="鸿蒙"
+                value={stats ? (stats.by_platform.harmony ?? 0) : '—'}
+                prefix={<HarmonyOSOutlined />}
+              />
+            </Card>
+          </Col>
+        </Row>
+      </QueryState>
 
       <Card
         variant="borderless"
         style={{ marginBottom: 16 }}
-        title="24 小时在线人数"
+        title="24 小时在线会话"
         extra={
           <Space size={16}>
             <Text type="secondary">每半小时整点采样</Text>
-            <Text type="secondary">峰值 {peak}</Text>
-            <Text type="secondary">最近 {latest}</Text>
+            <Text type="secondary">峰值 {history.length ? peak : '—'}</Text>
+            <Text type="secondary">最近 {history.length ? latest : '—'}</Text>
           </Space>
         }
       >
-        {historyChart.length >= 2 ? (
-          <Area {...areaConfig} />
-        ) : (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              historyQuery.isFetching
-                ? '正在加载曲线…'
-                : '采样在整点与半点落点，曲线会随采样逐步成形'
-            }
-          />
-        )}
+        <QueryState label="在线趋势" query={historyQuery}>
+          {historyChart.length >= 2 ? (
+            <Area {...areaConfig} />
+          ) : (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description={
+                historyQuery.isFetching
+                  ? '正在加载曲线…'
+                  : '采样在整点与半点落点，曲线会随采样逐步成形'
+              }
+            />
+          )}
+        </QueryState>
       </Card>
 
       {stats && stats.by_version.length > 0 && (
@@ -414,16 +420,6 @@ const OnlineUsers: FC = () => {
           showIcon
           style={{ marginBottom: 16 }}
           title="在线会话超过单次扫描上限（5000），当前列表只显示部分会话。平台统计包含全部在线会话。"
-        />
-      )}
-
-      {listQuery.isError && (
-        <Alert
-          type="error"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title="在线列表加载失败"
-          description={(listQuery.error as Error)?.message}
         />
       )}
 
@@ -472,33 +468,35 @@ const OnlineUsers: FC = () => {
           />
         </Space>
 
-        <Table<PresenceSession>
-          rowKey={(record) => `${record.user_id}:${record.device_id}`}
-          size="middle"
-          loading={listQuery.isFetching}
-          columns={columns}
-          dataSource={rows}
-          scroll={{ x: 1300 }}
-          locale={{
-            emptyText: (
-              <Empty
-                description="当前没有在线的设备"
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-              />
-            ),
-          }}
-          pagination={{
-            current: page,
-            pageSize,
-            total: listQuery.data?.total ?? 0,
-            showSizeChanger: true,
-            showTotal: (count) => `共 ${count} 个在线会话`,
-            onChange: (nextPage, nextPageSize) => {
-              setPage(nextPage);
-              setPageSize(nextPageSize);
-            },
-          }}
-        />
+        <QueryState label="在线列表" query={listQuery}>
+          <Table<PresenceSession>
+            rowKey={(record) => `${record.user_id}:${record.device_id}`}
+            size="middle"
+            loading={listQuery.isFetching}
+            columns={columns}
+            dataSource={rows}
+            scroll={{ x: 1300 }}
+            locale={{
+              emptyText: (
+                <Empty
+                  description="当前没有在线的设备"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              ),
+            }}
+            pagination={{
+              current: page,
+              pageSize,
+              total: listQuery.data?.total ?? 0,
+              showSizeChanger: true,
+              showTotal: (count) => `共 ${count} 个在线会话`,
+              onChange: (nextPage, nextPageSize) => {
+                setPage(nextPage);
+                setPageSize(nextPageSize);
+              },
+            }}
+          />
+        </QueryState>
       </Card>
     </PageContainer>
   );

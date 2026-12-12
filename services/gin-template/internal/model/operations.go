@@ -25,23 +25,31 @@ type JobRun struct {
 }
 
 type AlertPolicy struct {
-	ID      int    `json:"-" gorm:"primaryKey"`
-	CPU     int    `json:"cpu" binding:"min=1,max=100"`
-	Memory  int    `json:"memory" binding:"min=1,max=100"`
-	Disk    int    `json:"disk" binding:"min=1,max=100"`
-	Samples int    `json:"samples" binding:"min=1,max=20"`
-	Email   string `json:"email" binding:"omitempty,max=254,email"`
+	ID       int    `json:"-" gorm:"primaryKey"`
+	CPU      int    `json:"cpu" binding:"min=1,max=100"`
+	Memory   int    `json:"memory" binding:"min=1,max=100"`
+	Disk     int    `json:"disk" binding:"min=1,max=100"`
+	Samples  int    `json:"samples" binding:"min=1,max=20"`
+	Recovery bool   `json:"recovery"`
+	Email    string `json:"email" binding:"omitempty,max=254,email"`
 }
 type AlertEvent struct {
-	ID         uint64     `json:"id" gorm:"primaryKey"`
-	Key        string     `json:"key" gorm:"index"`
-	Detail     string     `json:"detail"`
-	CreatedAt  time.Time  `json:"created_at"`
-	ResolvedAt *time.Time `json:"resolved_at" gorm:"index"`
-	Delivery   string     `json:"delivery"`
+	ID               uint64     `json:"id" gorm:"primaryKey"`
+	Key              string     `json:"key" gorm:"index"`
+	Detail           string     `json:"detail"`
+	CreatedAt        time.Time  `json:"created_at"`
+	ResolvedAt       *time.Time `json:"resolved_at" gorm:"index"`
+	Delivery         string     `json:"delivery"`
+	RecoveryDelivery string     `json:"recovery_delivery,omitempty"`
 }
 
 const TicketTemplateID = "ticket-reply"
+const ClosedTicketTemplateID = "ticket-closed"
+
+func IsTicketTemplate(id string) bool { return id == TicketTemplateID || id == ClosedTicketTemplateID }
+func ClosedTicketTemplate() MessageTemplate {
+	return MessageTemplate{ID: ClosedTicketTemplateID, Name: "工单办结提醒", Title: "你的反馈已处理", Content: "工单已办结，可在「我的工单」查看记录。"}
+}
 
 func DefaultTicketTemplate() MessageTemplate {
 	return MessageTemplate{ID: TicketTemplateID, Name: "工单回复提醒", Title: "客服已回复你的反馈", Content: "请进入「意见反馈 → 我的工单」查看回复。"}

@@ -1,4 +1,5 @@
 import { IdcardOutlined, ReloadOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -194,33 +195,35 @@ export default function MembershipOrdersPage() {
         </Button>,
       ]}
     >
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={12} md={6}>
-          <Card>
-            <Statistic title="累计支付订单" value={stats?.paid_orders ?? 0} />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card>
-            <Statistic
-              title="人民币净收入"
-              value={stats ? stats.revenue / 100 : 0}
-              precision={2}
-              prefix="¥"
-            />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card>
-            <Statistic title="有效会员" value={stats?.active_members ?? 0} />
-          </Card>
-        </Col>
-        <Col xs={12} md={6}>
-          <Card>
-            <Statistic title="退款订单" value={stats?.refunded ?? 0} />
-          </Card>
-        </Col>
-      </Row>
+      <QueryState label="订单统计" query={statsQuery}>
+        <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+          <Col xs={12} md={6}>
+            <Card>
+              <Statistic title="累计支付订单" value={stats?.paid_orders ?? 0} />
+            </Card>
+          </Col>
+          <Col xs={12} md={6}>
+            <Card>
+              <Statistic
+                title="人民币净收入"
+                value={stats ? stats.revenue / 100 : 0}
+                precision={2}
+                prefix="¥"
+              />
+            </Card>
+          </Col>
+          <Col xs={12} md={6}>
+            <Card>
+              <Statistic title="有效会员" value={stats?.active_members ?? 0} />
+            </Card>
+          </Col>
+          <Col xs={12} md={6}>
+            <Card>
+              <Statistic title="退款订单" value={stats?.refunded ?? 0} />
+            </Card>
+          </Col>
+        </Row>
+      </QueryState>
 
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
@@ -265,35 +268,38 @@ export default function MembershipOrdersPage() {
           <Select
             allowClear
             placeholder="渠道"
+            aria-label="订单渠道"
             style={{ width: 160 }}
             value={channel}
             onChange={(value) => {
               setChannel(value);
               setPage(1);
             }}
-            options={['wechat', 'alipay', 'apple'].map((value) => ({
+            options={['wechat', 'alipay', 'apple', 'points'].map((value) => ({
               value,
               label: channelLabels[value],
             }))}
           />
         </Space>
 
-        <Table
-          rowKey="id"
-          loading={ordersQuery.isLoading}
-          columns={columns}
-          dataSource={ordersQuery.data?.list ?? []}
-          tableLayout="fixed"
-          scroll={{ x: 869 }}
-          locale={{ emptyText: <Empty description="暂无订单" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
-          pagination={{
-            current: page,
-            pageSize: 20,
-            total: ordersQuery.data?.total ?? 0,
-            onChange: setPage,
-            showSizeChanger: false,
-          }}
-        />
+        <QueryState label="订单列表" query={ordersQuery}>
+          <Table
+            rowKey="id"
+            loading={ordersQuery.isLoading}
+            columns={columns}
+            dataSource={ordersQuery.data?.list ?? []}
+            tableLayout="fixed"
+            scroll={{ x: 869 }}
+            locale={{ emptyText: <Empty description="暂无订单" image={Empty.PRESENTED_IMAGE_SIMPLE} /> }}
+            pagination={{
+              current: page,
+              pageSize: 20,
+              total: ordersQuery.data?.total ?? 0,
+              onChange: setPage,
+              showSizeChanger: false,
+            }}
+          />
+        </QueryState>
       </Card>
     </PageContainer>
   );

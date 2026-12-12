@@ -204,9 +204,17 @@ func TestCashRefundLifecycleAPI(t *testing.T) {
 	replacement := create(300)
 	api.JSON("POST", replacement+"/finish", finishRefundRequest{Success: true, ChannelRefundNo: "receipt"}, nil)
 	api.Reject("POST", replacement+"/cancel", nil, 400)
-	var summary map[string]int64
+	var summary struct {
+		Pending    int64            `json:"pending_count"`
+		Count      int64            `json:"refunded_count"`
+		Amount     int64            `json:"refunded_amount"`
+		ByCurrency map[string]int64 `json:"refunded_by_currency"`
+	}
 	api.JSON("GET", refunds+"/summary", nil, &summary)
-	require.Equal(t, map[string]int64{"pending_count": 0, "refunded_amount": 300, "refunded_count": 1}, summary)
+	require.Zero(t, summary.Pending)
+	require.EqualValues(t, 1, summary.Count)
+	require.EqualValues(t, 300, summary.Amount)
+	require.Equal(t, map[string]int64{"CNY": 300}, summary.ByCurrency)
 	var order model.MembershipOrder
 	api.JSON("GET", "/admin/orders/paid", nil, &order)
 	require.Equal(t, model.OrderStatusPartiallyRefunded, order.Status)
@@ -274,4 +282,44 @@ func TestMembershipRequestValidation(t *testing.T) {
 			a.Reject(tc.method, tc.path, tc.body, 400)
 		})
 	}
+}
+
+func TestAdminRefundCurrenciesAndMissingOrders(t *testing.T) {
+	s, api := membershipAPI(t)
+	const path = "/admin/refunds"
+	orders := []model.MembershipOrder{
+		{OrderNo: "local", UserID: "reader", Currency: "CNY", Channel: model.ChannelWechat, Status: model.OrderStatusPaid},
+		{OrderNo: "foreign", UserID: "reader", Currency: "usd", Channel: model.ChannelApple, Status: model.OrderStatusPaid},
+	}
+	require.NoError(t, s.db.Create(&orders).Error)
+	rows := []model.RefundRecord{
+		{OrderID: orders[0].ID, OrderNo: "local", RefundNo: "one", Amount: 1200, Status: model.RefundStatusSuccess},
+		{OrderID: orders[1].ID, OrderNo: "foreign", RefundNo: "two", Channel: model.ChannelApple, Amount: 399, Status: model.RefundStatusSuccess},
+		{OrderID: orders[1].ID, OrderNo: "foreign", RefundNo: "three", Amount: 900, Status: model.RefundStatusPending},
+		{OrderID: orders[1].ID, OrderNo: "foreign", RefundNo: "four", Amount: 900, Status: model.RefundStatusFailed},
+		{OrderID: 999, OrderNo: "legacy", RefundNo: "orphan", Amount: 45, Status: model.RefundStatusSuccess},
+		{OrderID: 998, OrderNo: "points", RefundNo: "points", PointsRefund: 400, Status: model.RefundStatusSuccess},
+	}
+	require.NoError(t, s.db.Create(&rows).Error)
+	var result struct {
+		Pending    int64            `json:"pending_count"`
+		Count      int64            `json:"refunded_count"`
+		Amount     int64            `json:"refunded_amount"`
+		ByCurrency map[string]int64 `json:"refunded_by_currency"`
+	}
+	api.JSON("GET", path+"/summary", nil, &result)
+	require.EqualValues(t, 1, result.Pending)
+	require.EqualValues(t, 4, result.Count)
+	require.EqualValues(t, 1200, result.Amount)
+	require.Equal(t, map[string]int64{"CNY": 1200, "USD": 399, "": 45}, result.ByCurrency)
+	var page PageResult[RefundView]
+	api.JSON("GET", path+"?channel=apple&status=success&order_no=foreign", nil, &page)
+	require.EqualValues(t, 1, page.Total)
+	require.Len(t, page.List, 1)
+	require.Equal(t, "USD", page.List[0].Currency)
+	require.Equal(t, "two", page.List[0].RefundNo)
+	var detail RefundView
+	api.JSON("GET", path+"/orphan", nil, &detail)
+	require.Equal(t, "orphan", detail.RefundNo)
+	require.Empty(t, detail.Currency)
 }
