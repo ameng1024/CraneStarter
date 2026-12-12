@@ -23,6 +23,7 @@ var (
 	ErrOAuthDenied        = errors.New("oauth credentials rejected")
 	ErrOAuthUnavailable   = errors.New("oauth provider unavailable")
 	ErrOAuthTicketInvalid = errors.New("oauth ticket invalid or expired")
+	ErrOAuthPhoneRequired = errors.New("phone binding required")
 	ErrOAuthAlreadyBound  = errors.New("oauth identity already bound to another account")
 )
 
@@ -43,6 +44,7 @@ const (
 // 客户端再用 ticket + 短信验证码完成绑定。要求绑定手机号是国内上线的合规要求，
 // 也保证用户换了第三方账号还能靠手机号找回。
 type OAuthService interface {
+	LinkAccount(ctx context.Context, userID string, req *dto.OAuthLoginRequest) error
 	Login(ctx context.Context, req *dto.OAuthLoginRequest, ip string) (*dto.OAuthLoginResponse, error)
 	SendBindCode(ctx context.Context, req *dto.OAuthSendCodeRequest, ip string) (*dto.SendPhoneCodeResponse, error)
 	Bind(ctx context.Context, req *dto.OAuthBindRequest, ip string) (*dto.LoginResponse, error)
@@ -83,6 +85,47 @@ func newOAuthService(
 		cfg:         cfg,
 		providers:   providers,
 	}
+}
+
+func (s *oauthService) LinkAccount(ctx context.Context, userID string, req *dto.OAuthLoginRequest) error {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user == nil || user.Disabled {
+		return ErrAccountDisabled
+	}
+	if user.Phone == "" {
+		return ErrOAuthPhoneRequired
+	}
+	provider := s.providers[req.Provider]
+	if provider == nil {
+		return ErrOAuthNotConfigured
+	}
+	identity, err := provider.Exchange(ctx, oauth.Credentials{
+		Code: req.Code, AccessToken: req.AccessToken, OpenID: req.OpenID,
+	})
+	if err != nil {
+		return translateOAuthError(err)
+	}
+	binding, err := s.findBinding(ctx, identity)
+	if err != nil {
+		return err
+	}
+	if binding != nil {
+		if binding.UserID == userID {
+			return nil
+		}
+		return ErrOAuthAlreadyBound
+	}
+	own, err := s.accountRepo.GetBinding(ctx, userID, identity.Provider)
+	if err != nil {
+		return err
+	}
+	if own != nil {
+		return ErrBindingExists
+	}
+	return s.accountRepo.CreateOAuthBinding(ctx, oauthBinding(&model.UserBinding{ID: uuid.New().String()}, userID, identity))
 }
 
 func (s *oauthService) Login(ctx context.Context, req *dto.OAuthLoginRequest, ip string) (*dto.OAuthLoginResponse, error) {
@@ -288,7 +331,10 @@ func (s *oauthService) saveIdentityBinding(ctx context.Context, userID string, i
 		binding = &model.UserBinding{ID: uuid.New().String()}
 	}
 
-	now := time.Now()
+	return s.accountRepo.SaveBinding(ctx, oauthBinding(binding, userID, identity))
+}
+
+func oauthBinding(binding *model.UserBinding, userID string, identity *oauth.Identity) *model.UserBinding {
 	binding.UserID = userID
 	binding.Provider = identity.Provider
 	binding.OpenID = identity.OpenID
@@ -301,8 +347,8 @@ func (s *oauthService) saveIdentityBinding(ctx context.Context, userID string, i
 	binding.Account = clipRunes(binding.Account, 100)
 	binding.Nickname = clipRunes(identity.Nickname, 100)
 	binding.Avatar = clipRunes(identity.Avatar, avatarMaxLength)
-	binding.BoundAt = now
-	return s.accountRepo.SaveBinding(ctx, binding)
+	binding.BoundAt = time.Now()
+	return binding
 }
 
 // savePhoneBinding 手机号绑定是账户中心「已绑定手机号」的数据源。

@@ -152,6 +152,9 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 			account.POST("/bindings", middleware.Validation(&dto.BindProviderRequest{}), h.BindProvider)
 			account.DELETE("/bindings/:provider", h.UnbindProvider)
 			account.POST("/bindings/phone/code", middleware.Validation(&dto.SendCodeRequest{}), h.SendBindCode)
+			account.POST("/bindings/email/code", middleware.Validation(&dto.SendAccountEmailCodeRequest{}), h.SendAccountEmailCode)
+			account.POST("/bindings/email", middleware.Validation(&dto.BindAccountEmailRequest{}), h.BindAccountEmail)
+			account.POST("/bindings/oauth", middleware.Validation(&dto.OAuthLoginRequest{}), h.LinkAccountOAuth)
 
 			account.PUT("/password", middleware.Validation(&dto.ChangePasswordRequest{}), h.ChangePassword)
 

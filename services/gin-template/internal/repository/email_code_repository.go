@@ -16,6 +16,7 @@ type EmailCodeRepository interface {
 	CountSince(ctx context.Context, email string, since time.Time) (int64, error)
 	MarkUsed(ctx context.Context, id uint) error
 	IncreaseAttempts(ctx context.Context, id uint) error
+	BindAccountEmail(ctx context.Context, codeID uint, userID, email string, maxAttempts int) (bool, error)
 }
 
 type emailCodeRepository struct {
@@ -68,4 +69,33 @@ func (r *emailCodeRepository) IncreaseAttempts(ctx context.Context, id uint) err
 		Model(&model.EmailVerifyCode{}).
 		Where("id = ?", id).
 		UpdateColumn("attempts", gorm.Expr("attempts + 1")).Error
+}
+
+func (r *emailCodeRepository) BindAccountEmail(ctx context.Context, codeID uint, userID, email string, maxAttempts int) (bool, error) {
+	now := time.Now()
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		code := tx.Model(&model.EmailVerifyCode{}).
+			Where("id = ? AND used = ? AND expires_at > ? AND attempts < ?", codeID, false, now, maxAttempts).
+			Updates(map[string]any{"used": true, "used_at": now})
+		if code.Error != nil {
+			return code.Error
+		}
+		if code.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		user := tx.Model(&model.User{}).
+			Where("id = ? AND email = ? AND disabled = ?", userID, "", false).
+			Update("email", email)
+		if user.Error != nil {
+			return user.Error
+		}
+		if user.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
+	})
+	if err == gorm.ErrRecordNotFound {
+		return false, nil
+	}
+	return err == nil, err
 }

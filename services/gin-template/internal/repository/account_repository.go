@@ -4,12 +4,14 @@ import (
 	"context"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"aurvis.cn/crane-starter/gin-template/internal/model"
 )
 
 // AccountRepository 账户中心仓储接口
 type AccountRepository interface {
+	DeleteAccount(ctx context.Context, user *model.User) error
 	ListBindings(ctx context.Context, userID string) ([]*model.UserBinding, error)
 	GetBinding(ctx context.Context, userID, provider string) (*model.UserBinding, error)
 	GetBindingByAccount(ctx context.Context, provider, account string) (*model.UserBinding, error)
@@ -18,6 +20,7 @@ type AccountRepository interface {
 	GetBindingByOpenID(ctx context.Context, provider, openID string) (*model.UserBinding, error)
 	GetBindingByUnionID(ctx context.Context, provider, unionID string) (*model.UserBinding, error)
 	SaveBinding(ctx context.Context, binding *model.UserBinding) error
+	CreateOAuthBinding(ctx context.Context, binding *model.UserBinding) error
 	DeleteBinding(ctx context.Context, userID, provider string) error
 
 	ListNotifications(ctx context.Context, userID string) ([]*model.UserNotificationSetting, error)
@@ -90,6 +93,18 @@ func (r *accountRepository) SaveBinding(ctx context.Context, binding *model.User
 	return r.db.WithContext(ctx).Save(binding).Error
 }
 
+func (r *accountRepository) CreateOAuthBinding(ctx context.Context, binding *model.UserBinding) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var user model.User
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id = ? AND disabled = ? AND phone <> ?", binding.UserID, false, "").
+			First(&user).Error; err != nil {
+			return err
+		}
+		return tx.Create(binding).Error
+	})
+}
+
 func (r *accountRepository) DeleteBinding(ctx context.Context, userID, provider string) error {
 	return r.db.WithContext(ctx).
 		Where("user_id = ? AND provider = ?", userID, provider).
@@ -115,4 +130,26 @@ func (r *accountRepository) SaveNotification(ctx context.Context, item *model.Us
 	}
 	existing.Enabled = item.Enabled
 	return r.db.WithContext(ctx).Save(&existing).Error
+}
+
+// DeleteAccount releases the login identifiers and removes bindings in the same transaction as deletion.
+func (r *accountRepository) DeleteAccount(ctx context.Context, user *model.User) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		updated := tx.Model(&model.User{}).
+			Where("id = ? AND username = ? AND password = ? AND role <> ?", user.ID, user.Username, user.Password, model.RoleSystem).
+			Updates(map[string]any{
+				"username": "deleted_" + user.ID, "email": "deleted-" + user.ID + "@deleted.local",
+				"phone": "", "nickname": "已注销用户", "password": "", "password_strength": "",
+			})
+		if updated.Error != nil {
+			return updated.Error
+		}
+		if updated.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		if err := tx.Where("user_id = ?", user.ID).Delete(&model.UserBinding{}).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&model.User{}, "id = ?", user.ID).Error
+	})
 }

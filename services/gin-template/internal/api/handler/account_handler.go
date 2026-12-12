@@ -77,8 +77,8 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 		switch err {
 		case service.ErrUserNotFound:
 			response.NotFound(c, "user not found")
-		case service.ErrUserExists:
-			response.BadRequest(c, "邮箱已被其他账号使用")
+		case service.ErrEmailVerificationRequired:
+			response.BadRequest(c, "请在账号与安全中验证并绑定邮箱")
 		default:
 			response.InternalError(c, err)
 		}
@@ -415,4 +415,58 @@ func (h *Handler) UploadAvatar(c *gin.Context) {
 		return
 	}
 	response.Success(c, profile)
+}
+
+func (h *Handler) SendAccountEmailCode(c *gin.Context) {
+	userID, ok := currentUserID(c)
+	if !ok {
+		return
+	}
+	if !authWriteLimiter.Allow("bind-email-code:" + c.ClientIP()) {
+		response.Error(c, 429, "请求过于频繁，请稍后再试")
+		return
+	}
+	req := middleware.MustGetRequest[dto.SendAccountEmailCodeRequest](c)
+	ticket, err := h.authService.SendAccountEmailCode(c.Request.Context(), userID, req.Email, c.ClientIP())
+	if err != nil {
+		writeAccountEmailError(c, err)
+		return
+	}
+	response.Success(c, ticket)
+}
+
+func (h *Handler) BindAccountEmail(c *gin.Context) {
+	userID, ok := currentUserID(c)
+	if !ok {
+		return
+	}
+	if !authWriteLimiter.Allow("bind-email:" + c.ClientIP()) {
+		response.Error(c, 429, "请求过于频繁，请稍后再试")
+		return
+	}
+	req := middleware.MustGetRequest[dto.BindAccountEmailRequest](c)
+	if err := h.authService.BindAccountEmail(c.Request.Context(), userID, req.Email, req.Code); err != nil {
+		writeAccountEmailError(c, err)
+		return
+	}
+	response.Success(c, gin.H{"bound": true})
+}
+
+func writeAccountEmailError(c *gin.Context, err error) {
+	switch {
+	case errors.Is(err, service.ErrAccountEmailAlreadyBound):
+		response.BadRequest(c, "当前账号已绑定邮箱")
+	case errors.Is(err, service.ErrEmailTaken):
+		response.BadRequest(c, "该邮箱已被其他账号使用")
+	case errors.Is(err, service.ErrCodeInvalid):
+		response.BadRequest(c, "验证码错误或已过期，请重新获取")
+	case errors.Is(err, service.ErrCodeTooFrequent), errors.Is(err, service.ErrCodeTooMany):
+		response.Error(c, 429, "验证码发送过于频繁，请稍后再试")
+	case errors.Is(err, service.ErrMailNotConfigured):
+		response.Error(c, 503, "邮件服务未配置，暂时无法发送验证码")
+	case errors.Is(err, service.ErrUserNotFound):
+		response.NotFound(c, "账号不存在")
+	default:
+		response.InternalError(c, err)
+	}
 }

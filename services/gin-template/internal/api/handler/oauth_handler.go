@@ -133,3 +133,29 @@ func writeOAuthError(c *gin.Context, err error) {
 		response.InternalError(c, err)
 	}
 }
+
+func (h *Handler) LinkAccountOAuth(c *gin.Context) {
+	userID, ok := currentUserID(c)
+	if !ok {
+		return
+	}
+	if !authWriteLimiter.Allow("link-oauth:" + c.ClientIP()) {
+		response.Error(c, 429, "请求过于频繁，请稍后再试")
+		return
+	}
+	req := middleware.MustGetRequest[dto.OAuthLoginRequest](c)
+	if err := h.oauthService.LinkAccount(c.Request.Context(), userID, req); err != nil {
+		switch {
+		case errors.Is(err, service.ErrOAuthPhoneRequired):
+			response.BadRequest(c, "请先绑定手机号")
+		case errors.Is(err, service.ErrBindingExists):
+			response.BadRequest(c, "当前账号已绑定该登录方式")
+		case errors.Is(err, service.ErrOAuthAlreadyBound):
+			response.BadRequest(c, "该第三方账号已绑定到其他账号")
+		default:
+			writeOAuthError(c, err)
+		}
+		return
+	}
+	response.Success(c, gin.H{"bound": true})
+}

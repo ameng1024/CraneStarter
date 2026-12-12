@@ -96,6 +96,8 @@ func (s *accountService) GetProfile(ctx context.Context, userID string) (*dto.Pr
 	return s.toProfile(ctx, user)
 }
 
+var ErrEmailVerificationRequired = errors.New("email verification required")
+
 func (s *accountService) UpdateProfile(ctx context.Context, userID string, req *dto.UpdateProfileRequest) (*dto.ProfileResponse, error) {
 	user, err := s.userRepo.GetByID(ctx, userID)
 	if err != nil {
@@ -106,14 +108,7 @@ func (s *accountService) UpdateProfile(ctx context.Context, userID string, req *
 	}
 
 	if req.Email != nil && *req.Email != user.Email {
-		existing, err := s.userRepo.GetByEmail(ctx, *req.Email)
-		if err != nil {
-			return nil, err
-		}
-		if existing != nil && existing.ID != user.ID {
-			return nil, ErrUserExists
-		}
-		user.Email = *req.Email
+		return nil, ErrEmailVerificationRequired
 	}
 	if req.Nickname != nil {
 		user.Nickname = *req.Nickname
@@ -276,20 +271,8 @@ func (s *accountService) Bind(ctx context.Context, userID string, req *dto.BindP
 		binding.OpenID = phone
 		binding.Nickname = phone
 
-	case model.BindingProviderWeChat, model.BindingProviderQQ:
-		// 真实环境这里应使用 OAuth 授权码换取 openid；当前为联调用模拟授权，
-		// 前端会把用户在对接页拿到的授权码透传进来，没有则直接模拟一个账号。
-		nickname := req.Nickname
-		if nickname == "" {
-			if req.Provider == model.BindingProviderWeChat {
-				nickname = "微信用户"
-			} else {
-				nickname = "QQ 用户"
-			}
-		}
-		binding.OpenID = uuid.New().String()
-		binding.Account = nickname
-		binding.Nickname = nickname
+	default:
+		return nil, ErrOAuthDenied
 	}
 
 	if err := s.accountRepo.SaveBinding(ctx, binding); err != nil {
@@ -654,29 +637,5 @@ func (s *accountService) DeleteAccount(ctx context.Context, userID string, req *
 		return ErrInvalidPassword
 	}
 
-	suffix := user.ID
-	if len(suffix) > 8 {
-		suffix = suffix[:8]
-	}
-	user.Username = "deleted_" + suffix
-	user.Email = "deleted-" + user.ID + "@deleted.local"
-	// 释放手机号：注销后同一个号可以重新注册 / 绑定
-	user.Phone = ""
-	user.Nickname = "已注销用户"
-	user.Password = "" // pragma: allowlist secret
-	user.PasswordStrength = ""
-	if err := s.userRepo.Update(ctx, user); err != nil {
-		return err
-	}
-	// 绑定关系也一并清掉，否则账户中心仍显示旧手机号
-	if err := s.accountRepo.DeleteBinding(ctx, user.ID, model.BindingProviderPhone); err != nil {
-		return err
-	}
-	if err := s.accountRepo.DeleteBinding(ctx, user.ID, model.BindingProviderWeChat); err != nil {
-		return err
-	}
-	if err := s.accountRepo.DeleteBinding(ctx, user.ID, model.BindingProviderQQ); err != nil {
-		return err
-	}
-	return s.userRepo.Delete(ctx, user.ID)
+	return s.accountRepo.DeleteAccount(ctx, user)
 }

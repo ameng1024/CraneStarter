@@ -51,6 +51,8 @@ type AuthService interface {
 	// SendCode 发送邮箱验证码，scene 区分找回密码（reset）与注册（register）
 	SendCode(ctx context.Context, req *dto.SendEmailCodeRequest, ip string) (*dto.SendEmailCodeResponse, error)
 	ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) error
+	SendAccountEmailCode(ctx context.Context, userID, email, ip string) (*dto.SendEmailCodeResponse, error)
+	BindAccountEmail(ctx context.Context, userID, email, code string) error
 
 	// 手机号验证码：登录 / 注册 / 重置密码共用同一个腾讯云模板
 	SendPhoneCode(ctx context.Context, req *dto.SendPhoneCodeRequest, ip string) (*dto.SendPhoneCodeResponse, error)
@@ -162,6 +164,10 @@ func (s *authService) SendCode(
 	if scene == "" {
 		scene = EmailCodeSceneReset
 	}
+	return s.sendEmailCode(ctx, email, scene, ip)
+}
+
+func (s *authService) sendEmailCode(ctx context.Context, email, scene, ip string) (*dto.SendEmailCodeResponse, error) {
 	resp := &dto.SendEmailCodeResponse{
 		ExpiresIn: int(EmailCodeTTL.Seconds()),
 		Cooldown:  int(EmailCodeCooldown.Seconds()),
@@ -174,7 +180,7 @@ func (s *authService) SendCode(
 
 	// 注册场景要说清「已注册」，否则用户填了验证码才被告知重名，体验太差；
 	// 找回密码场景仍然不提示未注册，避免账号枚举。
-	if scene == EmailCodeSceneRegister && user != nil {
+	if (scene == EmailCodeSceneRegister || strings.HasPrefix(scene, accountEmailScenePrefix)) && user != nil {
 		return nil, ErrEmailTaken
 	}
 
@@ -221,6 +227,8 @@ func (s *authService) SendCode(
 	subject := "CraneStarter 找回密码验证码"
 	if scene == EmailCodeSceneRegister {
 		subject = "CraneStarter 注册验证码"
+	} else if strings.HasPrefix(scene, accountEmailScenePrefix) {
+		subject = "CraneStarter 绑定邮箱验证码"
 	}
 	if s.mailer.Enabled() {
 		if err := s.mailer.Send(email, subject, resetCodeEmailHTML(code, int(EmailCodeTTL.Minutes()), scene)); err != nil {
@@ -238,6 +246,68 @@ func (s *authService) SendCode(
 	}
 
 	return resp, nil
+}
+
+const accountEmailScenePrefix = "b:"
+
+var ErrAccountEmailAlreadyBound = errors.New("account already has an email")
+
+func (s *authService) accountEmailScene(userID string) string {
+	return accountEmailScenePrefix + hashCode(s.cfg.JWT.Secret, userID)[:18]
+}
+
+func (s *authService) SendAccountEmailCode(ctx context.Context, userID, email, ip string) (*dto.SendEmailCodeResponse, error) {
+	if err := s.checkAccountEmailUnbound(ctx, userID); err != nil {
+		return nil, err
+	}
+	return s.sendEmailCode(ctx, normalizeEmail(email), s.accountEmailScene(userID), ip)
+}
+
+func (s *authService) BindAccountEmail(ctx context.Context, userID, email, code string) error {
+	if err := s.checkAccountEmailUnbound(ctx, userID); err != nil {
+		return err
+	}
+	email = normalizeEmail(email)
+	owner, err := s.userRepo.GetByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	if owner != nil {
+		return ErrEmailTaken
+	}
+	record, err := s.codeRepo.Latest(ctx, email, s.accountEmailScene(userID))
+	if err != nil {
+		return err
+	}
+	if record == nil || record.Used || time.Now().After(record.ExpiresAt) || record.Attempts >= EmailCodeMaxAttempts {
+		return ErrCodeInvalid
+	}
+	if record.CodeHash != hashCode(s.cfg.JWT.Secret, code) {
+		_ = s.codeRepo.IncreaseAttempts(ctx, record.ID)
+		return ErrCodeInvalid
+	}
+	bound, err := s.codeRepo.BindAccountEmail(ctx, record.ID, userID, email, EmailCodeMaxAttempts)
+	if err != nil {
+		return err
+	}
+	if !bound {
+		return ErrCodeInvalid
+	}
+	return nil
+}
+
+func (s *authService) checkAccountEmailUnbound(ctx context.Context, userID string) error {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user == nil {
+		return ErrUserNotFound
+	}
+	if user.Email != "" {
+		return ErrAccountEmailAlreadyBound
+	}
+	return nil
 }
 
 // consumeEmailCode 校验并消费一次性邮箱验证码（注册场景）
@@ -540,6 +610,9 @@ func resetCodeEmailHTML(code string, ttlMinutes int, scene string) string {
 	if scene == EmailCodeSceneRegister {
 		title = "注册验证码"
 		desc = "你正在注册 CraneStarter 账号"
+	} else if strings.HasPrefix(scene, accountEmailScenePrefix) {
+		title = "绑定邮箱验证码"
+		desc = "你正在为 CraneStarter 账号绑定邮箱"
 	}
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html lang="zh-CN"><body style="margin:0;padding:32px;background:#f5f0e6;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#151917;">

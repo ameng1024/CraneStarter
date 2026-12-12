@@ -20,6 +20,7 @@ import (
 
 // fakeOAuthService 记收入参，按预设返回
 type fakeOAuthService struct {
+	service.OAuthService
 	loginResp *dto.OAuthLoginResponse
 	loginErr  error
 	sendResp  *dto.SendPhoneCodeResponse

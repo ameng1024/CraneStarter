@@ -40,6 +40,15 @@ type UpdateProfileRequest struct {
 	Tags      *[]ProfileTag `json:"tags" binding:"omitempty,dive"`
 }
 
+type SendAccountEmailCodeRequest struct {
+	Email string `json:"email" binding:"required,email,max=100"`
+}
+
+type BindAccountEmailRequest struct {
+	Email string `json:"email" binding:"required,email,max=100"`
+	Code  string `json:"code" binding:"required,len=6,numeric"`
+}
+
 // ChangePasswordRequest 修改密码
 type ChangePasswordRequest struct {
 	OldPassword string `json:"old_password" binding:"required"`
@@ -71,7 +80,7 @@ type BindingItem struct {
 
 // BindProviderRequest 绑定请求
 type BindProviderRequest struct {
-	Provider string `json:"provider" binding:"required,oneof=phone wechat qq"`
+	Provider string `json:"provider" binding:"required,oneof=phone"`
 	Code     string `json:"code" binding:"omitempty"`
 	Phone    string `json:"phone" binding:"omitempty"`
 	Nickname string `json:"nickname" binding:"omitempty"`

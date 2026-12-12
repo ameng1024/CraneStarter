@@ -72,7 +72,12 @@ func (r *fakeOAuthUserRepo) CountByRole(_ context.Context, _ string) (int64, err
 
 // fakeOAuthAccountRepo 内存版账户中心仓储，只管绑定。
 type fakeOAuthAccountRepo struct {
+	repository.AccountRepository
 	bindings []*model.UserBinding
+}
+
+func (r *fakeOAuthAccountRepo) CreateOAuthBinding(ctx context.Context, binding *model.UserBinding) error {
+	return r.SaveBinding(ctx, binding)
 }
 
 func (r *fakeOAuthAccountRepo) ListBindings(_ context.Context, userID string) ([]*model.UserBinding, error) {
@@ -557,4 +562,29 @@ func TestClipRunes(t *testing.T) {
 	assert.Equal(t, "小明…", clipRunes("小明和小红", 3))
 	assert.Equal(t, 5, len([]rune(clipRunes("字一二三四五六七八九十", 5))))
 	assert.Equal(t, "", clipRunes("", 5))
+}
+
+func TestLinkOAuthAccountChecksOwnership(t *testing.T) {
+	ctx := context.Background()
+	provider := &fakeOAuthProvider{identity: weChatIdentity}
+	svc, users, bindings := newTestOAuthService(t, provider)
+	seedOAuthUser(t, users, "a", "13800000000")
+	seedOAuthUser(t, users, "b", "13900000000")
+	seedOAuthUser(t, users, "email-only", "")
+	req := &dto.OAuthLoginRequest{Provider: oauth.ProviderWeChat, Code: "verified-code"}
+
+	require.ErrorIs(t, svc.LinkAccount(ctx, "email-only", req), ErrOAuthPhoneRequired)
+	require.NoError(t, svc.LinkAccount(ctx, "a", req))
+	require.NoError(t, svc.LinkAccount(ctx, "a", req))
+	require.ErrorIs(t, svc.LinkAccount(ctx, "b", req), ErrOAuthAlreadyBound)
+	require.Len(t, bindings.bindings, 1)
+	assert.Equal(t, "a", bindings.bindings[0].UserID)
+	assert.Equal(t, weChatIdentity.OpenID, bindings.bindings[0].OpenID)
+
+	other := *weChatIdentity
+	other.OpenID = "different-openid"
+	other.UnionID = ""
+	provider.identity = &other
+	require.ErrorIs(t, svc.LinkAccount(ctx, "a", req), ErrBindingExists)
+	require.Len(t, bindings.bindings, 1)
 }
