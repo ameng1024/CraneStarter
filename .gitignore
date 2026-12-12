@@ -14,11 +14,13 @@ xcuserdata/
 
 # Swift Package Manager
 .build/
+.build-device/
 .swiftpm/
 
 # Android / Gradle
 .gradle/
 .kotlin/
+.mimosa/
 **/build/
 local.properties
 .idea/
