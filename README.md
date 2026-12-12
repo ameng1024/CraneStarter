@@ -12,7 +12,7 @@
 | 环境配置（Debug/Release） | `AppConfig` | `AppConfig` + BuildConfig | `AppConfig` |
 | 网络层（统一 `code/message/data` 契约） | `APIClient` actor | `ApiClient` + OkHttp | `HttpClient` |
 | Token 存储 | Keychain + `SessionStore` | DataStore + `SessionStore` | Preferences + `SessionStore` |
-| 账号体系（仅登录，注册 / 找回跳官网） | `Core/Auth` + `Features/Profile/LoginView` | `feature/auth/LoginScreen` | `core/AuthRepository` + `pages/LoginPage` |
+| 账号体系 | `Core/Auth` + `Features/Profile/LoginView`（仅登录） | `feature/auth`（登录 / 注册 / 重置密码 / 账号安全） | `core/AuthRepository` + `pages/LoginPage`（仅登录） |
 | 401 统一处理 | `APIClient` 回调 → 清 Token + 顶部提示 | `ApiClient` 回调 → 清 DataStore + Snackbar | `HttpClient` 回调 → 清 Preferences + 我的页提示条 |
 | 偏好设置 | `SettingsStore` | `SettingsStore` | `SettingsStore` |
 | 外观（跟随系统/浅色/深色） | ✅ | ✅ | ✅ |
@@ -29,11 +29,13 @@
 - 能力 `feature/playground`：对齐 Compose / Flutter / 鸿蒙三个参考项目后收下来的三章（核心、导航、拓展），每条都能点进一个可运行示例。
 - 组件 `feature/components`：通用组件陈列位，暂时留空，接入组件库后按分类铺开。
 - 业务 `feature/business`：产品主流程的落点，暂时留空，业务页面定下来直接接进这条导航。
-- 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录、下方还有注册入口（跳官网）；登录后展示服务端返回的昵称、邮箱和角色胶囊（普通用户 / 管理员），退出登录走 `/auth/logout` 后再清本机 Token；下面是设置、帮助中心、意见反馈、关于我们。
-- 账号 `feature/auth`：**原生端只做登录**，只有 `LoginScreen` 一页，分「密码登录 / 验证码登录」，分别走 `/auth/login`、`/auth/phone/code` + `/auth/phone/login`。注册（`/register`）、找回密码（`/forgot-password`）属非常见流程，一律用浏览器打开官网页完成，App 内不放这两类页面——这是项目约定，新增功能时不要往原生端补注册页。校验口径与后端 binding 对齐，放在 `AuthValidation`，单测在 `AuthValidationTest`；Token 与账号摘要一起落 DataStore。
-- 设置 `feature/settings`：主题、语言、清缓存三张卡由 `SettingsCards` 提供，能力页拓展章节复用同一份实现；调试包额外显示环境、API、Bundle ID。
+- 我的 `feature/profile`：可直接上线的个人信息页。未登录点卡片去登录、下方还有注册入口（App 内注册页）；登录后展示服务端返回的昵称、邮箱和角色胶囊（普通用户 / 管理员），退出登录走 `/auth/logout` 后再清本机 Token；下面是设置、帮助中心、意见反馈、关于我们。
+- 账号 `feature/auth`：登录相关的页面照 [CoolMallKotlin](https://github.com/Joker-x-dev/CoolMallKotlin) 的登录模块移植（MIT，许可文本在 `apps/CraneAndroid/licenses/`）。`LoginScreen` 是入口页，下面六页：`AccountLoginScreen` 账号密码登录走 `/auth/login`（用户名、邮箱、手机号都能登，手机号要放 `phone` 字段）；`SmsLoginScreen` 走 `/auth/phone/code` + `/auth/phone/login`；`RegisterScreen` 走 `/auth/phone/register`（注册即登录，不设密码）；`ResetPasswordScreen` 手机号走 `/auth/phone/password/reset`、邮箱走 `/auth/password/reset`；`AccountSecurityScreen` 走 `/account/overview`、改密码、绑定手机（改密后服务端会让所有登录态失效，页面直接清本机登录态）；`OAuthBindPhoneScreen` 是微信 / QQ 第一次登录时的绑定手机号页，走 `/auth/oauth/phone/code` + `/auth/oauth/bind`。注册和重置密码从 2026-12-12 起是 App 内页面，不再跳官网；iOS、鸿蒙仍然只做登录。协议是文字链接（「登录即代表您已阅读并同意」），没有勾选框。微信 / QQ 登录是真的：SDK 授权后把凭据交给后端核实（`POST /auth/oauth/login`），这个身份第一次使用时要先绑定手机号；密钥只在后端。AppID 用 Gradle 属性 `craneWeChatAppId` / `craneQqAppId` 配，没配的渠道点了提示暂未开放。微信 SDK 在 Maven Central 上；QQ 互联 SDK 不在，要把官网下载的 `open_sdk_lite.jar` 放进 `apps/CraneAndroid/app/libs/` 才会启用 QQ 登录代码（见同目录 README）。支付宝不做。iOS、鸿蒙的第三方登录还没接。校验口径与后端 binding 对齐，放在 `AuthValidation`，单测在 `AuthValidationTest` / `LoginPayloadTest`；Token 与账号摘要一起落 DataStore。
+- 设置 `feature/settings`：账号与安全、外观与语言（夜间模式 / 主题颜色 / 语言，都从底部单选弹层里选）、通用三组卡片，协议文件统一放在「关于我们」。主题颜色是 Ant Design 的九个预设主色，取值在 `core/design/BrandPalettes.kt`。能力页拓展章用的 `SettingsCards` 是另一套把开关直接摆在卡片上的实现；调试包额外显示环境、API、Bundle ID。
+- 引导页 `feature/guide`：首次启动先看四页引导（多端一致、常用页面、真实接口、外观），看完或跳过后记进 DataStore（`guide_completed`），以后不再出现；设置 → 通用 → 「应用引导」可以重看，重看时盖在当前页面上，看完回到原处。插图用 Compose 画，没有位图。
 - 我的 → 帮助中心 `feature/help`：就地展开的常见问题 + 邮件联系（邮箱取 `AppConfig.supportEmail`）。
-- 我的 → 意见反馈 `feature/feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
+- 我的 → 意见反馈 `feature/feedback`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。输入区用 `core/design` 的 `CraneTextField`（填充式、不描边、12 圆角，标签在上方，与 iOS、鸿蒙同款）；键盘弹出时页面让位，提交按钮能滚到键盘上方。
+- 我的 → 关于我们 `feature/about`：顶部是缓慢流动的极光动画，往上滚时淡出缩小、顶栏标题浮现（照青商城的关于页移植）；下面是支持入口和全部协议文件。极光由主界面画在最底层，所以能一直铺到状态栏底下；应用名称 / 版本号 / 版本代码那一块不在页面上重复展示，版本只在 Logo 下面写一行。
 - 示例页 `feature/demo`：网络四态、分页、Room、本地存储、带参跳转、结果回传、登录拦截各一页。
 - 能力：`core/state`（四态）、`core/paging`（分页器）、`core/database`（Room）、`core/storage`（DataStore + 文件缓存）、`core/navigation`（`@Serializable` 路由）。
 - 底部导航只在四个一级页面出现，其余页面隐藏，返回手势与返回键仍走同一条返回栈。

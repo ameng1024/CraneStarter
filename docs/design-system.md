@@ -74,7 +74,7 @@
 
 ## 其他端
 
-- Android：颜色取 Ant Design 默认色系（antd 6 `theme.getDesignToken()` 的取值）填入 Material 角色，定义在 `core/design/Theme.kt`，业务代码走 `MaterialTheme.colorScheme`；形状与边框按 Material 3 规格，阶梯在 `core/design/Shape.kt`（卡片 medium、图标底 small、输入框与菜单 extraSmall、按钮胶囊）。卡片是白色容器加 12 圆角，不描边。关键取值：主色 `#1677FF` / 暗 `#1668DC`，页面 `#F5F5F5` / `#000000`，卡片 `#FFFFFF` / `#141414`，文字 `rgba(0,0,0,0.88)` / `rgba(255,255,255,0.85)`，描边 `#D9D9D9` / `#424242`，分割线 `#F0F0F0` / `#303030`，成功 `#52C41A` / `#49AA19`，警告 `#FAAD14` / `#D89614`，错误 `#FF4D4F` / `#DC4446`；success / warning 在 `core/design/Color.kt`。设置里可以把主色换成 Ant Design 的另外八个预设主色（极客蓝、紫、洋红、青、绿、金、橙、红），每个主色按同一套规则生成品牌角色，取值在 `core/design/BrandPalettes.kt`：青、绿、金、橙的按钮文字换成深色，当正文色用的 `secondary` 退到更深的一阶，保证白底上看得清。登录页的输入框是只有底线的样式，拿到焦点时底线变主色。
+- Android：颜色取 Ant Design 默认色系（antd 6 `theme.getDesignToken()` 的取值）填入 Material 角色，定义在 `core/design/Theme.kt`，业务代码走 `MaterialTheme.colorScheme`；形状与边框按 Material 3 规格，阶梯在 `core/design/Shape.kt`（卡片 medium、图标底 small、菜单 extraSmall、按钮胶囊）。卡片是白色容器加 12 圆角，不描边。关键取值：主色 `#1677FF` / 暗 `#1668DC`，页面 `#F5F5F5` / `#000000`，卡片 `#FFFFFF` / `#141414`，文字 `rgba(0,0,0,0.88)` / `rgba(255,255,255,0.85)`，描边 `#D9D9D9` / `#424242`，分割线 `#F0F0F0` / `#303030`，成功 `#52C41A` / `#49AA19`，警告 `#FAAD14` / `#D89614`，错误 `#FF4D4F` / `#DC4446`；success / warning 在 `core/design/Color.kt`。设置里可以把主色换成 Ant Design 的另外八个预设主色（极客蓝、紫、洋红、青、绿、金、橙、红），每个主色按同一套规则生成品牌角色，取值在 `core/design/BrandPalettes.kt`：青、绿、金、橙的按钮文字换成深色，当正文色用的 `secondary` 退到更深的一阶，保证白底上看得清。登录页的输入框是只有底线的样式，拿到焦点时底线变主色；卡片里的表单输入区（`core/design/TextFields.kt` 的 `CraneTextField`）是填充式，和 iOS、鸿蒙一致：`surfaceContainerHighest` 底色、medium 圆角、不描边，标签在输入区上方，拿到焦点时底部出现一条主色线。
 - HarmonyOS：`entry/src/main/resources/base/element/color.json` 与 `dark/element/color.json`，用 `$r('app.color.xxx')`。
 
 ## 通用组件
