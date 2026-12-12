@@ -12,11 +12,12 @@ import {
   useIntl,
   useModel,
 } from '@umijs/max';
-import { Alert, App, Form, Tabs } from 'antd';
+import { Alert, App, Checkbox, Form, Modal, Tabs } from 'antd';
 import { createStyles } from 'antd-style';
 import React, { startTransition, useState } from 'react';
 import { Footer } from '@/components';
 import { login } from '@/services/ant-design-pro/api';
+import { getToken } from '@/services/crane/http';
 import { sendLoginCode } from '@/services/crane/account';
 import Settings from '../../../../config/defaultSettings';
 
@@ -58,6 +59,14 @@ const useStyles = createStyles(({ token }) => {
         backgroundColor: token.colorBgTextHover,
       },
     },
+    legalLink: {
+      border: 0,
+      padding: 0,
+      color: token.colorLink,
+      background: 'transparent',
+      cursor: 'pointer',
+      '&:hover': { textDecoration: 'underline' },
+    },
     container: {
       display: 'flex',
       flexDirection: 'column',
@@ -98,36 +107,68 @@ const LoginMessage: React.FC<{
 const Login: React.FC = () => {
   const [userLoginState, setUserLoginState] = useState<API.LoginResult>({});
   const [type, setType] = useState<string>('account');
+  const [agreed, setAgreed] = useState(false);
+  const [reading, setReading] = useState<'user-agreement' | 'privacy-policy'>();
+  const [busy, setBusy] = useState(false);
   const [form] = Form.useForm();
   const { initialState, setInitialState } = useModel('@@initialState');
   const { styles } = useStyles();
   const { message } = App.useApp();
   const intl = useIntl();
 
+  const terms = intl.formatMessage({
+    id: 'pages.login.terms',
+    defaultMessage: '用户协议',
+  });
+  const privacy = intl.formatMessage({
+    id: 'pages.login.privacy',
+    defaultMessage: '隐私政策',
+  });
+  const readerTitle = reading === 'user-agreement' ? terms : privacy;
   const fetchUserInfo = async () => {
     const userInfo = await initialState?.fetchUserInfo?.();
-    if (userInfo) {
+    if (userInfo && getToken()) {
       startTransition(() => {
         setInitialState((s) => ({
           ...s,
           currentUser: userInfo,
         }));
       });
+      return true;
     }
+    return false;
   };
 
   const handleSubmit = async (values: API.LoginParams) => {
+    if (!agreed || busy) return;
+    setBusy(true);
     try {
       setUserLoginState({});
       // 登录
-      const msg = await login({ ...values, type });
+      const msg = await login(
+        type === 'mobile'
+          ? { type, phone: values.phone, captcha: values.captcha }
+          : {
+              type,
+              username: values.username?.trim(),
+              password: values.password,
+            },
+      );
       if (msg.status === 'ok') {
         const defaultLoginSuccessMessage = intl.formatMessage({
           id: 'pages.login.success',
           defaultMessage: '登录成功！',
         });
+        if (!(await fetchUserInfo())) {
+          message.error(
+            intl.formatMessage({
+              id: 'pages.login.profileFailed',
+              defaultMessage: '未能读取账号信息，请重试',
+            }),
+          );
+          return;
+        }
         message.success(defaultLoginSuccessMessage);
-        await fetchUserInfo();
         const urlParams = new URL(window.location.href).searchParams;
         const redirectUrl = getSafeRedirectUrl(urlParams.get('redirect'));
         // 用 SPA 跳转而不是整页刷新：currentUser 已写入 initialState，
@@ -141,6 +182,8 @@ const Login: React.FC = () => {
       message.error(
         error instanceof Error ? error.message : '登录失败，请重试！',
       );
+    } finally {
+      setBusy(false);
     }
   };
   const { status, errorMessage } = userLoginState;
@@ -165,6 +208,7 @@ const Login: React.FC = () => {
       >
         <LoginForm
           form={form}
+          submitter={{ submitButtonProps: { disabled: !agreed || busy } }}
           contentStyle={{
             minWidth: 280,
             maxWidth: '75vw',
@@ -172,7 +216,7 @@ const Login: React.FC = () => {
           logo={
             <img
               alt="CraneStarter"
-              src="/crane-logo.png"
+              src="/admin/crane-logo.png"
               style={{ height: 44, borderRadius: 10 }}
             />
           }
@@ -311,6 +355,7 @@ const Login: React.FC = () => {
                   prefix: <LockOutlined />,
                 }}
                 captchaProps={{
+                  disabled: !agreed || busy,
                   size: 'large',
                 }}
                 placeholder={intl.formatMessage({
@@ -340,6 +385,7 @@ const Login: React.FC = () => {
                   },
                 ]}
                 onGetCaptcha={async (phone) => {
+                  if (!agreed || busy) return;
                   try {
                     const result = await sendLoginCode(phone);
                     if (result.code) {
@@ -362,7 +408,50 @@ const Login: React.FC = () => {
               />
             </>
           )}
+          <div style={{ marginBottom: 20, fontSize: 13 }}>
+            <Checkbox
+              checked={agreed}
+              disabled={busy}
+              onChange={(event) => setAgreed(event.target.checked)}
+            >
+              <FormattedMessage
+                id="pages.login.agreement"
+                defaultMessage="我已阅读并同意"
+              />
+            </Checkbox>
+            <button
+              className={styles.legalLink}
+              type="button"
+              onClick={() => setReading('user-agreement')}
+            >
+              {terms}
+            </button>
+            {' · '}
+            <button
+              className={styles.legalLink}
+              type="button"
+              onClick={() => setReading('privacy-policy')}
+            >
+              {privacy}
+            </button>
+          </div>
         </LoginForm>
+        <Modal
+          title={readerTitle}
+          open={!!reading}
+          onCancel={() => setReading(undefined)}
+          footer={null}
+          destroyOnHidden
+          width={760}
+        >
+          {reading && (
+            <iframe
+              title={readerTitle}
+              src={`/legal/${reading}`}
+              style={{ width: '100%', height: '68vh', border: 0 }}
+            />
+          )}
+        </Modal>
       </div>
       <Footer />
     </div>

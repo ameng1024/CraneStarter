@@ -1,4 +1,4 @@
-import { api, getToken, setToken } from './http';
+import { api, clearToken, getToken, setToken } from './http';
 import type {
   AccountOverview,
   AccountProfile,
@@ -46,11 +46,15 @@ export const sendLoginCode = (phone: string) =>
   );
 
 export function logout() {
-  async function run() {
-    await api(`${BASE}/auth/logout`, { method: 'POST', skipAuthRedirect: true });
-  }
-  // 当前后端 JWT 无状态，退出只需清理本地凭证；接口失败也不阻塞前端登出
-  return run().catch(() => undefined);
+  if (!getToken()) return;
+  // api reads the current credential synchronously. Never clear a newer login on completion.
+  const pending = api(`${BASE}/auth/logout`, {
+    method: 'POST',
+    timeout: 3500,
+    skipAuthRedirect: true,
+  });
+  clearToken();
+  return pending.catch(() => undefined);
 }
 
 export const isLoggedIn = () => Boolean(getToken());

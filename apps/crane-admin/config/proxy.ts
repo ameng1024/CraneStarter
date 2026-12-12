@@ -19,6 +19,10 @@ const API_TARGET = process.env.ADMIN_API_TARGET || 'http://127.0.0.1:8080';
 
 export default {
   dev: {
+    '/legal/': {
+      target: process.env.ADMIN_WEB_TARGET || 'http://127.0.0.1:3000',
+      changeOrigin: true,
+    },
     '/admin/api/': {
       target: API_TARGET,
       changeOrigin: true,

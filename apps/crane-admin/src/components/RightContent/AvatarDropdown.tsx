@@ -7,7 +7,7 @@ import { history, useModel } from '@umijs/max';
 import type { MenuProps } from 'antd';
 import { Spin } from 'antd';
 import React, { startTransition } from 'react';
-import { outLogin } from '@/services/ant-design-pro/api';
+import { logout } from '@/services/crane/account';
 import HeaderDropdown from '../HeaderDropdown';
 
 type GlobalHeaderRightProps = {
@@ -35,22 +35,13 @@ const menuItems: MenuProps['items'] = [
   },
 ];
 
-const loginOut = async () => {
-  try {
-    await outLogin();
-  } catch {
-    // Local logout has already cleared user state; redirect should still proceed.
-  }
+const loginOut = () => {
+  void logout();
   const { search, pathname } = history.location;
-  const urlParams = new URL(window.location.href).searchParams;
-  const searchParams = new URLSearchParams({
-    redirect: pathname + search,
-  });
-  const redirect = urlParams.get('redirect');
-  if (pathname.replace(/\/+$/, '') !== '/user/login' && !redirect) {
+  if (pathname.replace(/\/+$/, '') !== '/user/login') {
     history.replace({
       pathname: '/user/login',
-      search: searchParams.toString(),
+      search: new URLSearchParams({ redirect: pathname + search }).toString(),
     });
   }
 };

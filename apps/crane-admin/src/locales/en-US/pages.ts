@@ -1,4 +1,8 @@
 export default {
+  'pages.login.agreement': 'I have read and agree to the',
+  'pages.login.terms': 'User Agreement',
+  'pages.login.privacy': 'Privacy Policy',
+  'pages.login.profileFailed': 'Unable to load your profile. Try again.',
   'pages.layouts.userLayout.title':
     'Ant Design is the most influential web design specification in Xihu district',
   'pages.login.accountLogin.tab': 'Account Login',

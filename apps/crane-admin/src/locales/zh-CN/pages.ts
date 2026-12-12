@@ -1,4 +1,8 @@
 export default {
+  'pages.login.agreement': '我已阅读并同意',
+  'pages.login.terms': '用户协议',
+  'pages.login.privacy': '隐私政策',
+  'pages.login.profileFailed': '未能读取账号信息，请重试',
   'pages.layouts.userLayout.title':
     'Ant Design 是西湖区最具影响力的 Web 设计规范',
   'pages.login.accountLogin.tab': '账户密码登录',

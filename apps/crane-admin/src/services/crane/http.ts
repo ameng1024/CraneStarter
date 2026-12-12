@@ -61,6 +61,12 @@ export async function api<T>(
   const { skipAuthRedirect, headers, ...rest } = options;
   const token = getToken();
 
+  const expire = () => {
+    if (!token || token !== getToken()) return;
+    clearToken();
+    if (!skipAuthRedirect) redirectToLogin();
+  };
+
   const response = await request<ApiEnvelope<T>>(url, {
     ...rest,
     skipErrorHandler: true,
@@ -68,6 +74,9 @@ export async function api<T>(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
+  }).catch((error: { response?: { status?: number } }) => {
+    if (error?.response?.status === 401) expire();
+    throw error;
   });
 
   if (!response || typeof response.code !== 'number') {
@@ -75,12 +84,7 @@ export async function api<T>(
   }
 
   if (response.code !== 0) {
-    if (response.code === 401) {
-      clearToken();
-      if (!skipAuthRedirect) {
-        redirectToLogin();
-      }
-    }
+    if (response.code === 401) expire();
     throw new ApiError(response.code, response.message || '请求失败');
   }
 
