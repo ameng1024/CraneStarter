@@ -25,10 +25,10 @@ class SettingsViewModel(private val cache: FileCache) : ViewModel() {
         }
     }
 
-    fun clearCache() {
-        viewModelScope.launch {
-            withContext(Dispatchers.IO) { cache.clear() }
-            _cacheSizeBytes.value = withContext(Dispatchers.IO) { cache.sizeBytes() }
-        }
+    suspend fun clearCache(): Boolean = withContext(Dispatchers.IO) {
+        val cleared = cache.clear()
+        val remaining = cache.sizeBytes()
+        _cacheSizeBytes.value = remaining
+        cleared && remaining == 0L
     }
 }

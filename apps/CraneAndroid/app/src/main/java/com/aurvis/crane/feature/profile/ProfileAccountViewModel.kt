@@ -7,11 +7,9 @@ import com.aurvis.crane.feature.auth.AccountSecurity
 import com.aurvis.crane.feature.auth.AuthRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 data class ProfileUiState(
@@ -32,10 +30,9 @@ class ProfileAccountViewModel(private val repository: AuthRepository) : ViewMode
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
     private var detailsJob: Job? = null
-    private var saveDelay: Job? = null
 
     fun load() {
-        if (_state.value.loading || _state.value.saving || saveDelay?.isActive == true) return
+        if (_state.value.loading || _state.value.saving) return
         _state.value = _state.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
@@ -66,47 +63,23 @@ class ProfileAccountViewModel(private val repository: AuthRepository) : ViewMode
         }
     }
 
-    fun editNickname(value: String) {
-        _state.value = _state.value.copy(nicknameDraft = value, saveError = null)
-        scheduleSave()
+    fun editNickname(value: String?) {
+        if (!_state.value.saving) _state.value = _state.value.copy(nicknameDraft = value, saveError = null)
     }
 
-    fun retryNickname() {
-        _state.value = _state.value.copy(saveError = null)
-        scheduleSave()
-    }
-
-    private fun scheduleSave() {
-        saveDelay?.cancel()
+    fun saveNickname() {
         val current = _state.value
-        val draft = current.nicknameDraft ?: return
-        if (current.saving || !draft.isValidNickname() || draft.trim() == current.profile?.nickname) return
-
-        saveDelay = viewModelScope.launch {
-            delay(600)
-            state.first { !it.loading }
-            saveNickname(draft.trim())
-        }
-    }
-
-    private fun saveNickname(nickname: String) {
-        val current = _state.value
-        if (current.saving || current.profile?.nickname == nickname) return
-        _state.value = current.copy(saving = true)
-        // 请求发出后不取消，后续输入排队，避免旧请求覆盖新昵称。
+        val nickname = current.nicknameDraft?.trim() ?: return
+        if (current.saving || current.loading || !nickname.isValidNickname() || current.profile?.nickname == nickname) return
+        _state.value = current.copy(saving = true, saveError = null)
         viewModelScope.launch {
             try {
                 val profile = repository.updateNickname(nickname)
-                _state.value = _state.value.copy(profile = profile, saving = false)
+                _state.value = _state.value.copy(profile = profile, saving = false, nicknameDraft = null)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                val latest = _state.value
-                _state.value = latest.copy(
-                    saving = false,
-                    saveError = if (latest.nicknameDraft?.trim() == nickname) repository.messageOf(error) else null,
-                )
+                _state.value = _state.value.copy(saving = false, saveError = repository.messageOf(error))
             }
-            if (_state.value.nicknameDraft?.trim() != nickname) scheduleSave()
         }
     }
 }

@@ -53,6 +53,7 @@ func InitDB(cfg *config.Config) (*gorm.DB, error) {
 	// 自动迁移
 	if err := db.AutoMigrate(
 		&model.User{},
+		&model.RevokedSession{},
 		&model.UserBinding{},
 		&model.UserNotificationSetting{},
 		&model.VerifyCode{},

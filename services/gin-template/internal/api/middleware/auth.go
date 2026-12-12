@@ -15,7 +15,7 @@ import (
 
 // SessionValidator 校验 token 是否仍然可用（账号存在、未禁用、版本号一致）。
 // 传 nil 表示只验签名与过期时间，不做服务端吊销校验。
-type SessionValidator func(ctx context.Context, userID string, tokenVersion int) error
+type SessionValidator func(ctx context.Context, userID string, tokenVersion int, sessionID string) error
 
 // Auth JWT 认证中间件
 // validate 非空时会查库确认账号状态和 token 版本，用来支持禁用账号与登录态吊销
@@ -52,10 +52,12 @@ func Auth(cfg *config.Config, validate SessionValidator) gin.HandlerFunc {
 
 // checkSession 统一处理吊销 / 禁用 / 账号不存在三种情况；返回 false 表示已写响应并中断
 func checkSession(c *gin.Context, validate SessionValidator, claims *jwt.Claims) bool {
+	c.Set("sessionID", claims.ID)
+	c.Set("sessionExpires", claims.ExpiresAt.Time)
 	if validate == nil {
 		return true
 	}
-	err := validate(c.Request.Context(), claims.UserID, claims.Version)
+	err := validate(c.Request.Context(), claims.UserID, claims.Version, claims.ID)
 	switch {
 	case err == nil:
 		return true

@@ -90,6 +90,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val clearedMessage = stringResource(R.string.settings_cache_cleared)
+    val failedMessage = stringResource(R.string.cache_clear_failed)
+    var clearing by remember { mutableStateOf(false) }
     var confirmClearCache by rememberSaveable { mutableStateOf(false) }
     var showAppearanceSheet by rememberSaveable { mutableStateOf(false) }
     var showThemeColorSheet by rememberSaveable { mutableStateOf(false) }
@@ -155,7 +157,7 @@ fun SettingsScreen(
                 ListRow(
                     title = stringResource(R.string.extension_clear_cache),
                     trailingText = Formatter.formatShortFileSize(context, cacheSize),
-                    onClick = { confirmClearCache = true },
+                    onClick = { if (!clearing) confirmClearCache = true },
                 )
                 ListRowDivider()
                 ListRow(
@@ -238,8 +240,11 @@ fun SettingsScreen(
                 TextButton(
                     onClick = {
                         confirmClearCache = false
-                        viewModel.clearCache()
-                        scope.launch { snackbarHostState.showSnackbar(clearedMessage) }
+                        clearing = true
+                        scope.launch {
+                            val success = try { viewModel.clearCache() } finally { clearing = false }
+                            snackbarHostState.showSnackbar(if (success) clearedMessage else failedMessage)
+                        }
                     },
                 ) {
                     Text(

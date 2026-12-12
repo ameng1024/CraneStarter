@@ -1,11 +1,14 @@
 package jwt
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 var (
@@ -34,6 +37,7 @@ func GenerateToken(userID, username, role string, tokenVersion int, secret strin
 		Role:     role,
 		Version:  tokenVersion,
 		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        uuid.NewString(),
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Duration(expireSeconds) * time.Second)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 			NotBefore: jwt.NewNumericDate(time.Now()),
@@ -65,6 +69,13 @@ func ParseToken(tokenString, secret string) (*Claims, error) {
 	}
 
 	if claims, ok := token.Claims.(*Claims); ok && token.Valid {
+		if claims.ExpiresAt == nil {
+			return nil, ErrTokenInvalid
+		}
+		// Existing tokens predate jti. Hash the signed header and payload only.
+		if claims.ID == "" {
+			claims.ID = fmt.Sprintf("legacy-%x", sha256.Sum256([]byte(token.Raw[:strings.LastIndexByte(token.Raw, '.')])))
+		}
 		return claims, nil
 	}
 

@@ -36,8 +36,7 @@ class AppContainer(context: Context) {
         baseUrl = AppConfig.apiBaseUrl,
         tokenProvider = { session.currentToken() },
         onUnauthorized = {
-            session.save(token = null)
-            sessionExpired.tryEmit(Unit)
+            if (session.clearIfCurrent(it)) sessionExpired.tryEmit(Unit)
         },
     )
     val presence = PresenceReporter(appContext, api, session)

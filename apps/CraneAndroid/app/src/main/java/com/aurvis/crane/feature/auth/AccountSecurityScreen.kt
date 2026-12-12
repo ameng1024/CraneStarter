@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountSecurityScreen(
+    loggedIn: Boolean,
     repository: AuthRepository,
     thirdPartyLogin: ThirdPartyLogin,
     onBack: () -> Unit,
@@ -144,6 +145,15 @@ fun AccountSecurityScreen(
             }
             null -> Unit
         }
+    }
+
+    if (!loggedIn) {
+        LaunchedEffect(state.submitting, state.notice) {
+            if (!state.submitting && state.notice != AccountNotice.PasswordChanged &&
+                state.notice != AccountNotice.Deleted
+            ) onBack()
+        }
+        return
     }
 
     Scaffold(

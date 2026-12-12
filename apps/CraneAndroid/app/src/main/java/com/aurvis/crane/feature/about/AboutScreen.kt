@@ -390,14 +390,18 @@ private fun AboutScrollContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            FilingLine(
-                text = AppConfig.icpLicense,
-                onClick = { if (!context.openWebPage(WebLinks.icpQuery)) noBrowserHint() },
-            )
-            FilingLine(
-                text = AppConfig.policeRecord,
-                onClick = { if (!context.openWebPage(WebLinks.policeQuery)) noBrowserHint() },
-            )
+            if (AppConfig.icpCode.matches(Regex("[0-9]+"))) {
+                FilingLine(
+                    text = AppConfig.icpLicense,
+                    onClick = { if (!context.openWebPage(WebLinks.icpQuery)) noBrowserHint() },
+                )
+            }
+            if (AppConfig.policeCode.matches(Regex("[0-9]+"))) {
+                FilingLine(
+                    text = AppConfig.policeRecord,
+                    onClick = { if (!context.openWebPage(WebLinks.policeQuery)) noBrowserHint() },
+                )
+            }
             Text(
                 text = stringResource(R.string.about_copyright, AppConfig.copyright),
                 modifier = Modifier.padding(top = 6.dp),

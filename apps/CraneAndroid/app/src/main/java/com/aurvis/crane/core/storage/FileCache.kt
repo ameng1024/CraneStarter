@@ -15,14 +15,11 @@ class FileCache(context: Context) {
             .sumOf { it.length() }
     }
 
-    fun clear() {
-        runCatching {
-            directory.deleteRecursively()
-        }.onFailure {
-            AppLog.w("Cache clear failed: ${it.message}")
-        }
-        directory.mkdirs()
-    }
+    fun clear(): Boolean = runCatching {
+        !directory.exists() || directory.deleteRecursively()
+    }.onFailure {
+        AppLog.w("Cache clear failed: ${it.message}")
+    }.getOrDefault(false)
 
     /** 写入一段文本，返回写入后的字节数；失败返回 null。 */
     fun write(name: String, content: String): Long? = runCatching {

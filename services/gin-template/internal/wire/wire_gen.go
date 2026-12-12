@@ -57,7 +57,7 @@ func InitializeApp() (*App, error) {
 	mediaRepository := ProvideMediaRepository(db)
 	mediaService := ProvideMediaService(mediaRepository)
 	dashboardService := ProvideDashboardService(db, service)
-	handler := ProvideHandler(userService, authService, oAuthService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service, membershipService, rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService)
+	handler := ProvideHandler(db, userService, authService, oAuthService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, service, membershipService, rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService)
 	messagecenterService := ProvideMessageCenter(db, sender, config)
 	app := NewApp(handler, messagecenterService, membershipService)
 	return app, nil

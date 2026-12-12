@@ -2,6 +2,8 @@ package com.aurvis.crane.feature.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,9 +20,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -38,16 +37,14 @@ import com.aurvis.crane.core.design.LoadingState
 import com.aurvis.crane.core.design.PageTopBar
 
 @Composable
-fun EditProfileScreen(viewModel: ProfileAccountViewModel, onBack: () -> Unit) {
+fun EditProfileScreen(onOpenSecurity: () -> Unit, viewModel: ProfileAccountViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var showNicknameSheet by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel) { viewModel.loadDetails() }
 
     val profile = state.profile
     val security = state.security
     val detailsError = state.detailsError
     val saveError = state.saveError
-    val notBound = stringResource(R.string.account_not_bound)
     Column(Modifier.fillMaxSize()) {
         PageTopBar(title = stringResource(R.string.profile_edit_title), onBack = onBack)
         Column(
@@ -66,17 +63,19 @@ fun EditProfileScreen(viewModel: ProfileAccountViewModel, onBack: () -> Unit) {
                         ProfileDetailRow(
                             title = stringResource(R.string.account_nickname),
                             value = profile.nickname.ifBlank { "—" },
-                            onClick = { showNicknameSheet = true },
+                            onClick = { viewModel.editNickname(profile.nickname) },
                         )
                         ListRowDivider()
                         ProfileDetailRow(
                             stringResource(R.string.account_phone),
-                            (security?.phone ?: profile.phone).ifBlank { notBound },
+                            (security?.phone ?: profile.phone).ifBlank { stringResource(R.string.account_bind_phone) },
+                            onClick = onOpenSecurity.takeIf { (security?.phone ?: profile.phone).isBlank() },
                         )
                         ListRowDivider()
                         ProfileDetailRow(
                             stringResource(R.string.account_security_email),
-                            (security?.email ?: profile.email).ifBlank { notBound },
+                            (security?.email ?: profile.email).ifBlank { stringResource(R.string.account_bind_email) },
+                            onClick = onOpenSecurity.takeIf { (security?.email ?: profile.email).isBlank() },
                         )
                         ListRowDivider()
                         ProfileDetailRow(
@@ -88,9 +87,6 @@ fun EditProfileScreen(viewModel: ProfileAccountViewModel, onBack: () -> Unit) {
                     if (detailsError != null) {
                         ErrorState(message = detailsError, onRetry = viewModel::loadDetails)
                     }
-                    if (!showNicknameSheet && saveError != null) {
-                        ErrorState(message = saveError, onRetry = viewModel::retryNickname)
-                    }
                 }
                 detailsError != null -> ErrorState(message = detailsError, onRetry = viewModel::loadDetails)
                 else -> LoadingState()
@@ -98,15 +94,15 @@ fun EditProfileScreen(viewModel: ProfileAccountViewModel, onBack: () -> Unit) {
         }
     }
 
-    if (profile != null && showNicknameSheet) {
+    if (profile != null && state.nicknameDraft != null) {
         NicknameSheet(
             value = state.nicknameDraft ?: profile.nickname,
             currentNickname = profile.nickname,
-            saving = state.saving,
+            saving = state.saving || state.loading,
             error = saveError,
             onValueChange = viewModel::editNickname,
-            onRetry = viewModel::retryNickname,
-            onDismiss = { showNicknameSheet = false },
+            onSave = viewModel::saveNickname,
+            onDismiss = { viewModel.editNickname(null) },
         )
     }
 }
@@ -138,7 +134,7 @@ private fun NicknameSheet(
     saving: Boolean,
     error: String?,
     onValueChange: (String) -> Unit,
-    onRetry: () -> Unit,
+    onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val invalid = value.trim() != currentNickname && !value.isValidNickname()
@@ -169,7 +165,13 @@ private fun NicknameSheet(
             }
             if (error != null) {
                 Text(error, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.action_cancel)) }
+                Button(
+                    onClick = onSave,
+                    enabled = !saving && !invalid && value.trim() != currentNickname,
+                ) { Text(stringResource(R.string.profile_save)) }
             }
         }
     }

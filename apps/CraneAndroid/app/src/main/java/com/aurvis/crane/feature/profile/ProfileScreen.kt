@@ -16,7 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -79,6 +79,7 @@ fun ProfileScreen(
     versionName: String,
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
+    signingOut: Boolean,
     onSignOut: () -> Unit,
     onEditProfile: () -> Unit,
     onOpenMessages: () -> Unit,
@@ -88,25 +89,28 @@ fun ProfileScreen(
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmSignOut by remember(viewModel) { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
-    var unread by remember(loggedIn, sessionProfile?.username) { mutableIntStateOf(0) }
+    var unread by remember(viewModel) { mutableIntStateOf(0) }
 
-    LaunchedEffect(lifecycleOwner, loggedIn, sessionProfile?.username) {
+    var badgeFailed by remember(viewModel) { mutableStateOf(false) }
+    var badgeAttempt by remember(viewModel) { mutableIntStateOf(0) }
+    LaunchedEffect(lifecycleOwner, loggedIn, viewModel, badgeAttempt) {
         if (loggedIn) {
             lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 try {
                     unread = messages.unreadCount()
+                    badgeFailed = false
                 } catch (_: ApiError) {
-                    // A failed badge refresh should not affect the account card.
+                    badgeFailed = true
                 }
             }
         }
     }
 
     // 登录态变化时重新拉资料：刚登录进来就能看到昵称与邮箱。
-    LaunchedEffect(loggedIn) {
+    LaunchedEffect(loggedIn, viewModel) {
         if (loggedIn) viewModel.load()
     }
 
@@ -152,6 +156,15 @@ fun ProfileScreen(
             onEditProfile = onEditProfile,
         )
 
+        if (loggedIn && (state.error != null || badgeFailed)) {
+            TextButton(onClick = {
+                if (state.error != null) viewModel.load()
+                if (badgeFailed) badgeAttempt++
+            }) {
+                Text(stringResource(if (state.error != null) R.string.profile_retry else R.string.badge_retry))
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionHeader(stringResource(R.string.profile_section_service))
 
@@ -188,8 +201,9 @@ fun ProfileScreen(
         if (loggedIn) {
             CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 ProfileEntry(
-                    icon = Icons.Filled.ExitToApp,
-                    title = stringResource(R.string.profile_sign_out),
+                    icon = Icons.AutoMirrored.Filled.ExitToApp,
+                    title = stringResource(if (signingOut) R.string.profile_exiting else R.string.profile_sign_out),
+                    enabled = !signingOut,
                     onClick = { confirmSignOut = true },
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -356,6 +370,7 @@ private fun ProfileEntry(
     onClick: () -> Unit,
     tint: Color = MaterialTheme.colorScheme.secondary,
     subtitle: String? = null,
+    enabled: Boolean = true,
 ) {
     SettingsRow(
         icon = icon,
@@ -364,7 +379,7 @@ private fun ProfileEntry(
         tint = tint,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = CraneSpacing.card, vertical = 13.dp),
     )
 }

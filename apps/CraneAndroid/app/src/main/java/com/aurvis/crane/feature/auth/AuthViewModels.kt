@@ -324,7 +324,6 @@ class AccountSecurityViewModel(private val repository: AuthRepository) : ViewMod
         // 改密后服务端会让所有登录态失效，本机也直接清掉，由页面带着用户回到登录状态
         submit(notice = AccountNotice.PasswordChanged, reload = false) {
             repository.changePassword(oldPassword, newPassword)
-            repository.clearSession()
         }
     }
 

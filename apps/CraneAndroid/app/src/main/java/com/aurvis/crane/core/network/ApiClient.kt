@@ -25,8 +25,13 @@ class ApiClient(
     baseUrl: String,
     private val tokenProvider: suspend () -> String?,
     /** 401 统一出口：清登录态并提示重新登录，业务层不用各写一遍。 */
-    private val onUnauthorized: suspend () -> Unit = {},
+    private val onUnauthorized: suspend (String) -> Unit = {},
 ) {
+    private suspend fun expire(token: String?): Nothing {
+        if (token != null) onUnauthorized(token)
+        throw ApiError.Unauthorized
+    }
+
     private val base = baseUrl.toHttpUrl()
     private val json = Json {
         ignoreUnknownKeys = true
@@ -38,6 +43,17 @@ class ApiClient(
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
+
+    private val exitClient = client.newBuilder().callTimeout(4, TimeUnit.SECONDS).build()
+
+    // Logout must never pick up a newer credential after local sign-out.
+    suspend fun revoke(token: String) {
+        acknowledge("POST", "/api/v1/auth/logout", "{}", token, exitClient)
+    }
+
+    suspend fun reportOffline(token: String, body: String) {
+        acknowledge("POST", "/api/v1/presence/offline", body, token, exitClient)
+    }
 
     suspend fun <T> get(
         path: String,
@@ -65,11 +81,21 @@ class ApiClient(
 
     suspend fun patchAck(path: String) = acknowledge("PATCH", path)
 
-    private suspend fun acknowledge(method: String, path: String, body: String? = null) {
-        val text = fetch(method, path, body, emptyMap())
+    private suspend fun acknowledge(method: String, path: String, body: String? = null) =
+        acknowledge(method, path, body, tokenProvider(), client)
+
+    private suspend fun acknowledge(
+        method: String,
+        path: String,
+        body: String?,
+        token: String?,
+        transport: OkHttpClient,
+    ) {
+        val text = fetch(method, path, body, emptyMap(), token, transport)
         try {
             val envelope = json.parseToJsonElement(text).jsonObject
             val code = envelope["code"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0
+            if (code == 401 && token != null) expire(token)
             if (code != 0) {
                 throw ApiError.Business(code, envelope["message"]?.jsonPrimitive?.contentOrNull.orEmpty())
             }
@@ -88,9 +114,11 @@ class ApiClient(
         query: Map<String, String>,
         deserializer: KSerializer<T>,
     ): T {
-        val text = fetch(method, path, body, query)
+        val token = tokenProvider()
+        val text = fetch(method, path, body, query, token)
         return try {
             val envelope = json.decodeFromString(ApiEnvelope.serializer(deserializer), text)
+            if (envelope.code == 401 && token != null) expire(token)
             if (envelope.code != 0) {
                 throw ApiError.Business(envelope.code, envelope.message)
             }
@@ -109,6 +137,8 @@ class ApiClient(
         path: String,
         body: String?,
         query: Map<String, String>,
+        attachedToken: String?,
+        transport: OkHttpClient = client,
     ): String = withContext(Dispatchers.IO) {
         val url = base.newBuilder()
             .addPathSegments(path.trim('/'))
@@ -119,7 +149,6 @@ class ApiClient(
             .url(url)
             .header("Accept", "application/json")
 
-        val attachedToken = tokenProvider()?.takeIf { it.isNotBlank() }
         attachedToken?.let { builder.header("Authorization", "Bearer $it") }
 
         when (method) {
@@ -133,18 +162,11 @@ class ApiClient(
 
         val startedAt = System.currentTimeMillis()
         try {
-            client.newCall(builder.build()).execute().use { response ->
+            transport.newCall(builder.build()).execute().use { response ->
                 val text = response.body.string()
                 AppLog.d("$method ${url.encodedPath} -> ${response.code} ${System.currentTimeMillis() - startedAt}ms")
 
-                if (response.code == 401) {
-                    // 只有带着 Token 还被拒才是登录态失效；登录接口 401 是账号密码错误。
-                    if (attachedToken != null) {
-                        AppLog.d("Unauthorized, clearing session")
-                        onUnauthorized()
-                    }
-                    throw ApiError.Unauthorized
-                }
+                if (response.code == 401) expire(attachedToken)
                 if (!response.isSuccessful) {
                     throw ApiError.Http(response.code, parseMessage(text) ?: "HTTP ${response.code}")
                 }

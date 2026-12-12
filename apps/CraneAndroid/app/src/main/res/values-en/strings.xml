@@ -66,7 +66,7 @@
     <string name="extension_theme">Theme</string>
     <string name="extension_language">Language</string>
     <string name="extension_clear_cache">Clear cache</string>
-    <string name="demo_clear_cache_subtitle">API responses and temp files</string>
+    <string name="demo_clear_cache_subtitle">Local storage demo files</string>
     <string name="appearance_system">System</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
@@ -243,17 +243,17 @@
 
     <!-- Settings: clear cache -->
     <string name="settings_clear_cache_title">Clear cache</string>
-    <string name="settings_clear_cache_message">This deletes API responses and temp files. Your session and preferences stay.</string>
+    <string name="settings_clear_cache_message">Remove local storage demo files? Your account and preferences will be kept.</string>
     <string name="settings_cache_cleared">Cache cleared</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_confirm">Confirm</string>
 
     <!-- Help -->
     <string name="help_section_more">More help</string>
-    <string name="help_more_feedback_hint">Pick a type, describe the steps, we will follow up</string>
+    <string name="help_more_feedback_hint">Leave contact details so we can reply.</string>
     <string name="help_more_website">Website</string>
     <string name="help_faq_4_q">The cache keeps growing, what should I do?</string>
-    <string name="help_faq_4_a">Open Profile → Settings → Clear cache to remove API responses and temp files. Your account and preferences are untouched.</string>
+    <string name="help_faq_4_a">Go to Profile → Settings → Clear cache to remove local storage demo files. Your account and preferences are kept.</string>
     <string name="help_faq_5_q">How do I report a problem or suggest a feature?</string>
     <string name="help_faq_5_a">Open Profile → Feedback, choose a type and describe the steps. If the network is down you can email us instead.</string>
 
@@ -412,4 +412,10 @@
     <!-- About: app info card and the privacy section -->
     <string name="about_section_privacy">Privacy &amp; terms</string>
     <string name="about_version_value">Version %1$s</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_retry">Profile refresh failed. Tap to retry.</string>
+    <string name="badge_retry">Unread count unavailable. Tap to retry.</string>
+    <string name="cache_clear_failed">Some cached files remain. Try again.</string>
+    <string name="profile_exiting">Signing out…</string>
+    <string name="profile_logout_failed">Could not clear the local session. Try again.</string>
 </resources>

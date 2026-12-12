@@ -2,6 +2,7 @@ package wire
 
 import (
 	"github.com/google/wire"
+	"gorm.io/gorm"
 
 	"aurvis.cn/crane-starter/gin-template/internal/api/handler"
 	"aurvis.cn/crane-starter/gin-template/internal/membership"
@@ -17,7 +18,7 @@ var HandlerSet = wire.NewSet(
 )
 
 // ProvideHandler 提供主 Handler
-func ProvideHandler(
+func ProvideHandler(db *gorm.DB,
 	userService service.UserService,
 	authService service.AuthService,
 	oauthService service.OAuthService,
@@ -37,5 +38,5 @@ func ProvideHandler(
 	pointsService *points.Service,
 ) *handler.Handler {
 	return handler.NewHandler(userService, authService, oauthService, accountService, articleService, siteAssetService, appVersionService, feedbackService, uploader, presenceService, membershipService,
-		rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService)
+		rbacService, auditService, dictionaryService, mediaService, dashboardService, pointsService).WithSessionDB(db)
 }

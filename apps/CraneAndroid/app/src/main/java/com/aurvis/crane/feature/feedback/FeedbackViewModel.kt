@@ -21,7 +21,7 @@ class FeedbackViewModel(private val repository: FeedbackRepository) : ViewModel(
     val state: StateFlow<FeedbackUiState> = _state.asStateFlow()
 
     fun submit(kind: FeedbackKind, content: String, contact: String) {
-        if (_state.value.submitting) return
+        if (_state.value.submitting || _state.value.submitted || !FeedbackRepository.valid(content, contact)) return
         _state.value = FeedbackUiState(submitting = true)
         viewModelScope.launch {
             _state.value = try {

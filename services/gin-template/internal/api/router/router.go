@@ -77,7 +77,8 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 			auth.POST("/oauth/login", middleware.Validation(&dto.OAuthLoginRequest{}), h.OAuthLogin)
 			auth.POST("/oauth/phone/code", middleware.Validation(&dto.OAuthSendCodeRequest{}), h.OAuthSendCode)
 			auth.POST("/oauth/bind", middleware.Validation(&dto.OAuthBindRequest{}), h.OAuthBind)
-			auth.POST("/logout", middleware.Auth(cfg, h.CheckSession), h.Logout)
+			// Allow repeated logout of a signed, unexpired session. This route only revokes itself.
+			auth.POST("/logout", middleware.Auth(cfg, nil), h.Logout)
 		}
 
 		// 文件上传（对象存储）

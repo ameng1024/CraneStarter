@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
@@ -128,8 +128,9 @@ private const val AUTH_ROUTES = 6
 @Composable
 fun CraneApp(container: AppContainer) {
     val navController = rememberNavController()
-    val token by container.session.token.collectAsStateWithLifecycle(initialValue = null)
-    val sessionProfile by container.session.profile.collectAsStateWithLifecycle(initialValue = null)
+    val session by container.session.snapshot.collectAsStateWithLifecycle(initialValue = null)
+    val token = session?.token
+    val sessionProfile = session?.profile
     val loggedIn = !token.isNullOrBlank()
     val profileViewModelKey = "profile-${token.hashCode()}"
     val profileViewModelFactory = remember(container.auth) {
@@ -137,6 +138,8 @@ fun CraneApp(container: AppContainer) {
     }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    var signingOut by remember(token) { mutableStateOf(false) }
+    val signOutFailed = stringResource(R.string.profile_logout_failed)
     val sessionExpiredText = stringResource(R.string.auth_session_expired)
 
     // 任一接口带着 Token 被 401：容器已清登录态，这里只负责提示一次。
@@ -212,17 +215,36 @@ fun CraneApp(container: AppContainer) {
             destination.hasRoute<AuthOAuthBindRoute>()
     } == true
 
+    fun requireLogin(target: String) {
+        navController.navigate(AuthLoginRoute) { launchSingleTop = true }
+        navController.currentBackStackEntry?.savedStateHandle?.set("afterLogin", target)
+    }
+
     fun leaveAuth() {
+        var target: String? = null
         var remaining = AUTH_ROUTES
         while (remaining-- > 0 && onAuthRoute()) {
-            navController.popBackStack()
+            val entry = navController.currentBackStackEntry
+            if (entry?.destination?.hasRoute<AuthLoginRoute>() == true) {
+                target = entry.savedStateHandle.remove<String>("afterLogin")
+            }
+            if (!navController.popBackStack()) break
+        }
+        when (target) {
+            "security" -> navController.navigate(AccountSecurityRoute)
+            "messages" -> navController.navigate(MessagesRoute)
         }
     }
 
     // 登录、注册成功后的收尾：补一次在线心跳，再退出登录流程
-    val onSignedIn: () -> Unit = {
-        scope.launch { container.presence.beat() }
-        leaveAuth()
+    var completingLogin by rememberSaveable { mutableStateOf(false) }
+    val onSignedIn: () -> Unit = { completingLogin = true }
+    LaunchedEffect(completingLogin, loggedIn) {
+        if (completingLogin && loggedIn) {
+            completingLogin = false
+            scope.launch { container.presence.beat() }
+            leaveAuth()
+        }
     }
 
     CraneBackground {
@@ -270,7 +292,7 @@ fun CraneApp(container: AppContainer) {
                             NavigationBarItem(
                                 selected = onCapabilities,
                                 onClick = { switchTab(PlaygroundRoute) },
-                                icon = { Icon(Icons.Filled.List, contentDescription = null) },
+                                icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
                                 label = { Text(stringResource(R.string.tab_capabilities)) },
                                 colors = itemColors,
                             )
@@ -348,13 +370,29 @@ fun CraneApp(container: AppContainer) {
                             versionName = container.config.versionName,
                             onSignIn = { navController.navigate(AuthLoginRoute) },
                             onSignUp = { navController.navigate(AuthRegisterRoute) },
-                            onSignOut = { scope.launch { container.auth.logout() } },
+                            signingOut = signingOut,
+                            onSignOut = {
+                                if (!signingOut && token != null) {
+                                    signingOut = true
+                                    scope.launch {
+                                        try {
+                                            container.auth.logout(token)
+                                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            snackbarHostState.showSnackbar(signOutFailed)
+                                        } finally {
+                                            signingOut = false
+                                        }
+                                    }
+                                }
+                            },
                             onEditProfile = {
                                 navController.navigate(EditProfileRoute) { launchSingleTop = true }
                             },
                             onOpenMessages = {
-                                navController.navigate(MessagesRoute)
-                                if (!loggedIn) navController.navigate(AuthLoginRoute)
+                                if (loggedIn) navController.navigate(MessagesRoute)
+                                else requireLogin("messages")
                             },
                             onOpenSettings = { navController.navigate(SettingsRoute) },
                             onOpenHelp = { navController.navigate(HelpRoute) },
@@ -364,8 +402,15 @@ fun CraneApp(container: AppContainer) {
                     }
 
                     composable<EditProfileRoute> { entry ->
+                        if (!loggedIn) {
+                            LaunchedEffect(session) {
+                                if (session != null && navController.currentBackStackEntry == entry) navController.popBackStack()
+                            }
+                            return@composable
+                        }
                         val profileEntry = remember(entry) { navController.getBackStackEntry<ProfileRoute>() }
                         EditProfileScreen(
+                            onOpenSecurity = { navController.navigate(AccountSecurityRoute) { launchSingleTop = true } },
                             viewModel = viewModel(
                                 viewModelStoreOwner = profileEntry,
                                 key = profileViewModelKey,
@@ -407,9 +452,8 @@ fun CraneApp(container: AppContainer) {
                             container = container,
                             checkingUpdate = updateState.checking,
                             onCheckUpdate = { updateViewModel.check(manual = true) },
-                            // 账号安全页要用登录态：没登录先进登录页，登录后回到这里再点一次
                             onOpenAccountSecurity = {
-                                navController.navigate(if (loggedIn) AccountSecurityRoute else AuthLoginRoute)
+                                if (loggedIn) navController.navigate(AccountSecurityRoute) else requireLogin("security")
                             },
                             onOpenHelp = { navController.navigate(HelpRoute) },
                             // 重看引导页：把「看过」的标记清掉，它就会盖在当前页面上，看完自动回来
@@ -501,6 +545,7 @@ fun CraneApp(container: AppContainer) {
 
                     composable<AuthLoginRoute> {
                         LoginScreen(
+                            onSignedIn = onSignedIn,
                             repository = container.auth,
                             thirdPartyLogin = container.thirdPartyLogin,
                             onBack = { navController.popBackStack() },
@@ -557,13 +602,15 @@ fun CraneApp(container: AppContainer) {
                         )
                     }
 
-                    composable<AccountSecurityRoute> {
+                    composable<AccountSecurityRoute> { entry ->
+                        if (session == null) return@composable
                         val passwordChangedText = stringResource(R.string.account_password_changed)
                         val accountDeletedText = stringResource(R.string.account_deleted)
                         AccountSecurityScreen(
+                            loggedIn = loggedIn,
                             repository = container.auth,
                             thirdPartyLogin = container.thirdPartyLogin,
-                            onBack = { navController.popBackStack() },
+                            onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
                             onPasswordChanged = {
                                 // 改密后登录态已经清掉，退回上一层时提示重新登录
                                 scope.launch { snackbarHostState.showSnackbar(passwordChangedText) }

@@ -3,6 +3,8 @@ package com.aurvis.crane.feature.auth
 import com.aurvis.crane.core.network.ApiClient
 import com.aurvis.crane.core.network.ApiError
 import com.aurvis.crane.core.presence.PresenceReporter
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import com.aurvis.crane.core.storage.SessionStore
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.Serializable
@@ -92,20 +94,16 @@ class AuthRepository(
         }
     }
 
-    /** 退出登录：先下线、再通知服务端作废 Token，任何一步失败都照样清本机，避免卡在登录态。 */
-    suspend fun logout() {
-        presence.offline()
-        runCatching { api.postAck("/api/v1/auth/logout", "{}") }
-        session.clear()
+    // Commit local sign-out first. The presence heartbeat expires by TTL when disconnected.
+    suspend fun logout(token: String) = withContext(NonCancellable) {
+        if (session.clearIfCurrent(token)) {
+            presence.offline(token)
+            runCatching { api.revoke(token) }
+        }
     }
 
-    /** 拉完整资料；401 说明 Token 已失效，直接清掉本机登录态。 */
-    suspend fun profile(): AccountProfile = try {
+    suspend fun profile(): AccountProfile =
         api.get("/api/v1/account/profile", AccountProfile.serializer())
-    } catch (error: ApiError.Unauthorized) {
-        session.clear()
-        throw error
-    }
 
     suspend fun updateNickname(nickname: String): AccountProfile =
         api.put(
@@ -115,27 +113,16 @@ class AuthRepository(
         )
 
     /** 账号安全页的数据：资料加安全概览。 */
-    suspend fun overview(): AccountOverview = try {
+    suspend fun overview(): AccountOverview =
         api.get("/api/v1/account/overview", AccountOverview.serializer())
-    } catch (error: ApiError.Unauthorized) {
-        session.clear()
-        throw error
-    }
 
     suspend fun changePassword(oldPassword: String, newPassword: String) {
+        val token = session.currentToken() ?: throw ApiError.Unauthorized
         api.putAck(
             path = "/api/v1/account/password",
             body = json.encodeToString(ChangePasswordPayload(oldPassword, newPassword)),
         )
-    }
-
-    /**
-     * 只清本机登录态。改密码成功后服务端已经让所有登录态失效，
-     * 再去调退出接口只会拿到 401，所以这里不请求，直接下线并清掉 Token。
-     */
-    suspend fun clearSession() {
-        presence.offline()
-        session.clear()
+        session.clearIfCurrent(token)
     }
 
     /** 绑定手机前的验证码。 */
@@ -182,8 +169,9 @@ class AuthRepository(
     }
 
     suspend fun deleteAccount(username: String, password: String) {
+        val token = session.currentToken() ?: throw ApiError.Unauthorized
         api.postAck("/api/v1/account/delete", json.encodeToString(DeleteAccountPayload(username, password)))
-        session.clear()
+        session.clearIfCurrent(token)
     }
 
     /** 把校验失败的文案翻译成页面能直接展示的中文。 */

@@ -1,9 +1,7 @@
 package com.aurvis.crane.feature.feedback
 
-import android.os.Build
 import androidx.annotation.StringRes
 import com.aurvis.crane.R
-import com.aurvis.crane.core.AppConfig
 import com.aurvis.crane.core.network.ApiClient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -30,7 +28,7 @@ internal data class FeedbackPayload(
 
 /**
  * 反馈提交。接口地址由 `AppConfig.apiBaseUrl` 决定，线上走官网同域反代，
- * 版本与机型会附在正文末尾，后台看到内容就知道是哪个包、哪台机器提的。
+ * 正文与联系方式使用同一套去空白后的长度规则。
  */
 class FeedbackRepository(private val api: ApiClient) {
     private val json = Json { encodeDefaults = true }
@@ -38,21 +36,20 @@ class FeedbackRepository(private val api: ApiClient) {
     suspend fun submit(kind: FeedbackKind, content: String, contact: String) {
         val payload = FeedbackPayload(
             kind = kind.value,
-            content = withDeviceFooter(content.trim()),
+            content = content.trim(),
             contact = contact.trim(),
         )
         api.postAck("/api/v1/feedback", json.encodeToString(FeedbackPayload.serializer(), payload))
     }
 
-    private fun withDeviceFooter(content: String): String {
-        val footer = "\n\n——\n${AppConfig.appName} ${AppConfig.versionDescription}" +
-            " · Android ${Build.VERSION.RELEASE} · ${Build.MODEL}"
-        val total = content.codePointCount(0, content.length) + footer.codePointCount(0, footer.length)
-        return if (total <= MAX_CONTENT_CHARS) content + footer else content
-    }
-
     companion object {
         const val MIN_CONTENT_CHARS = 8
         const val MAX_CONTENT_CHARS = 800
+        const val MAX_CONTACT_CHARS = 120
+
+        fun length(value: String): Int = value.trim().let { it.codePointCount(0, it.length) }
+
+        fun valid(content: String, contact: String): Boolean =
+            length(content) in MIN_CONTENT_CHARS..MAX_CONTENT_CHARS && length(contact) <= MAX_CONTACT_CHARS
     }
 }

@@ -78,12 +78,11 @@ class PresenceReporter(
         }
     }
 
-    /** 退出登录前调用：让后台立刻把本设备标为离线。失败不阻塞退出。 */
-    suspend fun offline() {
-        if (session.currentToken().isNullOrBlank()) return
+    /** 本机退出后只使用旧会话，不能读取新登录账号的凭据。 */
+    suspend fun offline(token: String) {
         runCatching {
-            api.postAck(
-                path = "/api/v1/presence/offline",
+            api.reportOffline(
+                token = token,
                 body = json.encodeToString(OfflinePayload.serializer(), OfflinePayload(deviceId())),
             )
         }.onFailure {

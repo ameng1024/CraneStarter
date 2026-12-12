@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"aurvis.cn/crane-starter/gin-template/internal/api/middleware"
 	"aurvis.cn/crane-starter/gin-template/internal/dto"
@@ -18,6 +20,7 @@ import (
 	"aurvis.cn/crane-starter/gin-template/internal/service"
 	"aurvis.cn/crane-starter/gin-template/pkg/ratelimit"
 	"aurvis.cn/crane-starter/gin-template/pkg/response"
+	"aurvis.cn/crane-starter/gin-template/pkg/session"
 	"aurvis.cn/crane-starter/gin-template/pkg/storage"
 )
 
@@ -26,6 +29,7 @@ import (
 var loginLimiter = ratelimit.New(5, 10*time.Minute, 10*time.Minute)
 
 type Handler struct {
+	sessionDB         *gorm.DB
 	userService       service.UserService
 	authService       service.AuthService
 	oauthService      service.OAuthService
@@ -334,8 +338,20 @@ func (h *Handler) LogoutUser(c *gin.Context) {
 	response.Success(c, nil)
 }
 
+func (h *Handler) WithSessionDB(db *gorm.DB) *Handler {
+	h.sessionDB = db
+	return h
+}
+
 // CheckSession 供认证中间件回调：校验账号状态与 token 版本
-func (h *Handler) CheckSession(ctx context.Context, userID string, tokenVersion int) error {
+func (h *Handler) CheckSession(ctx context.Context, userID string, tokenVersion int, sessionID string) error {
+	var count int64
+	if err := h.sessionDB.WithContext(ctx).Model(&model.RevokedSession{}).Where("id = ?", sessionID).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return session.ErrRevoked
+	}
 	return h.userService.ValidateSession(ctx, userID, tokenVersion)
 }
 
@@ -457,13 +473,24 @@ func (h *Handler) SendLoginCode(c *gin.Context) {
 
 // Logout 用户登出
 // @Summary 用户登出
-// @Description JWT 无状态，服务端仅确认请求合法，客户端负责清除本地 token
+// @Description 只撤销请求携带的当前登录会话
 // @Tags 认证
 // @Produce json
 // @Security Bearer
 // @Success 200 {object} response.Response
 // @Router /api/v1/auth/logout [post]
 func (h *Handler) Logout(c *gin.Context) {
+	row := model.RevokedSession{ID: c.GetString("sessionID"), ExpiresAt: c.GetTime("sessionExpires")}
+	if row.ID == "" || row.ExpiresAt.IsZero() {
+		response.Unauthorized(c)
+		return
+	}
+	db := h.sessionDB.WithContext(c.Request.Context())
+	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error; err != nil {
+		response.InternalError(c, err)
+		return
+	}
+	db.Where("expires_at <= ?", time.Now()).Delete(&model.RevokedSession{})
 	response.Success(c, gin.H{"status": "ok"})
 }
 

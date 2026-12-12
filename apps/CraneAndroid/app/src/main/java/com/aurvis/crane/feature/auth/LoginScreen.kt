@@ -60,6 +60,7 @@ fun LoginScreen(
     onOpenSmsLogin: () -> Unit,
     onOpenAccountLogin: () -> Unit,
     onOpenBindPhone: () -> Unit,
+    onSignedIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: ThirdPartyLoginViewModel = viewModel(
@@ -77,6 +78,8 @@ fun LoginScreen(
         animationState.targetState = true
         played = true
     }
+
+    LaunchedEffect(state.done) { if (state.done) onSignedIn() }
 
     LaunchedEffect(state.bindRequired) {
         if (state.bindRequired) {

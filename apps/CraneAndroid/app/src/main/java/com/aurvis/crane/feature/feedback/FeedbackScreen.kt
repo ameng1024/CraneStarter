@@ -19,7 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -59,14 +59,15 @@ fun FeedbackScreen(
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var kind by remember { mutableStateOf(FeedbackKind.Suggestion) }
-    var content by remember { mutableStateOf("") }
-    var contact by remember { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(FeedbackKind.Suggestion) }
+    var content by rememberSaveable { mutableStateOf("") }
+    var contact by rememberSaveable { mutableStateOf("") }
 
     val version = container.config.versionDescription
-    val length = content.codePointCount(0, content.length)
+    val length = FeedbackRepository.length(content)
     val tooLong = length > FeedbackRepository.MAX_CONTENT_CHARS
-    val canSubmit = length >= FeedbackRepository.MIN_CONTENT_CHARS && !tooLong
+    val contactLength = FeedbackRepository.length(contact)
+    val canSubmit = FeedbackRepository.valid(content, contact) && !state.submitting
 
     val mailSubject = stringResource(R.string.help_mail_subject)
     val mailTemplate = stringResource(R.string.feedback_mail_template, version, "Android")
@@ -126,6 +127,7 @@ fun FeedbackScreen(
                     FeedbackKind.entries.forEach { item ->
                         FilterChip(
                             selected = kind == item,
+                            enabled = !state.submitting,
                             onClick = { kind = item },
                             label = { Text(stringResource(item.labelRes)) },
                         )
@@ -134,38 +136,30 @@ fun FeedbackScreen(
 
                 CraneTextField(
                     value = content,
-                    onValueChange = { content = it },
+                    onValueChange = { if (!state.submitting) content = it },
                     modifier = Modifier.padding(top = 20.dp),
                     label = stringResource(R.string.feedback_content_label),
                     placeholder = stringResource(R.string.feedback_content_hint),
-                    supportingText = stringResource(
-                        R.string.feedback_counter,
-                        length,
-                        FeedbackRepository.MAX_CONTENT_CHARS,
-                    ),
+                    supportingText = stringResource(R.string.feedback_rule_hint) + "  ·  " +
+                        stringResource(R.string.feedback_counter, length, FeedbackRepository.MAX_CONTENT_CHARS),
                     isError = tooLong,
                     minLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 )
                 CraneTextField(
                     value = contact,
-                    onValueChange = { contact = it },
+                    onValueChange = { if (!state.submitting) contact = it },
                     modifier = Modifier.padding(top = 20.dp),
                     label = stringResource(R.string.feedback_contact_label),
                     placeholder = stringResource(R.string.feedback_contact_hint),
+                    supportingText = stringResource(R.string.feedback_counter, contactLength, FeedbackRepository.MAX_CONTACT_CHARS),
+                    isError = contactLength > FeedbackRepository.MAX_CONTACT_CHARS,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.None,
                         autoCorrect = false,
                         imeAction = ImeAction.Done,
                     ),
-                )
-
-                Text(
-                    text = stringResource(R.string.feedback_rule_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
                 )
 
                 if (state.failed) {
@@ -185,7 +179,7 @@ fun FeedbackScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        TextButton(onClick = { viewModel.submit(kind, content, contact) }) {
+                        TextButton(enabled = canSubmit, onClick = { viewModel.submit(kind, content, contact) }) {
                             Text(stringResource(R.string.feedback_retry))
                         }
                         TextButton(onClick = { sendByMail() }) {
