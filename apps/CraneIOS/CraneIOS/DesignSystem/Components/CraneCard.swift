@@ -5,6 +5,8 @@
 
 import SwiftUI
 
+/// 卡片按 Apple 的分组列表容器来做：白色面 + 16pt 连续圆角，不加描边。
+/// 浅色分组底与白色卡片、深色纯黑底与 #1C1C1E 卡片本身就有层次，描边只会显得脏。
 struct CraneCard<Content: View>: View {
     private let padding: CGFloat
     private let content: Content
@@ -22,22 +24,19 @@ struct CraneCard<Content: View>: View {
                 RoundedRectangle(cornerRadius: AppMetrics.cardRadius, style: .continuous)
                     .fill(AppColor.surface)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppMetrics.cardRadius, style: .continuous)
-                    .strokeBorder(AppColor.separator.opacity(0.7), lineWidth: 0.5)
-            )
     }
 }
 
+/// 分组标题：对齐 iOS 的 Grouped 表头（13pt、次级灰、大写、字距略松）。
 struct SectionHeader: View {
     let title: String
 
     var body: some View {
         Text(title)
-            .font(AppFont.caption())
-            .foregroundStyle(AppColor.textTertiary)
+            .font(AppFont.footnote(size: 13))
+            .foregroundStyle(AppColor.textSecondary)
             .textCase(.uppercase)
-            .tracking(0.8)
+            .tracking(0.6)
             .padding(.horizontal, 4)
     }
 }

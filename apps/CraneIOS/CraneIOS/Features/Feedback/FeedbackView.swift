@@ -51,13 +51,13 @@ struct FeedbackView: View {
 
                 Text(L("问题描述"))
                     .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textTertiary)
+                    .foregroundStyle(AppColor.textSecondary)
 
                 ZStack(alignment: .topLeading) {
                     if content.isEmpty {
                         Text(L("说说遇到的情况、复现步骤和期望结果"))
                             .font(AppFont.body(size: 15))
-                            .foregroundStyle(AppColor.textTertiary)
+                            .foregroundStyle(AppColor.textSecondary)
                             .padding(.horizontal, 18)
                             .padding(.vertical, 16)
                             .allowsHitTesting(false)
@@ -78,17 +78,22 @@ struct FeedbackView: View {
 
                 Text(L("联系方式（选填）"))
                     .font(AppFont.caption())
-                    .foregroundStyle(AppColor.textTertiary)
+                    .foregroundStyle(AppColor.textSecondary)
                     .padding(.top, 2)
 
-                TextField(L("邮箱或手机号，方便我们回复"), text: $contact)
+                TextField(
+                    "",
+                    text: $contact,
+                    prompt: Text(L("邮箱或手机号，方便我们回复")).foregroundColor(AppColor.textSecondary)
+                )
                     .accessibilityIdentifier("feedback.contact")
                     .textContentType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(AppFont.body(size: 15))
                     .padding(.horizontal, 14)
-                    .frame(height: 48)
+                    .padding(.vertical, 12)
+                    .frame(minHeight: 48)
                     .background(
                         RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
                             .fill(AppColor.surfaceMuted)

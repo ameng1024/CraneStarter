@@ -7,29 +7,33 @@ import SwiftUI
 
 /// 品牌 Logo 头像。
 ///
-/// `BrandMarkFilled` 已把原图四周的白边铺成图标自身的宣纸底色，
-/// 这里不再缩放或裁切 Logo，直接按原尺寸放进圆角框。
+/// 圆角默认按 Apple 应用图标的 squircle 比例（约 22.37%）换算，
+/// 64pt 得到 14pt，和桌面上的系统图标是同一个观感；需要别的比例时仍可显式传 cornerRadius。
 struct BrandMarkAvatar: View {
     let size: CGFloat
-    let cornerRadius: CGFloat
-    var showsBorder = true
+    var cornerRadius: CGFloat? = nil
+    var showsBorder = false
     var showsShadow = false
+
+    private var radius: CGFloat {
+        cornerRadius ?? (size * 0.2237)
+    }
 
     var body: some View {
         Image("BrandMarkFilled")
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay {
                 if showsBorder {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(AppColor.separator.opacity(0.7), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(AppColor.border, lineWidth: 0.5)
                 }
             }
             .shadow(
-                color: showsShadow ? AppColor.accent.opacity(0.10) : .clear,
-                radius: showsShadow ? 8 : 0,
+                color: showsShadow ? Color.black.opacity(0.12) : .clear,
+                radius: showsShadow ? 10 : 0,
                 x: 0,
                 y: showsShadow ? 3 : 0
             )
@@ -39,8 +43,8 @@ struct BrandMarkAvatar: View {
 
 #Preview {
     HStack(spacing: 20) {
-        BrandMarkAvatar(size: 64, cornerRadius: 18, showsShadow: true)
-        BrandMarkAvatar(size: 88, cornerRadius: 24)
+        BrandMarkAvatar(size: 64, showsShadow: true)
+        BrandMarkAvatar(size: 88)
     }
     .padding()
     .background(AppColor.background)

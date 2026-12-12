@@ -42,17 +42,18 @@ struct AuthFieldLabel: View {
 
     var body: some View {
         Text(title)
-            .font(AppFont.caption())
-            .foregroundStyle(AppColor.textTertiary)
+            .font(AppFont.footnote(size: 13))
+            .foregroundStyle(AppColor.textSecondary)
     }
 }
 
-/// 输入框统一外观：圆角、浅底、48 高，与设计系统里的控件半径一致。
+/// 输入框统一外观：圆角、浅底、最小 48 高，随动态字体一起长高。
 extension View {
     func authFieldStyle() -> some View {
         font(AppFont.body(size: 15))
             .padding(.horizontal, 14)
-            .frame(height: 48)
+            .padding(.vertical, 12)
+            .frame(minHeight: 48)
             .background(
                 RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
                     .fill(AppColor.surfaceMuted)
@@ -99,6 +100,8 @@ struct AuthCodeRow: View {
     let isSending: Bool
     let onSend: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var canSend: Bool { cooldown == 0 && !isSending }
 
     private var buttonTitle: String {
@@ -107,25 +110,49 @@ struct AuthCodeRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            TextField(L("6 位验证码"), text: $code)
-                .keyboardType(.numberPad)
-                .textContentType(.oneTimeCode)
-                .authFieldStyle()
-
-            Button(action: onSend) {
-                Text(buttonTitle)
-                    .font(AppFont.callout())
-                    .foregroundStyle(canSend ? AppColor.accent : AppColor.textTertiary)
-                    .frame(width: 104, height: 44)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
-                            .stroke(canSend ? AppColor.accent.opacity(0.5) : AppColor.separator, lineWidth: 1)
-                    )
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 10) {
+                    codeField
+                    sendButton
+                        .frame(maxWidth: .infinity)
+                }
+            } else {
+                HStack(spacing: 10) {
+                    codeField
+                    sendButton
+                }
             }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
         }
+    }
+
+    private var codeField: some View {
+        TextField(
+            "",
+            text: $code,
+            prompt: Text(L("6 位验证码")).foregroundColor(AppColor.textSecondary)
+        )
+            .keyboardType(.numberPad)
+            .textContentType(.oneTimeCode)
+            .authFieldStyle()
+    }
+
+    private var sendButton: some View {
+        Button(action: onSend) {
+            Text(buttonTitle)
+                .font(AppFont.callout())
+                .multilineTextAlignment(.center)
+                .foregroundStyle(canSend ? AppColor.accentText : AppColor.textTertiary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .frame(minWidth: 104, minHeight: 44)
+                .background(
+                    RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
+                        .stroke(canSend ? AppColor.accent.opacity(0.5) : AppColor.separator, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!canSend)
     }
 }
 
@@ -182,9 +209,8 @@ struct AuthAgreementRow: View {
             Button(L("《隐私政策》")) { openLegal("privacy-policy") }
         }
         .font(AppFont.caption(size: 12))
-        .foregroundStyle(AppColor.textTertiary)
-        .tint(AppColor.accent)
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        .foregroundStyle(AppColor.textSecondary)
+        .tint(AppColor.accentText)
+        .lineLimit(2)
     }
 }

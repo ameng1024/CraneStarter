@@ -72,7 +72,7 @@ struct AppUpdateDialog: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(update.forceUpdate ? L("此版本已停止支持") : L("有新版本可用"))
                     .font(AppFont.caption(size: 12))
-                    .foregroundStyle(AppColor.textTertiary)
+                    .foregroundStyle(AppColor.textSecondary)
             }
         }
     }
@@ -95,7 +95,8 @@ struct AppUpdateDialog: View {
                 Button(action: onDismiss) {
                     Text(L("稍后再说"))
                         .font(AppFont.headline(size: 15))
-                        .foregroundStyle(AppColor.accent)
+                        .foregroundStyle(AppColor.accentText)
+                        .padding(.vertical, 8)
                         .frame(maxWidth: .infinity, minHeight: 46)
                         .background(
                             RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
@@ -109,10 +110,11 @@ struct AppUpdateDialog: View {
                 Text(L("立即更新"))
                     .font(AppFont.headline(size: 15))
                     .foregroundStyle(AppColor.onAccent)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(
                         RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
-                            .fill(AppColor.accent)
+                            .fill(AppColor.accentFill)
                     )
             }
             .buttonStyle(.plain)

@@ -32,7 +32,7 @@ struct EmptyStateView: View {
         VStack(spacing: 14) {
             Image(systemName: systemImage)
                 .font(.system(size: 30, weight: .light))
-                .foregroundStyle(AppColor.textTertiary)
+                .foregroundStyle(AppColor.textSecondary)
                 .frame(width: 64, height: 64)
                 .background(AppColor.surfaceMuted, in: Circle())
 
@@ -51,7 +51,7 @@ struct EmptyStateView: View {
                 Button(action: action) {
                     Text(actionTitle)
                         .font(AppFont.callout(size: 15))
-                        .foregroundStyle(AppColor.accent)
+                        .foregroundStyle(AppColor.accentText)
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 4)
@@ -84,7 +84,7 @@ struct ErrorStateView: View {
                 Button(action: retry) {
                     Text(retryTitle)
                         .font(AppFont.callout(size: 15))
-                        .foregroundStyle(AppColor.accent)
+                        .foregroundStyle(AppColor.accentText)
                 }
                 .buttonStyle(.plain)
             }

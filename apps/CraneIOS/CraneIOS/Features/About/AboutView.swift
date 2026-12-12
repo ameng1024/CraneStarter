@@ -54,7 +54,7 @@ struct AboutView: View {
 
     private var header: some View {
         VStack(spacing: 10) {
-            BrandMarkAvatar(size: 80, cornerRadius: 22)
+            BrandMarkAvatar(size: 80)
                 .padding(.top, 24)
 
             Text(container.config.displayName)
@@ -133,9 +133,7 @@ struct AboutView: View {
                 cardDivider
 
                 NavigationLink {
-                    FeedbackView()
-                        .toolbar(.hidden, for: .tabBar)
-                } label: {
+                    FeedbackView()                } label: {
                     SettingsRow(
                         icon: "pencil",
                         title: L("意见反馈"),
@@ -198,7 +196,7 @@ struct AboutView: View {
 
             Text("© 2026 \(container.config.displayName)")
                 .font(AppFont.caption())
-                .foregroundStyle(AppColor.textTertiary)
+                .foregroundStyle(AppColor.textSecondary)
                 .padding(.top, 6)
         }
         .frame(maxWidth: .infinity)
@@ -209,7 +207,7 @@ struct AboutView: View {
         Button(action: action) {
             Text(text)
                 .font(AppFont.caption())
-                .foregroundStyle(AppColor.textTertiary)
+                .foregroundStyle(AppColor.textSecondary)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .contentShape(Rectangle())

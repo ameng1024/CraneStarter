@@ -43,9 +43,7 @@ struct ProfileView: View {
             cardBody
         } else {
             NavigationLink {
-                LoginView()
-                    .toolbar(.hidden, for: .tabBar)
-            } label: {
+                LoginView()            } label: {
                 cardBody
             }
             .buttonStyle(.plain)
@@ -56,7 +54,7 @@ struct ProfileView: View {
     private var cardBody: some View {
         CraneCard(padding: 0) {
             HStack(spacing: 15) {
-                BrandMarkAvatar(size: 64, cornerRadius: 18, showsShadow: true)
+                BrandMarkAvatar(size: 64)
 
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
@@ -69,7 +67,6 @@ struct ProfileView: View {
                         }
                         .font(AppFont.headline(size: 19))
                         .foregroundStyle(AppColor.textPrimary)
-                        .lineLimit(1)
 
                         if isSignedIn {
                             StatusPill(title: L("已登录"), tint: AppColor.success)
@@ -104,9 +101,7 @@ struct ProfileView: View {
         CraneCard(padding: 0) {
             VStack(spacing: 0) {
                 NavigationLink {
-                    SettingsView()
-                        .toolbar(.hidden, for: .tabBar)
-                } label: {
+                    SettingsView()                } label: {
                     MineEntryRow(icon: "gearshape.fill", title: L("设置"), tint: AppColor.accent)
                 }
                 .buttonStyle(.plain)
@@ -114,9 +109,7 @@ struct ProfileView: View {
                 entryDivider
 
                 NavigationLink {
-                    HelpView()
-                        .toolbar(.hidden, for: .tabBar)
-                } label: {
+                    HelpView()                } label: {
                     MineEntryRow(icon: "questionmark.circle.fill", title: L("帮助中心"), tint: AppColor.warning)
                 }
                 .buttonStyle(.plain)
@@ -124,9 +117,7 @@ struct ProfileView: View {
                 entryDivider
 
                 NavigationLink {
-                    FeedbackView()
-                        .toolbar(.hidden, for: .tabBar)
-                } label: {
+                    FeedbackView()                } label: {
                     MineEntryRow(icon: "envelope.fill", title: L("意见反馈"), tint: AppColor.success)
                 }
                 .buttonStyle(.plain)
@@ -134,9 +125,7 @@ struct ProfileView: View {
                 entryDivider
 
                 NavigationLink {
-                    AboutView()
-                        .toolbar(.hidden, for: .tabBar)
-                } label: {
+                    AboutView()                } label: {
                     MineEntryRow(icon: "info.circle.fill", title: L("关于我们"), tint: AppColor.secondary)
                 }
                 .buttonStyle(.plain)
@@ -151,20 +140,7 @@ struct ProfileView: View {
                 Task { await container.signOut() }
             } label: {
                 HStack(spacing: 13) {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [AppColor.warning.opacity(0.92), AppColor.warning.opacity(0.55)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 36, height: 36)
-                        .overlay {
-                            Image(systemName: "rectangle.portrait.and.arrow.right")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(.white)
-                        }
+                    SymbolTile(icon: "rectangle.portrait.and.arrow.right", tint: AppColor.warning)
 
                     Text(L("退出登录"))
                         .font(AppFont.body(size: 16))
@@ -193,7 +169,7 @@ struct ProfileView: View {
             Text("© 2026 \(container.config.displayName)")
         }
         .font(AppFont.caption())
-        .foregroundStyle(AppColor.textTertiary)
+        .foregroundStyle(AppColor.textSecondary)
         .frame(maxWidth: .infinity)
         .padding(.top, 4)
     }
@@ -206,22 +182,7 @@ struct MineEntryRow: View {
 
     var body: some View {
         HStack(spacing: 13) {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [tint.opacity(0.92), tint.opacity(0.55)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 36, height: 36)
-                .overlay {
-                    Image(systemName: icon)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
-                .shadow(color: tint.opacity(0.18), radius: 3, x: 0, y: 1)
-                .accessibilityHidden(true)
+            SymbolTile(icon: icon, tint: tint)
 
             Text(title)
                 .font(AppFont.body(size: 16))

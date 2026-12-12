@@ -17,19 +17,19 @@ struct RootView: View {
 
         return ZStack {
             TabView {
-                Tab(L("能力"), systemImage: "list.bullet") {
+                Tab(L("能力"), systemImage: "list.bullet.rectangle.fill") {
                     CapabilitiesView().id(language)
                 }
 
-                Tab(L("组件"), systemImage: "square.on.square") {
+                Tab(L("组件"), systemImage: "square.on.square.fill") {
                     ComponentsView().id(language)
                 }
 
-                Tab(L("业务"), systemImage: "shippingbox") {
+                Tab(L("业务"), systemImage: "shippingbox.fill") {
                     BusinessView().id(language)
                 }
 
-                Tab(L("我的"), systemImage: "person.crop.circle") {
+                Tab(L("我的"), systemImage: "person.crop.circle.fill") {
                     ProfileView().id(language)
                 }
             }

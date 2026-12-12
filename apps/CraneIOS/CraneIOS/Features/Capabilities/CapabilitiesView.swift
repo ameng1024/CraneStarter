@@ -23,6 +23,7 @@ enum CapabilityRoute: Hashable {
 /// 每个条目都能点进一个可运行的示例页，示例页的返回与结果回传都走同一套路由。
 struct CapabilitiesView: View {
     @Environment(AppContainer.self) private var container
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var lastResult: String?
     @State private var cacheSize: Int64 = 0
@@ -46,9 +47,8 @@ struct CapabilitiesView: View {
             .navigationTitle(L("能力"))
             .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: CapabilityRoute.self) { route in
-                // 二级页隐藏底部导航，和安卓端保持一致。
+                // 推入二级页时保留底部标签栏，符合 iOS 的导航习惯。
                 destination(for: route)
-                    .toolbar(.hidden, for: .tabBar)
             }
             .task { await refreshCacheSize() }
             .alert(L("缓存已清除"), isPresented: $showsClearedAlert) {
@@ -58,20 +58,36 @@ struct CapabilitiesView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            BrandMarkAvatar(size: 42, cornerRadius: 12)
-
-            Text(L("核心、导航、拓展三章合一"))
-                .font(AppFont.callout())
-                .foregroundStyle(AppColor.textSecondary)
-
-            Spacer(minLength: 8)
-
-            StatusPill(
-                title: container.config.environment.title,
-                tint: AppColor.success
-            )
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 10) {
+                    BrandMarkAvatar(size: 42)
+                    headerText
+                    headerPill
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 12) {
+                    BrandMarkAvatar(size: 42)
+                    headerText
+                    Spacer(minLength: 8)
+                    headerPill
+                }
+            }
         }
+    }
+
+    private var headerText: some View {
+        Text(L("核心、导航、拓展三章合一"))
+            .font(AppFont.callout())
+            .foregroundStyle(AppColor.textSecondary)
+    }
+
+    private var headerPill: some View {
+        StatusPill(
+            title: container.config.environment.title,
+            tint: AppColor.success
+        )
     }
 
     private var coreSection: some View {
@@ -288,11 +304,7 @@ struct DemoRowBody: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(tint)
-                .frame(width: 34, height: 34)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            SymbolTile(icon: icon, tint: tint)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
@@ -301,7 +313,7 @@ struct DemoRowBody: View {
                 if let subtitle {
                     Text(subtitle)
                         .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textTertiary)
+                        .foregroundStyle(AppColor.textSecondary)
                         .lineLimit(1)
                 }
             }

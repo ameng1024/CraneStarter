@@ -110,7 +110,11 @@ struct LoginView: View {
     @ViewBuilder
     private var passwordFields: some View {
         AuthFieldLabel(title: L("账号"))
-        TextField(L("手机号或邮箱"), text: $account)
+        TextField(
+            "",
+            text: $account,
+            prompt: Text(L("手机号或邮箱")).foregroundColor(AppColor.textSecondary)
+        )
             .accessibilityIdentifier("login.account")
             .textContentType(.username)
             .textInputAutocapitalization(.never)
@@ -119,7 +123,11 @@ struct LoginView: View {
 
         AuthFieldLabel(title: L("密码"))
             .padding(.top, 2)
-        SecureField(L("至少 6 位"), text: $password)
+        SecureField(
+            "",
+            text: $password,
+            prompt: Text(L("至少 6 位")).foregroundColor(AppColor.textSecondary)
+        )
             .accessibilityIdentifier("login.password")
             .textContentType(.password)
             .authFieldStyle()
@@ -128,7 +136,11 @@ struct LoginView: View {
     @ViewBuilder
     private var phoneFields: some View {
         AuthFieldLabel(title: L("手机号"))
-        TextField(L("11 位手机号"), text: $phone)
+        TextField(
+            "",
+            text: $phone,
+            prompt: Text(L("11 位手机号")).foregroundColor(AppColor.textSecondary)
+        )
             .accessibilityIdentifier("login.phone")
             .keyboardType(.numberPad)
             .textContentType(.telephoneNumber)
@@ -169,7 +181,7 @@ struct LoginView: View {
         }
         .buttonStyle(.plain)
         .font(AppFont.callout())
-        .foregroundStyle(AppColor.accent)
+        .foregroundStyle(AppColor.accentText)
         .sheet(item: $webSheet) { WebSheet(item: $0) }
     }
 

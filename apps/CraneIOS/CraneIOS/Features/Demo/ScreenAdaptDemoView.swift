@@ -151,7 +151,7 @@ struct ScreenAdaptDemoView: View {
                     Spacer()
                     Text(breakpoint.rawValue)
                         .font(AppFont.caption())
-                        .foregroundStyle(AppColor.accent)
+                        .foregroundStyle(AppColor.accentText)
                         .frame(width: tileSize, height: tileSize)
                         .background(AppColor.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     Spacer()

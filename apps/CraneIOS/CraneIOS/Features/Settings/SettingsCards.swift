@@ -50,7 +50,7 @@ struct SettingsCards: View {
                     }
                 }
                 .labelsHidden()
-                .tint(AppColor.accent)
+                .tint(AppColor.accentText)
             }
         }
     }
@@ -70,7 +70,7 @@ struct SettingsCards: View {
 
                     Text(ByteCountFormatter.string(fromByteCount: cacheSize, countStyle: .file))
                         .font(AppFont.caption())
-                        .foregroundStyle(AppColor.textTertiary)
+                        .foregroundStyle(AppColor.textSecondary)
                 }
                 .padding(.horizontal, AppMetrics.cardPadding)
                 .padding(.vertical, 10)

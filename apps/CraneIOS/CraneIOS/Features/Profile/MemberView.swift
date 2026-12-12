@@ -17,14 +17,7 @@ struct MemberView: View {
                 CraneCard {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 10) {
-                            Image(systemName: "lock.open")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(AppColor.success)
-                                .frame(width: 34, height: 34)
-                                .background(
-                                    AppColor.success.opacity(0.12),
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                )
+                            SymbolTile(icon: "lock.open", tint: AppColor.success)
                             Text(L("会员专区"))
                                 .font(AppFont.headline(size: 18))
                                 .foregroundStyle(AppColor.textPrimary)

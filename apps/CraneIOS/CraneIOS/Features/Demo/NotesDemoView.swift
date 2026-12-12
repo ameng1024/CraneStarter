@@ -41,11 +41,16 @@ struct NotesDemoView: View {
                         }
 
                         HStack(spacing: 10) {
-                            TextField(L("记一条"), text: $draft)
+                            TextField(
+                                "",
+                                text: $draft,
+                                prompt: Text(L("记一条")).foregroundColor(AppColor.textSecondary)
+                            )
                                 .accessibilityIdentifier("notes.draft")
                                 .font(AppFont.body(size: 15))
                                 .padding(.horizontal, 14)
-                                .frame(height: 46)
+                                .padding(.vertical, 11)
+                                .frame(minHeight: 46)
                                 .background(
                                     RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
                                         .fill(AppColor.surfaceMuted)
@@ -56,10 +61,11 @@ struct NotesDemoView: View {
                             Button(L("新增"), action: addNote)
                                 .font(AppFont.headline(size: 15))
                                 .foregroundStyle(AppColor.onAccent)
-                                .frame(width: 84, height: 46)
+                                .padding(.horizontal, 14)
+                                .frame(minWidth: 84, minHeight: 46)
                                 .background(
                                     RoundedRectangle(cornerRadius: AppMetrics.controlRadius, style: .continuous)
-                                        .fill(canAdd ? AppColor.accent : AppColor.textTertiary.opacity(0.35))
+                                        .fill(canAdd ? AppColor.accentFill : AppColor.textTertiary.opacity(0.35))
                                 )
                                 .buttonStyle(.plain)
                                 .disabled(!canAdd)
