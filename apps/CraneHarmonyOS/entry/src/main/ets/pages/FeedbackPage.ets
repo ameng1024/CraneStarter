@@ -11,12 +11,13 @@ interface FeedbackPayload {
 
 @ComponentV2
 export struct FeedbackPage {
+  @Require @Param pathStack: NavPathStack;
+  private app: AppContainer = AppContainer.get();
   @Local content: string = '';
   @Local contact: string = '';
   @Local submitting: boolean = false;
   @Local submitted: boolean = false;
   @Local failed: boolean = false;
-  private api = AppContainer.get().api;
 
   @Local kind: number = 0;
   private kinds: string[] = ['功能建议', '产品体验', '账号问题', '其他'];
@@ -41,7 +42,7 @@ export struct FeedbackPage {
     const payload: FeedbackPayload = {
       kind: this.kinds[this.kind], content: this.content.trim(), contact: this.contact.trim(), source: 'harmonyos'
     };
-    this.api.acknowledge('/api/v1/feedback', payload)
+    this.app.api.acknowledge('/api/v1/feedback', payload)
       .then(() => {
         this.submitting = false;
         this.submitted = true;
@@ -55,6 +56,10 @@ export struct FeedbackPage {
   build() {
     Scroll() {
       Column({ space: 28 }) {
+        if (this.app.session.token) {
+          Button($r('app.string.ticket_tickets'), { buttonStyle: ButtonStyleMode.TEXTUAL })
+            .onClick(() => this.pathStack.pushPathByName('tickets', ''))
+        }
         if (this.submitted) {
           CraneCard() {
             EmptyState({

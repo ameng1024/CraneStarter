@@ -22,6 +22,9 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 	r.Use(middleware.CORS())
 	r.Use(middleware.SecurityHeaders())
 	r.Use(middleware.Logger())
+	if h.Operations != nil {
+		r.Use(h.Operations.ObserveHTTP)
+	}
 	r.Use(middleware.Recovery())
 	r.Use(middleware.Audit(h.Audit()))
 	r.Use(gzip.Gzip(gzip.DefaultCompression, gzip.WithExcludedPaths([]string{"/api/v1/ai/chat"})))
@@ -192,6 +195,10 @@ func Setup(r *gin.Engine, h *handler.Handler, cfg *config.Config, monitor *hostm
 			settingsRead := middleware.RequirePermission(rbac, "system.settings")
 			settingsWrite := middleware.RequirePermission(rbac, "system.settings")
 
+			if h.Operations != nil {
+				h.Operations.Register(system.Group("/operations", settingsRead))
+			}
+			h.RegisterTickets(v1.Group("/tickets", middleware.Auth(cfg, h.CheckSession)), system.Group("/feedbacks", settingsRead))
 			system.GET("/overview", settingsRead, func(c *gin.Context) {
 				c.Header("Cache-Control", "no-store")
 				response.Success(c, monitor.Overview())

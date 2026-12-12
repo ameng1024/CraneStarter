@@ -1,4 +1,6 @@
+import Conversation from './Conversation';
 import { ReloadOutlined, UserOutlined } from '@ant-design/icons';
+import { QueryState } from '@/components/QueryState';
 import { PageContainer } from '@ant-design/pro-components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -90,11 +92,12 @@ const FeedbackPage: FC = () => {
   const [source, setSource] = useState<FeedbackSource>();
   const [keyword, setKeyword] = useState('');
   const [detail, setDetail] = useState<Feedback>();
+  const [hasDraft, setHasDraft] = useState(false);
   const [note, setNote] = useState('');
 
   const queryKey = ['feedbacks', page, pageSize, status, kind, source, keyword];
 
-  const { data, isLoading, isError, error } = useQuery({
+  const tickets = useQuery({
     queryKey,
     queryFn: () =>
       listFeedbacks({
@@ -107,7 +110,7 @@ const FeedbackPage: FC = () => {
       }),
   });
 
-  const { data: detailData, isLoading: detailLoading } = useQuery({
+  const detailQuery = useQuery({
     queryKey: ['feedback', detail?.id],
     queryFn: () => {
       if (!detail?.id) throw new Error('反馈 ID 缺失');
@@ -116,6 +119,8 @@ const FeedbackPage: FC = () => {
     enabled: Boolean(detail?.id),
   });
 
+  const { data, isLoading } = tickets;
+  const { data: detailData, isLoading: detailLoading } = detailQuery;
   const record = detailData || detail;
 
   const handleMutation = useMutation({
@@ -123,6 +128,7 @@ const FeedbackPage: FC = () => {
       handleFeedback(id, adminNote),
     onSuccess: () => {
       message.success('反馈已标记处理');
+      if (status === 'pending' && page > 1 && data?.list.length === 1) setPage(page - 1);
       setDetail(undefined);
       queryClient.invalidateQueries({ queryKey: ['feedbacks'] });
       queryClient.invalidateQueries({ queryKey: ['feedback'] });
@@ -139,13 +145,14 @@ const FeedbackPage: FC = () => {
   };
 
   const openDetail = (item: Feedback) => {
+    setHasDraft(false);
     setDetail(item);
     setNote(item.admin_note || '');
   };
 
-  const submitHandle = async () => {
-    if (!record) return;
-    await handleMutation.mutateAsync({
+  const submitHandle = () => {
+    if (!detailQuery.isSuccess || detailQuery.isFetching || handleMutation.isPending || record?.status !== 'pending') return;
+    handleMutation.mutate({
       id: record.id,
       adminNote: note.trim(),
     });
@@ -230,8 +237,8 @@ const FeedbackPage: FC = () => {
   const doneCount = data?.done_count ?? 0;
 
   return (
-    <PageContainer subTitle="各端用户提交的意见与问题反馈">
-      <Row gutter={16}>
+    <PageContainer subTitle="回复登录用户的工单，游客反馈请通过预留联系方式处理">
+      {data && <Row gutter={16}>
         <Col xs={24} sm={8}>
           <Card variant="borderless">
             <Statistic
@@ -260,7 +267,7 @@ const FeedbackPage: FC = () => {
             />
           </Card>
         </Col>
-      </Row>
+      </Row>}
 
       <Card
         variant="borderless"
@@ -324,57 +331,49 @@ const FeedbackPage: FC = () => {
         </Space>
       </Card>
 
-      {isError && (
+      <QueryState label="反馈列表" query={tickets}>
         <Card
           variant="borderless"
-          style={{ marginTop: 16, color: '#ff4d4f' }}
-          styles={{ body: { padding: 16 } }}
+          title="反馈工单"
+          style={{ marginTop: 16 }}
+          extra={<Text type="secondary">共 {data?.total ?? 0} 条</Text>}
         >
-          反馈列表加载失败：
-          {error instanceof Error ? error.message : '请稍后重试'}
+          <Table<Feedback>
+            rowKey="id"
+            loading={isLoading}
+            dataSource={data?.list || []}
+            columns={columns}
+            tableLayout="fixed"
+            scroll={{ x: 1080 }}
+            pagination={{
+              current: page,
+              pageSize,
+              total: data?.total ?? 0,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              showTotal: (count) => `共 ${count} 条反馈`,
+              onChange: (nextPage, nextPageSize) => {
+                setPage(nextPage);
+                setPageSize(nextPageSize);
+              },
+            }}
+          />
         </Card>
-      )}
-
-      <Card
-        variant="borderless"
-        title="反馈工单"
-        style={{ marginTop: 16 }}
-        extra={<Text type="secondary">共 {data?.total ?? 0} 条</Text>}
-      >
-        <Table<Feedback>
-          rowKey="id"
-          loading={isLoading}
-          dataSource={data?.list || []}
-          columns={columns}
-          tableLayout="fixed"
-          scroll={{ x: 1080 }}
-          pagination={{
-            current: page,
-            pageSize,
-            total: data?.total ?? 0,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (count) => `共 ${count} 条反馈`,
-            onChange: (nextPage, nextPageSize) => {
-              setPage(nextPage);
-              setPageSize(nextPageSize);
-            },
-          }}
-        />
-      </Card>
+      </QueryState>
 
       <Modal
         open={Boolean(detail)}
         title={record ? `反馈详情 · ${record.kind}` : '反馈详情'}
         width={640}
-        onCancel={() => setDetail(undefined)}
+        onCancel={() => !handleMutation.isPending && setDetail(undefined)}
         footer={
           record ? (
             <Space>
-              <Button onClick={() => setDetail(undefined)}>关闭</Button>
+              <Button disabled={handleMutation.isPending} onClick={() => setDetail(undefined)}>关闭</Button>
               {record.status === 'pending' && (
                 <Button
                   type="primary"
+                  disabled={hasDraft || !detailQuery.isSuccess || detailQuery.isFetching}
                   loading={handleMutation.isPending}
                   onClick={submitHandle}
                 >
@@ -385,6 +384,7 @@ const FeedbackPage: FC = () => {
           ) : null
         }
       >
+        <QueryState label="反馈详情" query={detailQuery} />
         {detailLoading || !record ? (
           <div style={{ padding: '48px 0', textAlign: 'center' }}>
             <Spin />
@@ -466,6 +466,15 @@ const FeedbackPage: FC = () => {
               </div>
             )}
 
+            {record.user_id && detailQuery.isSuccess && (
+              <Conversation
+                key={record.id}
+                record={record}
+                disabled={handleMutation.isPending}
+                onDraft={setHasDraft}
+              />
+            )}
+            {hasDraft && <Text type="secondary">请先发送或清空公开回复，再标记已处理。</Text>}
             {record.status === 'done' ? (
               <>
                 <div>
@@ -483,7 +492,7 @@ const FeedbackPage: FC = () => {
               </>
             ) : (
               <div style={{ paddingBottom: 24 }}>
-                <Text type="secondary">处理备注（选填，最多 500 字）</Text>
+                <Text type="secondary">内部备注（用户不可见，最多 500 字）</Text>
                 <Input.TextArea
                   rows={3}
                   maxLength={500}

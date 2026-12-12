@@ -27,7 +27,7 @@ func TestLatePaymentAfterOrderTimeout(t *testing.T) {
 		require.NoError(t, s.db.Where("order_no = ?", no).First(&row).Error)
 		require.Equal(t, status, row.Status)
 	}
-	s.expirePendingOrders(ctx)
+	s.ExpirePendingOrders(ctx)
 	check("open", model.OrderStatusPending)
 	check("late", model.OrderStatusExpired)
 
@@ -42,7 +42,7 @@ func TestLatePaymentAfterOrderTimeout(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, want, granted)
 	}
-	s.expirePendingOrders(ctx)
+	s.ExpirePendingOrders(ctx)
 	check("late", model.OrderStatusPaid)
 	var logs []model.EntitlementLog
 	require.NoError(t, s.db.Where("user_id = ?", "member").Find(&logs).Error)
@@ -70,8 +70,8 @@ func TestExpiryScanPreservesRenewedAndPermanentGrants(t *testing.T) {
 	require.NoError(t, s.db.Model(&model.UserEntitlement{}).Where("id = ?", rows[1].ID).
 		Updates(map[string]any{"expire_at": future, "version": 2}).Error)
 	require.NoError(t, expireOne(s.db, &rows[1], now))
-	s.expireEntitlements(t.Context())
-	s.expireEntitlements(t.Context())
+	s.ExpireEntitlements(t.Context())
+	s.ExpireEntitlements(t.Context())
 
 	var active []string
 	require.NoError(t, s.db.Model(&model.UserEntitlement{}).Where("is_active = ?", true).Pluck("user_id", &active).Error)
@@ -98,7 +98,7 @@ func TestNotificationRecoveryHonorsRetryWindowAndLimit(t *testing.T) {
 	}
 	require.NoError(t, s.db.Create(&events).Error)
 	// Run the scan synchronously without starting consumers or contacting Apple.
-	s.requeuePendingNotifications(t.Context())
+	s.RequeuePendingNotifications(t.Context())
 	require.Len(t, s.jobs, 2)
 	require.Equal(t, events[0].ID, <-s.jobs)
 	require.Equal(t, events[1].ID, <-s.jobs)

@@ -1,6 +1,58 @@
 {
   "string": [
     {
+      "name": "ticket_tickets",
+      "value": "我的工单"
+    },
+    {
+      "name": "ticket_empty",
+      "value": "暂无工单"
+    },
+    {
+      "name": "ticket_open",
+      "value": "处理中"
+    },
+    {
+      "name": "ticket_closed",
+      "value": "已处理"
+    },
+    {
+      "name": "ticket_staff",
+      "value": "客服"
+    },
+    {
+      "name": "ticket_me",
+      "value": "我"
+    },
+    {
+      "name": "ticket_follow",
+      "value": "补充问题"
+    },
+    {
+      "name": "ticket_send",
+      "value": "发送追问"
+    },
+    {
+      "name": "ticket_refresh",
+      "value": "刷新"
+    },
+    {
+      "name": "ticket_failed",
+      "value": "操作失败，请稍后重试"
+    },
+    {
+      "name": "ticket_next",
+      "value": "下一页"
+    },
+    {
+      "name": "ticket_prev",
+      "value": "上一页"
+    },
+    {
+      "name": "ticket_limit",
+      "value": "问题描述需 8 至 800 字，联系方式最多 120 字"
+    },
+    {
       "name": "app_name",
       "value": "CraneStarter"
     },

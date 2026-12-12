@@ -8,6 +8,7 @@ import (
 	"go.uber.org/zap"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	gormlogger "gorm.io/gorm/logger"
 
 	"aurvis.cn/crane-starter/gin-template/internal/model"
@@ -71,6 +72,12 @@ func migrate(db *gorm.DB, cfg *config.Config) error {
 		&model.SiteAsset{},
 		&model.AppVersionPolicy{},
 		&model.Feedback{},
+		&model.ScheduledJob{},
+		&model.JobRun{},
+		&model.AlertPolicy{},
+		&model.AlertEvent{},
+		&model.MessageTemplate{},
+		&model.TicketReply{},
 		&model.Message{},
 		&model.MessageReceipt{},
 		&model.MessageDelivery{},
@@ -94,6 +101,11 @@ func migrate(db *gorm.DB, cfg *config.Config) error {
 		&model.ReconcileBatch{},
 		&model.ReconcileItem{},
 	); err != nil {
+		return err
+	}
+
+	notice := model.DefaultTicketTemplate()
+	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&notice).Error; err != nil {
 		return err
 	}
 

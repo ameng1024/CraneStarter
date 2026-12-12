@@ -41,11 +41,3 @@ func (h *Handler) StartPresenceSampler(ctx context.Context, interval time.Durati
 	}
 	go h.presence.Service().RunSamplerLoop(ctx, interval)
 }
-
-// StartPresenceCleanup 启动索引清理协程（清理 Redis 里已过期会话的索引残留）。
-func (h *Handler) StartPresenceCleanup(ctx context.Context, interval time.Duration) {
-	if h.presence == nil {
-		return
-	}
-	go h.presence.Service().RunCleanupLoop(ctx, interval)
-}

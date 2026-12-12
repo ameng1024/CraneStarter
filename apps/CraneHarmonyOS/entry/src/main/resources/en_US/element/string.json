@@ -1,6 +1,58 @@
 {
   "string": [
     {
+      "name": "ticket_tickets",
+      "value": "My tickets"
+    },
+    {
+      "name": "ticket_empty",
+      "value": "No tickets yet"
+    },
+    {
+      "name": "ticket_open",
+      "value": "Open"
+    },
+    {
+      "name": "ticket_closed",
+      "value": "Closed"
+    },
+    {
+      "name": "ticket_staff",
+      "value": "Support"
+    },
+    {
+      "name": "ticket_me",
+      "value": "Me"
+    },
+    {
+      "name": "ticket_follow",
+      "value": "Follow up"
+    },
+    {
+      "name": "ticket_send",
+      "value": "Send follow-up"
+    },
+    {
+      "name": "ticket_refresh",
+      "value": "Refresh"
+    },
+    {
+      "name": "ticket_failed",
+      "value": "Could not complete the request. Please try again."
+    },
+    {
+      "name": "ticket_next",
+      "value": "Next page"
+    },
+    {
+      "name": "ticket_prev",
+      "value": "Previous page"
+    },
+    {
+      "name": "ticket_limit",
+      "value": "Enter 8–800 characters and up to 120 for contact information."
+    },
+    {
       "name": "app_name",
       "value": "CraneStarter"
     },

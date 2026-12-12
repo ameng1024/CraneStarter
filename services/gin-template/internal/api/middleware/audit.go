@@ -34,6 +34,10 @@ func Audit(recorder AuditRecorder) gin.HandlerFunc {
 		}
 
 		body := readAuditBody(c)
+		if strings.HasPrefix(c.Request.URL.Path, "/api/v1/system/feedbacks/") || strings.HasPrefix(c.Request.URL.Path, "/api/v1/tickets/") {
+			// 审计只保留工单操作和操作者，不复制内部备注、对话正文。
+			body = nil
+		}
 		startedAt := time.Now()
 		c.Next()
 

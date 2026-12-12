@@ -259,6 +259,20 @@ export default [
         access: 'canSettings',
       },
       {
+        path: '/system/jobs',
+        name: 'jobs',
+        icon: 'clockCircle',
+        component: './system/operations/Jobs',
+        access: 'canSettings',
+      },
+      {
+        path: '/system/alerts',
+        name: 'alerts',
+        icon: 'alert',
+        component: './system/operations/Alerts',
+        access: 'canSettings',
+      },
+      {
         path: '/system/app-version',
         name: 'appVersion',
         icon: 'cloud-download',

@@ -15,6 +15,7 @@ import (
 	"aurvis.cn/crane-starter/gin-template/internal/dto"
 	"aurvis.cn/crane-starter/gin-template/internal/membership"
 	"aurvis.cn/crane-starter/gin-template/internal/model"
+	"aurvis.cn/crane-starter/gin-template/internal/operations"
 	"aurvis.cn/crane-starter/gin-template/internal/points"
 	"aurvis.cn/crane-starter/gin-template/internal/presence"
 	"aurvis.cn/crane-starter/gin-template/internal/service"
@@ -29,6 +30,7 @@ import (
 var loginLimiter = ratelimit.New(5, 10*time.Minute, 10*time.Minute)
 
 type Handler struct {
+	Operations        *operations.Service
 	sessionDB         *gorm.DB
 	userService       service.UserService
 	authService       service.AuthService

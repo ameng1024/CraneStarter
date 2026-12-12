@@ -3,26 +3,31 @@ import { PageContainer } from '@ant-design/pro-components';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIntl } from '@umijs/max';
 import {
-  Alert,
   Button,
   Card,
   Modal,
+  Select,
   Space,
   Table,
   type TableColumnsType,
+  Tabs,
   Tag,
   Typography,
 } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
+import { QueryState } from '@/components/QueryState';
 import Composer from './Composer';
 import {
+  type Delivery,
   type DeliveryCount,
+  deliveries,
   listPublications,
   type Message,
   type Publication,
   pageSize,
 } from './service';
+import Templates from './Templates';
 
 const kindLabels = { message: '站内信', announcement: '公告' };
 const channelLabels = { email: '邮件', sms: '短信' };
@@ -37,7 +42,7 @@ const deliveryLabels: Record<DeliveryCount['status'], string> = {
 const formatDate = (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm');
 
 function DeliverySummary({ counts }: { counts: DeliveryCount[] }) {
-  if (!counts.length)
+  if (!counts?.length)
     return <Typography.Text type="secondary">仅站内信</Typography.Text>;
   return (
     <Space size={[0, 6]} wrap>
@@ -67,7 +72,7 @@ export default function MessageCenter() {
     queryFn: () => listPublications(publishedPage),
     refetchInterval: ({ state }) =>
       state.data?.items.some((item) =>
-        item.deliveries.some(
+        item.deliveries?.some(
           ({ status }) => status === 'pending' || status === 'sending',
         ),
       )
@@ -148,30 +153,36 @@ export default function MessageCenter() {
         </Button>,
       ]}
     >
-      <Card title="发布记录">
-        {published.isError && (
-          <Alert
-            className="mb-4"
-            type="error"
-            showIcon
-            title={published.error.message}
-          />
-        )}
-        <Table<Publication>
-          rowKey="id"
-          columns={publishedColumns}
-          dataSource={published.data?.items}
-          loading={published.isLoading}
-          scroll={{ x: 950 }}
-          pagination={{
-            current: publishedPage,
-            pageSize,
-            total: published.data?.total,
-            showSizeChanger: false,
-            onChange: setPublishedPage,
-          }}
-        />
-      </Card>
+      <Tabs
+        items={[
+          {
+            key: 'published',
+            label: '发布记录',
+            children: (
+              <Card title="发布记录">
+                <QueryState label="发布记录" query={published}>
+                  <Table<Publication>
+                    rowKey="id"
+                    columns={publishedColumns}
+                    dataSource={published.data?.items}
+                    loading={published.isLoading}
+                    scroll={{ x: 950 }}
+                    pagination={{
+                      current: publishedPage,
+                      pageSize,
+                      total: published.data?.total,
+                      showSizeChanger: false,
+                      onChange: setPublishedPage,
+                    }}
+                  />
+                </QueryState>
+              </Card>
+            ),
+          },
+          { key: 'templates', label: '消息模板', children: <Templates /> },
+          { key: 'delivery', label: '短信与邮件', children: <DeliveryLog /> },
+        ]}
+      />
       {composing && (
         <Composer
           onClose={() => setComposing(false)}
@@ -203,5 +214,80 @@ export default function MessageCenter() {
         </Modal>
       )}
     </PageContainer>
+  );
+}
+
+function DeliveryLog() {
+  const [page, setPage] = useState(1);
+  const [channel, setChannel] = useState<string>();
+  const [status, setStatus] = useState<string>();
+  const query = useQuery({
+    queryKey: ['deliveries', page, channel, status],
+    queryFn: () => deliveries(page, channel, status),
+    refetchInterval: 15000,
+  });
+  return (
+    <Card
+      title="外部提醒记录"
+      extra={
+        <Space>
+          <Select
+            allowClear
+            placeholder="全部渠道"
+            style={{ width: 120 }}
+            options={Object.entries(channelLabels).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onChange={(v) => {
+              setPage(1);
+              setChannel(v);
+            }}
+          />
+          <Select
+            allowClear
+            placeholder="全部状态"
+            style={{ width: 130 }}
+            options={Object.entries(deliveryLabels).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+            onChange={(v) => {
+              setPage(1);
+              setStatus(v);
+            }}
+          />
+        </Space>
+      }
+    >
+      <QueryState label="外部提醒" query={query}>
+        <p>
+          近 24 小时全部提醒　
+          {query.data?.counts.length ? (
+            <DeliverySummary counts={query.data.counts} />
+          ) : (
+            '暂无提醒'
+          )}
+        </p>
+        <Table<Delivery>
+          rowKey={(r) => r.message_id + r.user_id + r.channel}
+          dataSource={query.data?.items}
+          pagination={{
+            current: page,
+            total: query.data?.total,
+            pageSize,
+            showSizeChanger: false,
+            onChange: setPage,
+          }}
+          columns={[
+            { title: '消息标题', dataIndex: 'title' },
+            { title: '用户 ID', dataIndex: 'user_id', ellipsis: true },
+            { title: '渠道', render: (_, r) => channelLabels[r.channel] },
+            { title: '状态', render: (_, r) => deliveryLabels[r.status] },
+            { title: '更新时间', dataIndex: 'updated_at', render: formatDate },
+          ]}
+        />
+      </QueryState>
+    </Card>
   );
 }

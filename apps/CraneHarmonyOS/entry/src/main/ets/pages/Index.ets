@@ -13,6 +13,7 @@ import { OnlinePage } from './OnlinePage';
 import { LegalDoc } from '../core/WebLinks';
 import { AboutPage } from './AboutPage';
 import { HelpPage } from './HelpPage';
+import { TicketPage } from './TicketPage';
 import { FeedbackPage } from './FeedbackPage';
 import { LoginPage, MemberPage } from './LoginPage';
 import { NetworkDemoPage } from './demo/NetworkDemoPage';
@@ -239,9 +240,15 @@ struct Index {
       }
       .title($r('app.string.help_title'))
       .backgroundColor($r('app.color.background'))
+    } else if (name === 'tickets') {
+      NavDestination() {
+        TicketPage()
+      }
+      .title($r('app.string.ticket_tickets'))
+      .backgroundColor($r('app.color.background'))
     } else if (name === 'feedback') {
       NavDestination() {
-        FeedbackPage()
+        FeedbackPage({ pathStack: this.pathStack })
       }
       .title($r('app.string.feedback_title'))
       .backgroundColor($r('app.color.background'))

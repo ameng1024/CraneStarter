@@ -83,12 +83,26 @@ fun FeedbackScreen(
         }
     }
 
+    val token by container.session.token.collectAsStateWithLifecycle(initialValue = null)
+    var tickets by rememberSaveable { mutableStateOf(false) }
+    if (tickets && token != null) {
+        androidx.compose.runtime.key(token) {
+            TicketScreen(container.api, modifier) { tickets = false }
+        }
+        return
+    }
+
     DemoPage(
         title = stringResource(R.string.feedback_title),
         onBack = onBack,
         modifier = modifier.imePadding(),
     ) {
 
+        if (token != null) {
+            TextButton(enabled = !state.submitting, onClick = { tickets = true }) {
+                Text(stringResource(R.string.ticket_tickets))
+            }
+        }
         if (state.submitted) {
             CraneCard {
                 EmptyState(

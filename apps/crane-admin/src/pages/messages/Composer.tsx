@@ -7,6 +7,7 @@ import {
   getChannels,
   type MessageKind,
   publishMessage,
+  templatesQuery,
 } from './service';
 
 type Values = {
@@ -38,6 +39,7 @@ export default function Composer({
     return () => window.clearTimeout(timeout);
   }, [keyword]);
 
+  const templates = useQuery(templatesQuery);
   const channels = useQuery({
     queryKey: ['message-channels'],
     queryFn: getChannels,
@@ -69,6 +71,10 @@ export default function Composer({
   });
 
   const submit = (values: Values) => {
+    if (/\{\{[^{}]+\}\}/.test(values.title + values.content)) {
+      message.warning('请先替换模板中的变量');
+      return;
+    }
     if (values.audience === 'all') {
       modal.confirm({
         title: '发布全员公告',
@@ -100,6 +106,29 @@ export default function Composer({
         initialValues={{ kind: 'message', audience: 'selected' }}
         onFinish={submit}
       >
+        <Form.Item label="使用模板（可选）">
+          <Select
+            placeholder="选择后填入标题、正文和可用渠道"
+            loading={templates.isFetching}
+            disabled={channels.isPending}
+            options={templates.data
+              ?.filter((t) => t.id !== 'ticket-reply')
+              .map((t) => ({
+                value: t.id,
+                label: t.name,
+              }))}
+            onChange={(id) => {
+              const t = templates.data?.find((t) => t.id === id);
+              if (t)
+                form.setFieldsValue({
+                  title: t.title,
+                  content: t.content,
+                  email: t.email && !!channels.data?.email,
+                  sms: t.sms && !!channels.data?.sms,
+                });
+            }}
+          />
+        </Form.Item>
         <div className="grid grid-cols-2 gap-3">
           <Form.Item name="kind" label="消息类型">
             <Select

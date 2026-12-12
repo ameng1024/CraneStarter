@@ -52,3 +52,27 @@ export const publishMessage = (
     method: 'POST',
     data,
   });
+
+export type Template = {
+  id: string;
+  name: string;
+  title: string;
+  content: string;
+  email: boolean;
+  sms: boolean;
+};
+export const templatesPath = `${adminPath}/templates`;
+export const templatesQuery = {
+  queryKey: ['message-templates'],
+  queryFn: () => api<Template[]>(templatesPath),
+};
+export type Delivery = Pick<DeliveryCount, 'channel' | 'status'> & {
+  title: string;
+  updated_at: string;
+  user_id: string;
+  message_id: string;
+};
+export const deliveries = (page: number, channel?: string, status?: string) =>
+  api<Page<Delivery> & { counts: DeliveryCount[] }>(`${adminPath}/deliveries`, {
+    params: { page, channel, status },
+  });

@@ -111,13 +111,14 @@ func main() {
 		app.MessageCenter.Run(appCtx)
 	}()
 
-	// 会员模块后台任务：苹果通知消费、超时关单、权益到期扫描、每日对账
+	// 通知消费与每日对账
 	if app.Membership != nil {
 		app.Membership.Start(appCtx)
 	}
 
-	// 在线状态：后台清理 Redis 索引里已过期会话的残留（每 5 分钟）
-	app.Handler.StartPresenceCleanup(appCtx, 5*time.Minute)
+	if err := app.Handler.StartOperations(appCtx, monitor, wire.ProvideMailer(cfg)); err != nil {
+		logger.Fatal("启动定时任务失败", zap.Error(err))
+	}
 	// 在线人数历史：5 分钟一个采样点，24 小时 = 288 个点
 	app.Handler.StartPresenceSampler(appCtx, presence.SampleInterval)
 
@@ -159,6 +160,7 @@ func main() {
 	workersDone := make(chan struct{})
 	go func() {
 		defer close(workersDone)
+		app.Handler.Operations.Wait()
 		if app.Membership != nil {
 			app.Membership.Stop()
 		}

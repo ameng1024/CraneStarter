@@ -19,7 +19,7 @@ const (
 
 func newUUID() string { return uuid.NewString() }
 
-// Start 启动后台任务：苹果通知消费、超时关单、权益到期扫描、每日对账。
+// Start 启动后台任务：苹果通知消费、每日对账。定时扫描由 operations 统一调度。
 // 重复调用是安全的。
 func (s *Service) Start(ctx context.Context) {
 	s.jobOnce.Do(func() {
@@ -37,8 +37,6 @@ func (s *Service) Start(ctx context.Context) {
 			s.wg.Add(1)
 			go s.notificationWorker(ctx)
 		}
-		s.wg.Add(1)
-		go s.cronLoop(ctx)
 		if s.apple != nil && (s.cfg == nil || s.cfg.Apple.ReconcileEnabled) {
 			s.wg.Add(1)
 			go s.reconcileLoop(ctx)
@@ -134,48 +132,19 @@ func (s *Service) reconcileLoop(ctx context.Context) {
 	}
 }
 
-// cronLoop 定时任务：超时关单、权益到期扫描、通知补偿。
-func (s *Service) cronLoop(ctx context.Context) {
-	defer s.wg.Done()
-
-	pendingTicker := time.NewTicker(time.Minute)
-	expireTicker := time.NewTicker(10 * time.Minute)
-	notifyTicker := time.NewTicker(2 * time.Minute)
-	defer pendingTicker.Stop()
-	defer expireTicker.Stop()
-	defer notifyTicker.Stop()
-
-	// 启动后先各跑一次
-	s.expirePendingOrders(ctx)
-	s.expireEntitlements(ctx)
-
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-pendingTicker.C:
-			s.expirePendingOrders(ctx)
-		case <-expireTicker.C:
-			s.expireEntitlements(ctx)
-		case <-notifyTicker.C:
-			// 内存队列满或进程重启时可能漏掉通知，定期把未完成的重新入队
-			s.requeuePendingNotifications(ctx)
-		}
-	}
-}
-
-// expirePendingOrders 关闭超时未支付订单
-func (s *Service) expirePendingOrders(ctx context.Context) {
+// ExpirePendingOrders 关闭超时未支付订单
+func (s *Service) ExpirePendingOrders(ctx context.Context) error {
 	result := s.db.WithContext(ctx).Model(&model.MembershipOrder{}).
 		Where("status = ? AND expire_at < ?", model.OrderStatusPending, time.Now()).
 		Update("status", model.OrderStatusExpired)
 	if result.Error != nil {
 		s.logger.Warn("关闭超时订单失败", "error", result.Error)
-		return
+		return result.Error
 	}
 	if result.RowsAffected > 0 {
 		s.logger.Info("已关闭超时订单", "count", result.RowsAffected)
 	}
+	return nil
 }
 
 func expireOne(tx *gorm.DB, item *model.UserEntitlement, now time.Time) error {
@@ -197,8 +166,9 @@ func expireOne(tx *gorm.DB, item *model.UserEntitlement, now time.Time) error {
 	}).Error
 }
 
-// expireEntitlements 扫描已到期但未标记的权益，落失效流水
-func (s *Service) expireEntitlements(ctx context.Context) {
+// ExpireEntitlements 扫描已到期但未标记的权益，落失效流水
+func (s *Service) ExpireEntitlements(ctx context.Context) error {
+	var failed error
 	for {
 		var batch []model.UserEntitlement
 		err := s.db.WithContext(ctx).
@@ -206,29 +176,30 @@ func (s *Service) expireEntitlements(ctx context.Context) {
 			Order("id ASC").Limit(expireBatchSize).Find(&batch).Error
 		if err != nil {
 			s.logger.Warn("扫描到期权益失败", "error", err)
-			return
+			return err
 		}
 		if len(batch) == 0 {
-			return
+			return failed
 		}
 		for i := range batch {
 			item := &batch[i]
 			if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 				return expireOne(tx, item, time.Now())
 			}); err != nil {
+				failed = err
 				s.logger.Warn("标记权益到期失败", "id", item.ID, "error", err)
 			}
 		}
-		if len(batch) < expireBatchSize {
-			return
+		if failed != nil || len(batch) < expireBatchSize {
+			return failed
 		}
 	}
 }
 
-// requeuePendingNotifications 补偿扫描：队列溢出或异常退出后，未完成的苹果通知重新入队。
-func (s *Service) requeuePendingNotifications(ctx context.Context) {
+// RequeuePendingNotifications 补偿扫描：队列溢出或异常退出后，未完成的苹果通知重新入队。
+func (s *Service) RequeuePendingNotifications(ctx context.Context) error {
 	if s.apple == nil {
-		return
+		return nil
 	}
 	var ids []uint64
 	if err := s.db.WithContext(ctx).Model(&model.AppleNotification{}).
@@ -237,9 +208,10 @@ func (s *Service) requeuePendingNotifications(ctx context.Context) {
 			appleMaxAttempts, time.Now().Add(-2*time.Minute)).
 		Order("id ASC").Limit(100).Pluck("id", &ids).Error; err != nil {
 		s.logger.Warn("扫描未完成苹果通知失败", "error", err)
-		return
+		return err
 	}
 	for _, id := range ids {
 		s.enqueueAppleNotification(id)
 	}
+	return nil
 }

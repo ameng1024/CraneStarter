@@ -22,6 +22,8 @@
 | 日志 | OSLog | `AppLog` | hilog |
 | 单元测试 | Swift Testing | JUnit | 手动验收（测试框架待接） |
 
+后台已接入[单机定时任务、异常告警、消息模板和反馈工单](docs/single-host-operations.md)。三端登录后可从「意见反馈 → 我的工单」查看客服回复并追问。
+
 ## Android 导航与页面
 
 底部四个 Tab，前三个各管一段：能力、组件是示例区，业务、我的是能直接上线的业务区。

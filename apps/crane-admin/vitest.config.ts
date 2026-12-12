@@ -17,8 +17,28 @@ export default defineConfig({
       },
     },
   ],
+  optimizeDeps: {
+    // Coverage also transforms unvisited pages. Only prebundle browser test dependencies.
+    noDiscovery: true,
+    include: [
+      'react',
+      'react-dom/client',
+      'react/jsx-dev-runtime',
+      'vitest-browser-react',
+      '@ant-design/pro-components',
+      '@ant-design/plots',
+      '@ant-design/icons',
+      '@tanstack/react-query',
+      'antd',
+      'dayjs',
+      'dayjs/plugin/relativeTime',
+    ],
+  },
   resolve: {
+    dedupe: ['react', 'react-dom'],
     alias: {
+      // Umi supplies these exports at runtime. Browser suites provide their own vi.mock factories.
+      '@umijs/max': join(__dirname, 'tests', 'umiRuntime.ts'),
       '@': join(__dirname, 'src'),
       '@root': join(__dirname),
       '@@': join(__dirname, 'src', '.umi'),

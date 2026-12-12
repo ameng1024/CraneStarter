@@ -15,6 +15,7 @@ const mockQueryCurrentUser = vi.fn();
 
 vi.mock('@umijs/max', () => ({
   history: mockHistory,
+  request: vi.fn(),
   Link: ({ children }: any) => children,
 }));
 
@@ -105,7 +106,7 @@ describe('app getInitialState', () => {
     expect(state.fetchUserInfo).toBeDefined();
   });
 
-  it('should encode redirect path correctly on 401', async () => {
+  it('should remove the deployment prefix once and keep query and hash on 401', async () => {
     const { getInitialState } = await import('./app');
     mockHistory.location = {
       pathname: '/admin/users',
@@ -117,7 +118,7 @@ describe('app getInitialState', () => {
     await getInitialState();
 
     expect(mockReplace).toHaveBeenCalledWith(
-      `/user/login?redirect=${encodeURIComponent('/admin/users?page=2#section')}`,
+      `/user/login?redirect=${encodeURIComponent('/users?page=2#section')}`,
     );
   });
 

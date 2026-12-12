@@ -17,6 +17,7 @@ func (s *Service) Register(inbox, admin *gin.RouterGroup) {
 	inbox.GET("/:id", s.getMessage)
 	inbox.PATCH("/read-all", s.readAll)
 	inbox.PATCH("/:id/read", s.readMessage)
+	s.management(admin)
 	admin.GET("/channels", func(c *gin.Context) { response.Success(c, s.availableChannels()) })
 	admin.GET("", s.getPublications)
 	admin.POST("", s.publishMessage)

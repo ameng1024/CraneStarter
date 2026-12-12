@@ -42,7 +42,7 @@ func NewFeedbackRepository(db *gorm.DB) FeedbackRepository {
 func (r *feedbackRepository) List(ctx context.Context, filter FeedbackFilter, offset, limit int) ([]*model.Feedback, error) {
 	var list []*model.Feedback
 	err := r.query(ctx, filter).
-		Order("created_at DESC").
+		Order("updated_at DESC, id DESC").
 		Offset(offset).
 		Limit(limit).
 		Find(&list).Error

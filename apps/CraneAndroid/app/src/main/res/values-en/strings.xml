@@ -420,4 +420,17 @@
     <string name="profile_exiting">Signing out…</string>
     <string name="profile_logout_failed">Could not clear the local session. Try again.</string>
     <string name="legal_load_failed">Unable to load the document. Check your connection and try again.</string>
+    <string name="ticket_tickets">My tickets</string>
+    <string name="ticket_empty">No tickets yet</string>
+    <string name="ticket_open">Open</string>
+    <string name="ticket_closed">Closed</string>
+    <string name="ticket_staff">Support</string>
+    <string name="ticket_me">Me</string>
+    <string name="ticket_follow">Follow up</string>
+    <string name="ticket_send">Send follow-up</string>
+    <string name="ticket_refresh">Refresh</string>
+    <string name="ticket_failed">Could not complete the request. Please try again.</string>
+    <string name="ticket_next">Next page</string>
+    <string name="ticket_prev">Previous page</string>
+    <string name="ticket_limit">Enter 8–800 characters and up to 120 for contact information.</string>
 </resources>
