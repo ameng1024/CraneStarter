@@ -21,6 +21,9 @@ data object BusinessRoute
 data object ProfileRoute
 
 @Serializable
+data object EditProfileRoute
+
+@Serializable
 data object MessagesRoute
 
 @Serializable
@@ -61,6 +64,26 @@ data object NavResultDemoRoute
 
 @Serializable
 data object AuthLoginRoute
+
+/** 登录的几个子页面，都压在 [AuthLoginRoute] 上面，登录或注册成功后一起退掉。 */
+@Serializable
+data object AuthAccountLoginRoute
+
+@Serializable
+data object AuthSmsLoginRoute
+
+@Serializable
+data object AuthRegisterRoute
+
+@Serializable
+data object AuthResetPasswordRoute
+
+/** 微信、QQ 第一次登录时要先绑定手机号。 */
+@Serializable
+data object AuthOAuthBindRoute
+
+@Serializable
+data object AccountSecurityRoute
 
 @Serializable
 data object MemberDemoRoute

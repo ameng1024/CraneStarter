@@ -1,7 +1,6 @@
 package com.aurvis.crane.core.design
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,11 +19,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,13 +33,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -49,34 +51,33 @@ object CraneSpacing {
     val item = 12.dp
 }
 
+/**
+ * 页面底色。卡片靠白色容器色与页面的色差分层，所以这里保持不透明的 background，不叠半透明渐变。
+ */
 @Composable
 fun CraneBackground(content: @Composable BoxScope.() -> Unit) {
-    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(colors.background, colors.surfaceVariant.copy(alpha = 0.5f))
-                )
-            ),
+            .background(MaterialTheme.colorScheme.background),
         content = content,
     )
 }
 
+/**
+ * 白色卡片，按 Material 3 的 filled card 来：容器色加 medium 圆角，不描边也不投影。
+ */
 @Composable
 fun CraneCard(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(CraneSpacing.card),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.outline.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(contentPadding),
         content = content,
     )
@@ -90,6 +91,117 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         letterSpacing = 0.8.sp,
+    )
+}
+
+/** 分组标题：左侧一根主色竖线加标题，用在成组卡片上方，比 [SectionHeader] 的小字标题更醒目。 */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 4.dp, height = 18.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/**
+ * 卡片里的一行：标题、可选说明与尾部内容，可点时最右是箭头。
+ * 行与行之间的线用 [ListRowDivider] 补，卡片自己决定哪两行之间要线。
+ */
+@Composable
+fun ListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    iconTint: Color = MaterialTheme.colorScheme.secondary,
+    description: String? = null,
+    trailingText: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    showArrow: Boolean = true,
+    iconWithBackground: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = CraneSpacing.card, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            if (iconWithBackground) {
+                SettingsIcon(icon, iconTint)
+                Spacer(modifier = Modifier.width(CraneSpacing.item))
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        when {
+            trailing != null -> trailing()
+            trailingText != null -> {
+                Text(
+                    text = trailingText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+        }
+
+        if (showArrow && onClick != null) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** 卡片里行与行之间的分隔线，起点和标题对齐，不顶到卡片边缘。 */
+@Composable
+fun ListRowDivider(modifier: Modifier = Modifier, start: Dp = CraneSpacing.card) {
+    HorizontalDivider(
+        modifier = modifier.padding(start = start),
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 
@@ -116,6 +228,7 @@ fun InfoRow(
     value: String,
     modifier: Modifier = Modifier,
     monospaced: Boolean = false,
+    labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -123,7 +236,7 @@ fun InfoRow(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = labelStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.size(12.dp))
@@ -154,15 +267,7 @@ fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CraneSpacing.item),
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(tint.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
-        }
+        SettingsIcon(icon, tint)
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -182,6 +287,19 @@ fun SettingsRow(
         }
 
         trailing?.invoke()
+    }
+}
+
+@Composable
+private fun SettingsIcon(icon: ImageVector, tint: Color) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(tint.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(17.dp))
     }
 }
 
@@ -209,7 +327,7 @@ fun DocumentRow(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(iconTint.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -250,7 +368,7 @@ fun PrimaryButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(50.dp),
         enabled = enabled && !loading,
-        shape = RoundedCornerShape(14.dp),
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -283,7 +401,7 @@ fun SecondaryButton(
         onClick = onClick,
         modifier = modifier.height(56.dp),
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
+        shape = CircleShape,
         contentPadding = PaddingValues(horizontal = 14.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = MaterialTheme.colorScheme.primary,

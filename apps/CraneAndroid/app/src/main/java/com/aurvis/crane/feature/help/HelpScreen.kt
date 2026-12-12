@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -43,7 +40,7 @@ import com.aurvis.crane.core.design.Warning
 import com.aurvis.crane.core.web.WebLinks
 import com.aurvis.crane.core.web.openMail
 import com.aurvis.crane.core.web.openWebPage
-import com.aurvis.crane.feature.demo.DemoHeader
+import com.aurvis.crane.feature.demo.DemoPage
 
 /**
  * 帮助中心：常见问题就地展开，下面给反馈、邮件、官网三个真入口。
@@ -70,17 +67,13 @@ fun HelpScreen(
         config.versionDescription,
         "Android",
     )
-    val websiteHost = WebLinks.website.removePrefix("https://").removeSuffix("/")
+    val websiteUrl = WebLinks.website.removeSuffix("/")
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = CraneSpacing.screen)
-            .padding(top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
+    DemoPage(
+        title = stringResource(R.string.help_title),
+        onBack = onBack,
+        modifier = modifier,
     ) {
-        DemoHeader(title = stringResource(R.string.help_title), onBack = onBack)
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionHeader(stringResource(R.string.help_section_faq))
@@ -91,7 +84,7 @@ fun HelpScreen(
                     if (index < faqs.lastIndex) {
                         HorizontalDivider(
                             modifier = Modifier.padding(start = CraneSpacing.card),
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                            color = MaterialTheme.colorScheme.outlineVariant,
                         )
                     }
                 }
@@ -114,7 +107,7 @@ fun HelpScreen(
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 62.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
                 SettingsRow(
                     icon = Icons.Filled.Email,
@@ -136,12 +129,12 @@ fun HelpScreen(
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 62.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
                 SettingsRow(
                     icon = Icons.Filled.Home,
                     title = stringResource(R.string.help_more_website),
-                    subtitle = websiteHost,
+                    subtitle = websiteUrl,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {

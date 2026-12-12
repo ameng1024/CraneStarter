@@ -5,6 +5,16 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// 第三方登录的 AppID。它不是密钥，会打进安装包，但每个人登记的不一样，所以不写死在工程里：
+// 放在 ~/.gradle/gradle.properties 或命令行 -P，例如 craneWeChatAppId=wx123、craneQqAppId=101234567。
+fun appIdProperty(name: String): String = (project.findProperty(name) as String?)?.trim().orEmpty()
+
+// QQ 互联的 SDK 不在 Maven 仓库里，要从官网下载 open_sdk_lite.jar 放到 app/libs/（见 app/libs/README.md）。
+// 放了就打进安装包并启用 src/qq 下的 QQ 登录代码；没放就编 src/noqq 的空实现，QQ 入口点了提示「暂未开放」。
+// jar 放在别处时用 -PcraneQqSdkJar=/path/to/open_sdk_lite.jar 指过去。
+val qqSdkJar = (project.findProperty("craneQqSdkJar") as String?)?.let { file(it) } ?: file("libs/open_sdk_lite.jar")
+val hasQqSdk = qqSdkJar.isFile
+
 android {
     namespace = "com.aurvis.crane"
     compileSdk {
@@ -19,6 +29,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "WECHAT_APP_ID", "\"${appIdProperty("craneWeChatAppId")}\"")
+        buildConfigField("String", "QQ_APP_ID", "\"${appIdProperty("craneQqAppId")}\"")
+        // QQ SDK 靠「tencent + AppID」这个 scheme 从 QQ 跳回应用；没配 AppID 时用一段不会撞车的占位
+        manifestPlaceholders["qqScheme"] = "tencent" + appIdProperty("craneQqAppId").ifEmpty { "0-crane-unset" }
     }
 
     buildTypes {
@@ -43,6 +58,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    sourceSets {
+        getByName("main") {
+            // QQ 登录代码有两份实现，按有没有官方 SDK 二选一编进来
+            kotlin.srcDir(if (hasQqSdk) "src/qq/java" else "src/noqq/java")
+        }
     }
 
     compileOptions {
@@ -80,6 +102,8 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.wechat.opensdk)
+    if (hasQqSdk) implementation(files(qqSdkJar))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

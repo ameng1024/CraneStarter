@@ -103,6 +103,9 @@
 
     <!-- Profile -->
     <string name="profile_title">Profile</string>
+    <string name="profile_role_user">User</string>
+    <string name="profile_role_admin">Admin</string>
+    <string name="profile_no_account">No account yet?</string>
     <string name="profile_name_signed_in">CraneStarter user</string>
     <string name="profile_name_guest">Sign in / Sign up</string>
     <string name="profile_hint_signed_in">Personal account</string>
@@ -128,13 +131,11 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_section_about">More</string>
     <string name="settings_section_developer">Developer</string>
     <string name="settings_environment">Environment</string>
 
     <!-- About -->
     <string name="about_title">About us</string>
-    <string name="about_slogan">CraneStarter starter template: core, navigation and extension in one place.</string>
 
     <!-- Help and feedback -->
     <string name="help_title">Help center</string>
@@ -217,7 +218,6 @@
 
     <!-- Profile -->
     <string name="profile_section_service">Services</string>
-    <string name="profile_legal_more">All compliance documents</string>
     <string name="profile_sign_out_title">Sign out</string>
     <string name="profile_sign_out_message">Signing out clears the session on this device. You will need to sign in again.</string>
     <string name="profile_sign_out_confirm">Sign out</string>
@@ -232,7 +232,6 @@
 
     <!-- About -->
     <string name="about_section_support">Support</string>
-    <string name="about_section_legal">Legal &amp; compliance</string>
     <string name="about_rate_us">Rate us</string>
     <string name="about_rate_hint">Give us a rating in the app store</string>
     <string name="error_no_app_store">No app store available on this device</string>
@@ -242,9 +241,7 @@
     <string name="about_feedback_hint">Tell us what went wrong and we will follow up</string>
     <string name="about_copyright">%1$s · All rights reserved</string>
 
-    <!-- Settings -->
-    <string name="settings_section_support">Support</string>
-    <string name="settings_section_legal">Terms &amp; documents</string>
+    <!-- Settings: clear cache -->
     <string name="settings_clear_cache_title">Clear cache</string>
     <string name="settings_clear_cache_message">This deletes API responses and temp files. Your session and preferences stay.</string>
     <string name="settings_cache_cleared">Cache cleared</string>
@@ -282,68 +279,20 @@
     <string name="error_no_browser">No browser available</string>
     <string name="error_no_mail_app">No mail app available</string>
 
-    <!-- Account: sign in / sign up / password reset -->
-    <string name="auth_login_title">Sign in</string>
-    <string name="auth_login_subtitle">Sign in with your username or email. Same account as the website and admin.</string>
-    <string name="auth_account_label">Username or email</string>
-    <string name="auth_account_hint">6–20 characters, or your registered email</string>
-    <string name="auth_password_label">Password</string>
+    <!-- Account: strings shared by the sign-in, sign-up and reset pages -->
     <string name="auth_password_hint">At least 8 characters with letters and digits</string>
     <string name="auth_password_show">Show</string>
     <string name="auth_password_hide">Hide</string>
     <string name="auth_login_action">Sign in</string>
-    <string name="auth_forgot">Forgot password?</string>
     <string name="auth_register">Create account</string>
-    <string name="auth_register_title">Create account</string>
-    <string name="auth_register_subtitle">One account works in the app and on the website. Use at least 8 characters with letters and digits.</string>
-    <string name="auth_username_label">Username</string>
-    <string name="auth_username_hint">6–20 characters, no spaces</string>
-    <string name="auth_register_code_label">Code</string>
-    <string name="auth_register_code_send">Send code</string>
-    <string name="auth_register_code_sending">Sending…</string>
-    <string name="auth_register_code_resend">Resend in %1$ds</string>
-    <string name="auth_email_label">Email</string>
-    <string name="auth_confirm_password">Confirm password</string>
-    <string name="auth_register_action">Create account</string>
     <string name="auth_register_has_account">Already have an account?</string>
     <string name="auth_go_login">Sign in</string>
-    <string name="auth_register_done_title">Account created</string>
-    <string name="auth_register_done_body">Your account is ready and already signed in.</string>
-    <string name="auth_register_done_account">Welcome, %1$s</string>
-    <string name="auth_register_done_hint">View your profile under Me. Change your password on the website account page.</string>
-    <string name="auth_start">Get started</string>
     <string name="auth_reset_title">Reset password</string>
-    <string name="auth_reset_subtitle">We will email a 6-digit code to your registered address.</string>
-    <string name="auth_send_code">Send code</string>
-    <string name="auth_code_label">Verification code</string>
-    <string name="auth_code_hint">6 digits, use it soon</string>
-    <string name="auth_new_password">New password</string>
+    <string name="auth_code_label">Code</string>
     <string name="auth_reset_action">Reset password</string>
-    <string name="auth_change_email">Use another email</string>
-    <string name="auth_reset_has_account">Remembered it?</string>
-    <string name="auth_reset_done_title">Password reset</string>
-    <string name="auth_reset_done_body">Sign in again with your new password.</string>
     <string name="auth_reset_done_notice">Password updated. The old one no longer works.</string>
-    <string name="auth_login_tab_password">Password</string>
-    <string name="auth_login_tab_phone">Code</string>
-    <string name="auth_login_phone_subtitle">Get a 6-digit code by SMS and sign in without a password.</string>
-    <string name="auth_phone_label">Phone number</string>
     <string name="auth_phone_hint">11-digit mobile number</string>
-    <string name="auth_register_tab_email">Email</string>
-    <string name="auth_register_tab_phone">Phone</string>
-    <string name="auth_register_phone_subtitle">Register with an SMS code. You are signed in right away and can set a password later.</string>
-    <string name="auth_nickname_optional_label">Nickname (optional)</string>
-    <string name="auth_nickname_hint">Defaults to a generated name</string>
-    <string name="auth_reset_tab_email">Email</string>
-    <string name="auth_reset_tab_phone">Phone</string>
-    <string name="auth_reset_phone_subtitle">Get a code on your registered phone, then set a new password.</string>
-    <string name="auth_reset_code_subtitle">Enter the 6-digit code and set a new password.</string>
-    <string name="auth_change_phone">Use another number</string>
     <string name="auth_debug_code">Local debug code: %1$s</string>
-    <string name="auth_agree_dialog_title">Agree before signing in</string>
-    <string name="auth_agree_dialog_body">Please tick the box to accept the User Agreement and Privacy Policy.</string>
-    <string name="auth_agree_dialog_confirm">Agree and continue</string>
-    <string name="auth_agreement_prefix">I agree to the </string>
     <string name="auth_agreement_connector"> and </string>
     <string name="auth_agreement_terms">User Agreement</string>
     <string name="auth_agreement_privacy">Privacy Policy</string>
@@ -361,4 +310,106 @@
     <string name="update_up_to_date">You are on the latest version</string>
     <string name="update_failed">Couldn\'t check for updates. Please try again later.</string>
     <string name="auth_session_expired">Session expired. Please sign in again.</string>
+
+    <!-- Sign-in pages: entry, password, code, sign-up, reset -->
+    <string name="auth_welcome_login">Hello,\nWelcome to %1$s</string>
+    <string name="auth_welcome_register">Hello,\nCreate your %1$s account</string>
+    <string name="auth_sms_login">Sign in with code</string>
+    <string name="auth_account_login">Sign in with password</string>
+    <string name="auth_other_login_methods">Or continue with</string>
+    <string name="auth_third_party_wechat">WeChat</string>
+    <string name="auth_third_party_qq">QQ</string>
+    <string name="auth_third_party_unavailable">%1$s sign-in isn\'t available yet. Please use another method.</string>
+    <string name="auth_third_party_not_installed">Install %1$s to sign in with it</string>
+    <string name="auth_third_party_failed">Authorization didn\'t finish. Please try again.</string>
+    <string name="auth_agreement_login_prefix">By signing in, you agree to the </string>
+    <string name="auth_agreement_register_prefix">By signing up, you agree to the </string>
+    <string name="auth_agreement_bind_prefix">By linking your phone, you agree to the </string>
+    <!-- First time signing in with WeChat / QQ: link a phone number -->
+    <string name="auth_oauth_bind_title">Link your phone number</string>
+    <string name="auth_oauth_bind_greeting">Hi, %1$s</string>
+    <string name="auth_oauth_bind_tip">This is your first time signing in with %1$s. Verify your phone number to continue.</string>
+    <string name="auth_oauth_bind_button">Link and sign in</string>
+    <string name="auth_oauth_expired">Your authorization has expired. Please sign in again.</string>
+    <string name="auth_oauth_back_to_login">Back to sign in</string>
+
+    <!-- Guide: shown on first launch, can be reopened from Settings -->
+    <string name="guide_skip">Skip</string>
+    <string name="guide_continue">Continue</string>
+    <string name="guide_start">Get started</string>
+    <string name="guide_page_1_title">One design, every platform</string>
+    <string name="guide_page_1_desc">Android, iOS and HarmonyOS share one design language and one set of APIs</string>
+    <string name="guide_page_2_title">Ready-made screens</string>
+    <string name="guide_page_2_desc">Sign-in, account security and settings are already built. Connect your data and go</string>
+    <string name="guide_page_3_title">Backed by real APIs</string>
+    <string name="guide_page_3_desc">Every demo screen talks to the real backend, with an admin console to match</string>
+    <string name="guide_page_4_title">Make it yours</string>
+    <string name="guide_page_4_desc">Light or dark, nine theme colors and two languages, all one tap away</string>
+    <string name="settings_guide">App tour</string>
+    <string name="auth_phone_code">+86</string>
+    <string name="auth_login_account_hint">Username, email or phone number</string>
+    <string name="auth_get_code">Get code</string>
+    <string name="auth_code_sending">Sending…</string>
+    <string name="auth_code_resend">Resend in %1$ds</string>
+    <string name="auth_go_register">Sign up</string>
+    <string name="auth_forgot_password">Forgot password</string>
+    <string name="auth_register_button">Sign up</string>
+    <string name="auth_nickname_hint">Nickname (optional)</string>
+    <string name="auth_reset_account_hint">Phone number or email</string>
+    <string name="auth_set_new_password">Set a new password</string>
+    <string name="auth_confirm_new_password">Confirm new password</string>
+    <string name="auth_reset_tip">After resetting, sign in with your new password.</string>
+    <string name="auth_error_generic">Couldn\'t load. Please try again.</string>
+
+    <!-- Account & security -->
+    <string name="account_security_title">Account &amp; security</string>
+    <string name="account_section_profile">Account</string>
+    <string name="account_section_security">Security</string>
+    <string name="account_username">Username</string>
+    <string name="account_nickname">Nickname</string>
+    <string name="profile_edit_title">Edit profile</string>
+    <string name="profile_edit_nickname">Edit nickname</string>
+    <string name="profile_edit_saving">Saving…</string>
+    <string name="profile_edit_invalid_nickname">Enter a nickname between 1 and 50 characters.</string>
+    <string name="account_phone">Phone</string>
+    <string name="account_security_email">Account email</string>
+    <string name="account_last_login">Last sign-in</string>
+    <string name="account_not_bound">Not linked</string>
+    <string name="account_change_password">Change password</string>
+    <string name="account_bind_phone">Link phone</string>
+    <string name="account_current_password">Current password</string>
+    <string name="account_password_changed">Password changed. Please sign in again.</string>
+    <string name="account_bind_email">Link email</string>
+    <string name="account_bind_qq">Link QQ</string>
+    <string name="account_bind_wechat">Link WeChat</string>
+    <string name="account_bound">Linked</string>
+    <string name="account_oauth_phone_required">Link your phone number first</string>
+    <string name="account_binding_success">Account linked</string>
+    <string name="account_email_hint">Enter your email address</string>
+    <string name="account_delete">Delete account</string>
+    <string name="account_deleted">Account deleted</string>
+    <string name="account_delete_warning">Account deletion is permanent. Enter your username %1$s and current password to confirm.</string>
+    <string name="account_delete_confirm_name">Enter your full username</string>
+
+    <!-- Theme colors: the nine Ant Design presets -->
+    <string name="theme_color_blue">Blue</string>
+    <string name="theme_color_geekblue">Geek blue</string>
+    <string name="theme_color_purple">Purple</string>
+    <string name="theme_color_magenta">Magenta</string>
+    <string name="theme_color_cyan">Cyan</string>
+    <string name="theme_color_green">Green</string>
+    <string name="theme_color_gold">Gold</string>
+    <string name="theme_color_orange">Orange</string>
+    <string name="theme_color_red">Red</string>
+
+    <!-- Settings sections -->
+    <string name="settings_section_appearance">Appearance &amp; language</string>
+    <string name="settings_dark_mode">Dark mode</string>
+    <string name="settings_theme_color">Theme color</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_section_general">General</string>
+
+    <!-- About: app info card and the privacy section -->
+    <string name="about_section_privacy">Privacy &amp; terms</string>
+    <string name="about_version_value">Version %1$s</string>
 </resources>

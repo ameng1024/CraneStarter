@@ -1,0 +1,12 @@
+<!-- QQ 图标：图形取自 CoolMallKotlin（https://github.com/Joker-x-dev/CoolMallKotlin），MIT License, Copyright (c) 2025 Joker.X -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="500"
+    android:viewportHeight="500">
+    <group android:translateX="-230" android:translateY="-292">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M294.5,575.7c-15.4,38.1 -18.3,74.1 -5.9,80.5 8.6,4.8 22.6,-5.9 35.5,-25.2a106.2,106.2 0,0 0,35.4 55.9c-18.8,7 -31.2,18.8 -31.2,31.6 0,21.5 33.3,39.2 74.1,39.2 37,0 67.6,-14 73.5,-32.8h8.6c5.9,18.8 36.5,32.8 73.6,32.8 41.3,0 74.1,-17.2 74.1,-39.2 0,-12.9 -12.3,-24.7 -31.1,-31.6a106.2,106.2 0,0 0,35.4 -55.9c12.9,19.4 26.3,30.1 35.4,25.2 12.9,-6.5 10.2,-43 -5.9,-80.5 -12.3,-29.5 -29,-51.6 -41.9,-56.3 0,-1.6 0.5,-3.8 0.5,-5.9a58.4,58.4 0,0 0,-8.6 -30.7v-2.2a32.1,32.1 0,0 0,-3.2 -14.5C609.7,389.1 560.3,327.7 480.3,327.7S350.9,389.1 347.6,466.2a32.1,32.1 0,0 0,-3.2 14.5v2.2a58,58 0,0 0,-8.6 30.7v5.9c-11.8,4.7 -29,26.2 -41.3,56.2z" />
+    </group>
+</vector>

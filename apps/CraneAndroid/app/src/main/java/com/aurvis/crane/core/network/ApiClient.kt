@@ -51,8 +51,17 @@ class ApiClient(
         deserializer: KSerializer<T>,
     ): T = request("POST", path, body, emptyMap(), deserializer)
 
+    suspend fun <T> put(
+        path: String,
+        body: String,
+        deserializer: KSerializer<T>,
+    ): T = request("PUT", path, body, emptyMap(), deserializer)
+
     /** 只关心成功与否的 POST：服务端返回 `data` 为空或不关心返回体时用这个。 */
     suspend fun postAck(path: String, body: String) = acknowledge("POST", path, body)
+
+    /** 带请求体的 PUT，只关心成功与否，比如修改密码。 */
+    suspend fun putAck(path: String, body: String) = acknowledge("PUT", path, body)
 
     suspend fun patchAck(path: String) = acknowledge("PATCH", path)
 

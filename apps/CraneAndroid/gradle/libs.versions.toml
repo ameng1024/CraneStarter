@@ -17,6 +17,7 @@ ksp = "2.2.10-2.0.2"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
+wechatOpensdk = "6.8.40"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -46,6 +47,8 @@ androidx-room-compiler = { group = "androidx.room", name = "room-compiler", vers
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+# 微信开放平台 SDK：授权登录、分享都在这一个包里。QQ 互联的 SDK 不在 Maven 上，见 app/build.gradle.kts
+wechat-opensdk = { group = "com.tencent.mm.opensdk", name = "wechat-sdk-android", version.ref = "wechatOpensdk" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

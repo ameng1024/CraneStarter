@@ -34,6 +34,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aurvis.crane.R
 import com.aurvis.crane.core.design.CraneCard
 import com.aurvis.crane.core.design.CraneSpacing
+import com.aurvis.crane.core.design.PageTopBar
 import com.aurvis.crane.core.design.ErrorState
 import com.aurvis.crane.core.design.LoadingState
 import com.aurvis.crane.core.paging.Paginator
@@ -96,7 +97,7 @@ fun PagingDemoScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        DemoHeader(
+        PageTopBar(
             title = stringResource(R.string.demo_paging_title),
             onBack = onBack,
         )

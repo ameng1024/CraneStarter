@@ -47,7 +47,7 @@ import com.aurvis.crane.core.design.CraneSpacing
 import com.aurvis.crane.core.design.EmptyState
 import com.aurvis.crane.core.design.ErrorState
 import com.aurvis.crane.core.design.LoadingState
-import com.aurvis.crane.feature.demo.DemoHeader
+import com.aurvis.crane.core.design.PageTopBar
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -63,29 +63,31 @@ fun InboxScreen(
     onSignIn: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = CraneSpacing.screen).padding(top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
-    ) {
-        DemoHeader(title = stringResource(R.string.messages_title), onBack = onBack)
-        if (token.isNullOrBlank()) {
-            SignInPrompt(onSignIn)
-        } else {
-            val viewModel: InboxViewModel = viewModel(
-                key = "inbox-${token.hashCode()}",
-                factory = viewModelFactory { initializer { InboxViewModel(repository) } },
-            )
-            val state by viewModel.state.collectAsStateWithLifecycle()
-            LaunchedEffect(readMessageId) {
-                if (readMessageId != null) {
-                    viewModel.applyReadResult(readMessageId)
-                    onReadResultConsumed()
-                }
-            }
-            if (state.signInRequired) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        PageTopBar(title = stringResource(R.string.messages_title), onBack = onBack)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = CraneSpacing.screen).padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
+        ) {
+            if (token.isNullOrBlank()) {
                 SignInPrompt(onSignIn)
             } else {
-                InboxContent(state, viewModel, onOpenMessage)
+                val viewModel: InboxViewModel = viewModel(
+                    key = "inbox-${token.hashCode()}",
+                    factory = viewModelFactory { initializer { InboxViewModel(repository) } },
+                )
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                LaunchedEffect(readMessageId) {
+                    if (readMessageId != null) {
+                        viewModel.applyReadResult(readMessageId)
+                        onReadResultConsumed()
+                    }
+                }
+                if (state.signInRequired) {
+                    SignInPrompt(onSignIn)
+                } else {
+                    InboxContent(state, viewModel, onOpenMessage)
+                }
             }
         }
     }
@@ -118,10 +120,11 @@ private fun InboxContent(state: InboxState, viewModel: InboxViewModel, onOpenMes
         }
     }
 
+    val error = state.error
     when {
         state.loading && state.items.isEmpty() -> LoadingState()
-        state.error != null && state.items.isEmpty() -> ErrorState(
-            message = stringResource(state.error),
+        error != null && state.items.isEmpty() -> ErrorState(
+            message = stringResource(error),
             onRetry = viewModel::refresh,
         )
         state.items.isEmpty() -> EmptyState(
@@ -133,8 +136,8 @@ private fun InboxContent(state: InboxState, viewModel: InboxViewModel, onOpenMes
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (state.error != null) {
-                item { ErrorState(stringResource(state.error), onRetry = viewModel::refresh) }
+            if (error != null) {
+                item { ErrorState(stringResource(error), onRetry = viewModel::refresh) }
             }
             items(state.items, key = { it.id }) { message ->
                 MessageCard(message, enabled = !state.busy) { onOpenMessage(message.id) }

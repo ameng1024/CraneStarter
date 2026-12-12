@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.ExitToApp
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -43,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -51,9 +51,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aurvis.crane.R
 import com.aurvis.crane.core.AppConfig
 import com.aurvis.crane.core.design.CraneCard
@@ -66,7 +63,6 @@ import com.aurvis.crane.core.design.Warning
 import com.aurvis.crane.core.network.ApiError
 import com.aurvis.crane.core.storage.AuthProfile
 import com.aurvis.crane.feature.auth.AccountProfile
-import com.aurvis.crane.feature.auth.AuthRepository
 import com.aurvis.crane.feature.messages.MessageRepository
 
 /**
@@ -78,12 +74,13 @@ import com.aurvis.crane.feature.messages.MessageRepository
 fun ProfileScreen(
     loggedIn: Boolean,
     sessionProfile: AuthProfile?,
-    repository: AuthRepository,
+    viewModel: ProfileAccountViewModel,
     messages: MessageRepository,
     versionName: String,
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
     onSignOut: () -> Unit,
+    onEditProfile: () -> Unit,
     onOpenMessages: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
@@ -92,9 +89,6 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
-    val viewModel: ProfileAccountViewModel = viewModel(
-        factory = viewModelFactory { initializer { ProfileAccountViewModel(repository) } },
-    )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     var unread by remember(loggedIn, sessionProfile?.username) { mutableIntStateOf(0) }
@@ -155,6 +149,7 @@ fun ProfileScreen(
             remote = state.profile,
             onSignIn = onSignIn,
             onSignUp = onSignUp,
+            onEditProfile = onEditProfile,
         )
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -165,10 +160,11 @@ fun ProfileScreen(
                     icon = Icons.Filled.Settings,
                     title = stringResource(R.string.profile_service_settings),
                     onClick = onOpenSettings,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 EntryDivider()
                 ProfileEntry(
-                    icon = Icons.Filled.Info,
+                    icon = ImageVector.vectorResource(R.drawable.ic_profile_help),
                     title = stringResource(R.string.profile_service_help),
                     onClick = onOpenHelp,
                     tint = Warning,
@@ -182,7 +178,7 @@ fun ProfileScreen(
                 )
                 EntryDivider()
                 ProfileEntry(
-                    icon = Icons.Filled.Info,
+                    icon = ImageVector.vectorResource(R.drawable.ic_profile_about),
                     title = stringResource(R.string.profile_service_about),
                     onClick = onOpenAbout,
                 )
@@ -195,7 +191,7 @@ fun ProfileScreen(
                     icon = Icons.Filled.ExitToApp,
                     title = stringResource(R.string.profile_sign_out),
                     onClick = { confirmSignOut = true },
-                    tint = Warning,
+                    tint = MaterialTheme.colorScheme.error,
                 )
             }
         }
@@ -254,6 +250,7 @@ private fun AccountCard(
     remote: AccountProfile?,
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
+    onEditProfile: () -> Unit,
 ) {
     val displayName = remote?.nickname?.takeIf { it.isNotBlank() }
         ?: remote?.username?.takeIf { it.isNotBlank() }
@@ -268,7 +265,7 @@ private fun AccountCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (loggedIn) Modifier else Modifier.clickable(onClick = onSignIn))
+                .clickable(onClick = if (loggedIn) onEditProfile else onSignIn)
                 .padding(CraneSpacing.card),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(15.dp),
@@ -320,17 +317,15 @@ private fun AccountCard(
                 )
             }
 
-            if (!loggedIn) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         if (!loggedIn) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -378,6 +373,6 @@ private fun ProfileEntry(
 private fun EntryDivider(start: Dp = 62.dp) {
     HorizontalDivider(
         modifier = Modifier.padding(start = start),
-        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }

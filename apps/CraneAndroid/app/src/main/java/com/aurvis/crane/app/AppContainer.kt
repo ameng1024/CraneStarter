@@ -11,6 +11,7 @@ import com.aurvis.crane.core.storage.FileCache
 import com.aurvis.crane.core.storage.LocalKeyValueStore
 import com.aurvis.crane.core.storage.SessionStore
 import com.aurvis.crane.feature.auth.AuthRepository
+import com.aurvis.crane.feature.auth.ThirdPartyLogin
 import com.aurvis.crane.feature.demo.DemoRepository
 import com.aurvis.crane.feature.messages.MessageRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,6 +46,8 @@ class AppContainer(context: Context) {
     val notes: DemoNoteDao by lazy { database.demoNoteDao() }
 
     val auth = AuthRepository(api, session, presence)
+    /** 微信、QQ 的 SDK 这一层：拉起授权、接住回调。AppID 在 Gradle 里配。 */
+    val thirdPartyLogin = ThirdPartyLogin(appContext)
     val messages = MessageRepository(api)
     val demo = DemoRepository()
 }

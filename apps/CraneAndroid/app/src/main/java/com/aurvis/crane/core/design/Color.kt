@@ -1,32 +1,37 @@
 package com.aurvis.crane.core.design
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// 品牌色取自 assets/logo：宣纸、朱砂、远山青、墨色。
-val Cinnabar = Color(0xFFB03A2E)
-val CinnabarDeep = Color(0xFF8E2C22)
-val CinnabarSoft = Color(0xFFF3DDD7)
-val CinnabarLight = Color(0xFFE8836B)
+/**
+ * Material 的角色里没有 success / warning，取 Ant Design 的功能色 colorSuccess / colorWarning。
+ * 浅色、深色各一份，由 [CraneTheme] 随明暗切换。
+ */
+data class StatusColors(
+    val success: Color,
+    val warning: Color,
+)
 
-val Pine = Color(0xFF4C7A78)
-val PineDeep = Color(0xFF335856)
-val PineSoft = Color(0xFFDDE9E4)
-val PineLight = Color(0xFF83B5B0)
+val LightStatusColors = StatusColors(
+    success = Color(0xFF52C41A), // colorSuccess
+    warning = Color(0xFFFAAD14), // colorWarning
+)
 
-val Paper = Color(0xFFF6F2E9)
-val PaperDeep = Color(0xFFEDE7DB)
-val SurfaceLight = Color(0xFFFFFDF8)
-val Ink = Color(0xFF1B1D20)
-val InkSoft = Color(0xFF1C1E22)
-val InkMuted = Color(0xFF6C675D)
-val Line = Color(0xFFDDD2C0)
+val DarkStatusColors = StatusColors(
+    success = Color(0xFF49AA19), // colorSuccess
+    warning = Color(0xFFD89614), // colorWarning
+)
 
-val DarkSurface = Color(0xFF1C1E22)
-val DarkSurfaceMuted = Color(0xFF26292E)
-val DarkText = Color(0xFFF2EEE4)
-val DarkTextMuted = Color(0xFFA7A29A)
-val DarkLine = Color(0xFF3A3D43)
+val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
 
-val Success = Color(0xFF3F7A5E)
-val Warning = Color(0xFFB17523)
-val Danger = Color(0xFFA93A3A)
+val Success: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalStatusColors.current.success
+
+val Warning: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalStatusColors.current.warning

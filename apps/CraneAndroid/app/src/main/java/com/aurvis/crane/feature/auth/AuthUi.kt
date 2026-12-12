@@ -1,206 +1,389 @@
 package com.aurvis.crane.feature.auth
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aurvis.crane.R
-import com.aurvis.crane.core.design.CraneSpacing
+import com.aurvis.crane.core.design.PageTopBar
 import com.aurvis.crane.core.design.Success
+import com.aurvis.crane.core.design.Warning
 import com.aurvis.crane.core.web.WebLinks
 import com.aurvis.crane.core.web.openWebPage
 
-/**
- * 登录、注册、找回密码三页共用的骨架：返回 + 品牌 + 标题 + 副标题 + 内容。
- * 页面整体可滚动，键盘弹起时不会把按钮顶出屏幕。
- */
+/** 只收数字且限长的输入约束，手机号和验证码共用。 */
 @Composable
-fun AuthScaffold(
-    title: String,
-    subtitle: String,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = CraneSpacing.screen)
-            .padding(top = 4.dp, bottom = 32.dp),
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(start = 0.dp)) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.action_back),
-            )
-        }
+private fun digitsOnly(maxLength: Int): InputTransformation = remember(maxLength) {
+    InputTransformation.byValue { _, changed -> changed.filter { it.isDigit() } }.maxLength(maxLength)
+}
 
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            lineHeight = 20.sp,
-        )
-        Spacer(Modifier.height(24.dp))
-
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+/** 把每个字符显示成圆点。长度不变，光标位置才和真实文本对得上。 */
+private class PasswordOutputTransformation : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        replace(0, length, "•".repeat(length))
     }
 }
 
-/** 统一的输入框：错误文案挂在输入框下面，不用额外占一行布局。 */
+/**
+ * 登录相关页面的表单输入框：只有一条底线，拿到焦点时底线变主色。
+ * 左边可以放「+86」，右边放「获取验证码」或密码的显隐按钮。
+ */
 @Composable
-fun AuthField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
+fun UnderlineField(
+    state: TextFieldState,
+    placeholder: String,
     modifier: Modifier = Modifier,
-    error: String? = null,
-    hint: String? = null,
-    isPassword: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
-    enabled: Boolean = true,
+    isPassword: Boolean = false,
+    inputTransformation: InputTransformation? = null,
 ) {
-    var visible by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+    var focused by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val passwordOutput = remember { PasswordOutputTransformation() }
+
+    Row(
         modifier = modifier.fillMaxWidth(),
-        label = { Text(label) },
-        singleLine = true,
-        enabled = enabled,
-        isError = error != null,
-        shape = RoundedCornerShape(14.dp),
-        visualTransformation = if (isPassword && !visible) {
-            PasswordVisualTransformation()
-        } else {
-            VisualTransformation.None
-        },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
-            imeAction = imeAction,
-        ),
-        trailingIcon = if (isPassword) {
-            {
-                IconButton(onClick = { visible = !visible }) {
-                    Icon(
-                        painter = painterResource(
-                            if (visible) R.drawable.ic_auth_eye_off else R.drawable.ic_auth_eye,
-                        ),
-                        contentDescription = stringResource(
-                            if (visible) R.string.auth_password_hide else R.string.auth_password_show,
-                        ),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        BasicTextField(
+            state = state,
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { focused = it.isFocused }
+                .padding(top = 8.dp, bottom = 4.dp),
+            textStyle = TextStyle(
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+            ),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboardType,
+                imeAction = imeAction,
+                capitalization = if (keyboardType == KeyboardType.Text) {
+                    KeyboardCapitalization.Words
+                } else {
+                    KeyboardCapitalization.None
+                },
+                autoCorrect = keyboardType == KeyboardType.Text,
+            ),
+            onKeyboardAction = { performDefault ->
+                performDefault()
+                // 键盘上的「下一项」把焦点交给下一个输入框，「完成」直接收起键盘，给下面的按钮让位
+                if (imeAction == ImeAction.Next) {
+                    focusManager.moveFocus(FocusDirection.Down)
+                } else {
+                    keyboard?.hide()
                 }
-            }
-        } else {
-            null
-        },
-        supportingText = when {
-            error != null -> {
-                { Text(error) }
-            }
-            hint != null -> {
-                { Text(hint) }
-            }
-            else -> null
-        },
+            },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            inputTransformation = inputTransformation,
+            outputTransformation = if (isPassword) passwordOutput else null,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            decorator = { innerTextField ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (state.text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = TextStyle(
+                                fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
+                    innerTextField()
+                }
+            },
+        )
+        trailing?.invoke()
+    }
+
+    HorizontalDivider(
+        modifier = Modifier.padding(top = 16.dp),
+        thickness = 1.dp,
+        color = if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
     )
 }
 
-/** 失败提示条：朱砂底、左边一个警示图标，服务器文案原样展示。 */
+/** 手机号输入：左边固定「+86」，只收 11 位数字。 */
 @Composable
-fun AuthErrorBanner(message: String?, modifier: Modifier = Modifier) {
-    if (message.isNullOrBlank()) return
-    Row(
+fun PhoneField(
+    state: TextFieldState,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    imeAction: ImeAction = ImeAction.Next,
+) {
+    UnderlineField(
+        state = state,
+        placeholder = placeholder,
+        modifier = modifier,
+        leading = {
+            Text(
+                text = stringResource(R.string.auth_phone_code),
+                style = TextStyle(fontSize = 16.sp, color = MaterialTheme.colorScheme.primary),
+                modifier = Modifier.padding(end = 24.dp),
+            )
+        },
+        keyboardType = KeyboardType.Phone,
+        imeAction = imeAction,
+        inputTransformation = digitsOnly(maxLength = 11),
+    )
+}
+
+/** 验证码输入：右边是「获取验证码」，倒计时和发送中的文案由调用方给。 */
+@Composable
+fun CodeField(
+    state: TextFieldState,
+    actionText: String,
+    actionEnabled: Boolean,
+    onAction: () -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    imeAction: ImeAction = ImeAction.Done,
+) {
+    UnderlineField(
+        state = state,
+        placeholder = placeholder,
+        modifier = modifier,
+        trailing = {
+            Text(
+                text = actionText,
+                style = TextStyle(
+                    fontSize = 14.sp,
+                    color = if (actionEnabled) Warning else MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = actionEnabled, onClick = onAction)
+                    .padding(vertical = 8.dp),
+            )
+        },
+        keyboardType = KeyboardType.Number,
+        imeAction = imeAction,
+        inputTransformation = digitsOnly(maxLength = 6),
+    )
+}
+
+/** 密码输入：右边是显隐按钮，默认用圆点遮住。 */
+@Composable
+fun PasswordField(
+    state: TextFieldState,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    imeAction: ImeAction = ImeAction.Done,
+) {
+    var visible by rememberSaveable { mutableStateOf(false) }
+
+    UnderlineField(
+        state = state,
+        placeholder = placeholder,
+        modifier = modifier,
+        trailing = {
+            IconButton(
+                onClick = { visible = !visible },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (visible) R.drawable.ic_auth_eye_off else R.drawable.ic_auth_eye,
+                    ),
+                    contentDescription = stringResource(
+                        if (visible) R.string.auth_password_hide else R.string.auth_password_show,
+                    ),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        keyboardType = KeyboardType.Password,
+        imeAction = imeAction,
+        isPassword = !visible,
+    )
+}
+
+/** 普通文本输入，限长，比如昵称。 */
+@Composable
+fun PlainField(
+    state: TextFieldState,
+    placeholder: String,
+    maxLength: Int,
+    modifier: Modifier = Modifier,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Done,
+) {
+    val transformation = remember(maxLength) {
+        InputTransformation.byValue { _, changed -> changed }.maxLength(maxLength)
+    }
+    UnderlineField(
+        state = state,
+        placeholder = placeholder,
+        modifier = modifier,
+        keyboardType = keyboardType,
+        imeAction = imeAction,
+        inputTransformation = transformation,
+    )
+}
+
+/**
+ * 带入场动画的表单页：左上角返回，大标题，下面是表单。
+ * 上滑动画每次进页面播一次；[withFadeIn] 再叠一层淡入。
+ * 整页可滚动并给键盘让位，字段多的页面按钮不会被键盘盖住。
+ */
+@Composable
+fun AuthPage(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    withFadeIn: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    // 进页面只播一次；旋转或进程重建后不再重播
+    var played by rememberSaveable { mutableStateOf(false) }
+    val animationState = remember { MutableTransitionState(played) }
+    LaunchedEffect(Unit) {
+        animationState.targetState = true
+        played = true
+    }
+    val fade = if (withFadeIn) fadeIn(animationSpec = tween(durationMillis = 400)) else EnterTransition.None
+
+    Column(
         modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f))
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .imePadding(),
     ) {
-        Icon(
-            imageVector = Icons.Filled.Warning,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-        )
+        PageTopBar(title = title, onBack = onBack)
+        AnimatedVisibility(
+            visibleState = animationState,
+            modifier = Modifier.weight(1f),
+            enter = slideInVertically(
+                initialOffsetY = { it },
+                animationSpec = tween(durationMillis = 400),
+            ) + fade,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 32.dp)
+                    .padding(top = 16.dp, bottom = 24.dp),
+            ) {
+                content()
+            }
+        }
     }
 }
 
-/** 成功提示条：找回密码发码成功、密码重置成功时用。 */
+/**
+ * 表单下面的一块提示位：本地调试时回显验证码，失败时给出原因。
+ * 没内容时也保留一点高度，报错出现时下面的协议和按钮不会跳。
+ */
 @Composable
-fun AuthNoticeBanner(message: String?, modifier: Modifier = Modifier) {
-    if (message.isNullOrBlank()) return
+fun AuthFormNotice(state: AuthFormState, modifier: Modifier = Modifier, notice: String? = null) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .padding(top = 10.dp),
+    ) {
+        val message = notice ?: state.debugCode?.let { stringResource(R.string.auth_debug_code, it) }
+        if (message != null) {
+            AuthNoticeBanner(message)
+        }
+        val error = state.error
+        if (error != null) {
+            AuthErrorText(error)
+        }
+    }
+}
+
+/** 成功提示条：本地回显验证码、密码重置成功时用。 */
+@Composable
+fun AuthNoticeBanner(message: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(Success.copy(alpha = 0.12f))
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -220,38 +403,93 @@ fun AuthNoticeBanner(message: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** 主按钮下面的一行文字链接：左边忘记密码，右边注册账号。 */
+/** 表单里的失败原因：一行红字，服务器文案原样展示。 */
 @Composable
-fun AuthLinkRow(
-    startText: String,
-    onStart: () -> Unit,
-    endText: String,
-    onEnd: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun AuthErrorText(message: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        TextButton(onClick = onStart) { Text(startText, style = MaterialTheme.typography.bodySmall) }
-        TextButton(onClick = onEnd) { Text(endText, style = MaterialTheme.typography.bodySmall) }
+        Icon(
+            imageVector = Icons.Filled.Warning,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }
 
-/** 底部的协议文案：《用户协议》《隐私政策》可点，直接跳官网。 */
+/**
+ * 主按钮下面的一行文字入口，比如「去注册 | 忘记密码」。
+ * 传了 [onMessage] 时左边也是一个可点的按钮，中间用竖线隔开；不传就是一句灰字加一个可点的动作。
+ */
 @Composable
-fun AuthAgreement(modifier: Modifier = Modifier) {
+fun AuthTextLinks(
+    message: String,
+    action: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    onMessage: (() -> Unit)? = null,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onMessage != null) {
+            TextButton(
+                onClick = onMessage,
+                colors = ButtonDefaults.textButtonColors(contentColor = muted),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Text(message, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            }
+            Text(
+                text = "|",
+                style = MaterialTheme.typography.bodyMedium,
+                color = muted,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        } else {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = muted,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+        TextButton(
+            onClick = onAction,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        ) {
+            Text(
+                text = action,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
+
+/** 协议文案：[prefix] 后面接《用户协议》和《隐私政策》两个可点的链接，点了用浏览器打开官网页面。 */
+@Composable
+fun AuthAgreement(prefix: String, modifier: Modifier = Modifier, centered: Boolean = false) {
     val context = LocalContext.current
-    val prefix = stringResource(R.string.auth_agreement_prefix)
     val connector = stringResource(R.string.auth_agreement_connector)
     val terms = stringResource(R.string.auth_agreement_terms)
     val privacy = stringResource(R.string.auth_agreement_privacy)
     val linkStyles = TextLinkStyles(
-        style = SpanStyle(
-            color = MaterialTheme.colorScheme.secondary,
-            textDecoration = TextDecoration.None,
-        ),
+        style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.None),
     )
 
     fun open(slug: String) {
@@ -285,78 +523,72 @@ fun AuthAgreement(modifier: Modifier = Modifier) {
 
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
         modifier = modifier,
     )
 }
 
-/** 协议勾选行：方框 + 可点协议文案，登录、注册共用。 */
+/**
+ * 登录页的整宽按钮：48dp 高的胶囊。[outlined] 是描边的次要按钮。
+ * 禁用时保留一层淡主色，不用 Material 默认的灰，和品牌色对得上。
+ */
 @Composable
-fun AuthAgreementRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
-        AuthAgreement(modifier = Modifier.weight(1f))
-    }
-}
-
-/** 一行可点的说明文字，比如「已有账号？去登录」。 */
-@Composable
-fun AuthSwitchLine(
+fun AuthButton(
     text: String,
-    action: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    outlined: Boolean = false,
+    enabled: Boolean = true,
+    loading: Boolean = false,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = action,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .clickable(onClick = onClick)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-        )
+    val buttonModifier = modifier
+        .fillMaxWidth()
+        .height(48.dp)
+
+    if (outlined) {
+        // 描边按钮的文字和边框取当正文色用的那一阶品牌色，亮色主题下也看得清
+        val accent = MaterialTheme.colorScheme.secondary
+        OutlinedButton(
+            onClick = onClick,
+            modifier = buttonModifier,
+            enabled = enabled && !loading,
+            shape = CircleShape,
+            border = BorderStroke(1.dp, accent),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = accent),
+        ) {
+            ButtonContent(text = text, loading = loading, color = accent)
+        }
+    } else {
+        val primary = MaterialTheme.colorScheme.primary
+        val onPrimary = MaterialTheme.colorScheme.onPrimary
+        Button(
+            onClick = onClick,
+            modifier = buttonModifier,
+            enabled = enabled && !loading,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = primary,
+                contentColor = onPrimary,
+                disabledContainerColor = primary.copy(alpha = 0.35f),
+                disabledContentColor = onPrimary.copy(alpha = 0.7f),
+            ),
+        ) {
+            ButtonContent(text = text, loading = loading, color = onPrimary)
+        }
     }
 }
 
-/** 登录 / 注册 / 找回密码的方式切换：同一张卡里二选一，不额外占页面高度。 */
 @Composable
-fun AuthModeTabs(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        options.forEachIndexed { index, label ->
-            FilterChip(
-                selected = index == selectedIndex,
-                onClick = { onSelect(index) },
-                label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-                modifier = Modifier.weight(1f),
-            )
-        }
+private fun ButtonContent(text: String, loading: Boolean, color: Color) {
+    if (loading) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(20.dp),
+            strokeWidth = 2.dp,
+            color = color,
+        )
+    } else {
+        Text(text = text, style = MaterialTheme.typography.titleMedium)
     }
 }

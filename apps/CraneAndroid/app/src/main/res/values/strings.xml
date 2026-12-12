@@ -131,13 +131,11 @@
 
     <!-- 设置 -->
     <string name="settings_title">设置</string>
-    <string name="settings_section_about">其他</string>
     <string name="settings_section_developer">开发者</string>
     <string name="settings_environment">运行环境</string>
 
     <!-- 关于 -->
     <string name="about_title">关于我们</string>
-    <string name="about_slogan">CraneStarter 起步模板，核心、导航、拓展三章合一。</string>
 
     <!-- 帮助与反馈 -->
     <string name="help_title">帮助中心</string>
@@ -220,7 +218,6 @@
 
     <!-- 我的：完善版 -->
     <string name="profile_section_service">服务</string>
-    <string name="profile_legal_more">全部合规文件</string>
     <string name="profile_sign_out_title">退出登录</string>
     <string name="profile_sign_out_message">退出后本机登录态会被清除，下次使用需要重新登录。</string>
     <string name="profile_sign_out_confirm">退出</string>
@@ -235,7 +232,6 @@
 
     <!-- 关于我们 -->
     <string name="about_section_support">支持与反馈</string>
-    <string name="about_section_legal">法律与合规</string>
     <string name="about_rate_us">好评支持</string>
     <string name="about_rate_hint">在应用商店给我们打个分</string>
     <string name="error_no_app_store">未检测到可用的应用商店，暂时无法评分</string>
@@ -245,9 +241,7 @@
     <string name="about_feedback_hint">描述问题，我们会跟进处理</string>
     <string name="about_copyright">%1$s · 保留所有权利</string>
 
-    <!-- 设置补充 -->
-    <string name="settings_section_support">支持</string>
-    <string name="settings_section_legal">条款与协议</string>
+    <!-- 设置：清除缓存 -->
     <string name="settings_clear_cache_title">清除缓存</string>
     <string name="settings_clear_cache_message">将删除接口缓存与临时文件，登录态和偏好设置不受影响。</string>
     <string name="settings_cache_cleared">缓存已清除</string>
@@ -285,68 +279,20 @@
     <string name="error_no_browser">没有找到可用的浏览器</string>
     <string name="error_no_mail_app">没有找到可用的邮件应用</string>
 
-    <!-- 账号：登录 / 注册 / 找回密码 -->
-    <string name="auth_login_title">登录</string>
-    <string name="auth_login_subtitle">用账号或邮箱登录，和官网、后台是同一套账号。</string>
-    <string name="auth_account_label">账号或邮箱</string>
-    <string name="auth_account_hint">6–20 个字符的用户名，或注册邮箱</string>
-    <string name="auth_password_label">密码</string>
+    <!-- 账号：登录、注册、重置密码各页共用的零散文案，其余随页面重写一并删除 -->
     <string name="auth_password_hint">至少 8 位，含字母和数字</string>
     <string name="auth_password_show">显示</string>
     <string name="auth_password_hide">隐藏</string>
     <string name="auth_login_action">登录</string>
-    <string name="auth_forgot">忘记密码？</string>
     <string name="auth_register">注册账号</string>
-    <string name="auth_register_title">创建账号</string>
-    <string name="auth_register_subtitle">注册后可直接在 App 与官网登录，密码至少 8 位并包含字母和数字。</string>
-    <string name="auth_username_label">用户名</string>
-    <string name="auth_username_hint">6–20 个字符，不含空格</string>
-    <string name="auth_register_code_label">验证码</string>
-    <string name="auth_register_code_send">发送验证码</string>
-    <string name="auth_register_code_sending">发送中…</string>
-    <string name="auth_register_code_resend">%1$ds 后重发</string>
-    <string name="auth_email_label">邮箱</string>
-    <string name="auth_confirm_password">确认密码</string>
-    <string name="auth_register_action">创建账号</string>
     <string name="auth_register_has_account">已有账号？</string>
     <string name="auth_go_login">去登录</string>
-    <string name="auth_register_done_title">注册成功</string>
-    <string name="auth_register_done_body">账号已创建并自动登录。</string>
-    <string name="auth_register_done_account">欢迎，%1$s</string>
-    <string name="auth_register_done_hint">账号资料可以在「我的」查看，密码可在官网账户页修改。</string>
-    <string name="auth_start">开始使用</string>
-    <string name="auth_reset_title">找回密码</string>
-    <string name="auth_reset_subtitle">用注册邮箱接收 6 位验证码，验证后设置新密码。</string>
-    <string name="auth_send_code">发送验证码</string>
+    <string name="auth_reset_title">重置密码</string>
     <string name="auth_code_label">验证码</string>
-    <string name="auth_code_hint">6 位数字，请尽快使用</string>
-    <string name="auth_new_password">新密码</string>
     <string name="auth_reset_action">重置密码</string>
-    <string name="auth_change_email">换个邮箱</string>
-    <string name="auth_reset_has_account">想起来了？</string>
-    <string name="auth_reset_done_title">密码已重置</string>
-    <string name="auth_reset_done_body">用新密码重新登录即可。</string>
     <string name="auth_reset_done_notice">密码已重置，旧密码已失效。</string>
-    <string name="auth_login_tab_password">密码登录</string>
-    <string name="auth_login_tab_phone">验证码登录</string>
-    <string name="auth_login_phone_subtitle">用手机号接收 6 位验证码登录，无需记密码。</string>
-    <string name="auth_phone_label">手机号</string>
     <string name="auth_phone_hint">11 位手机号</string>
-    <string name="auth_register_tab_email">邮箱注册</string>
-    <string name="auth_register_tab_phone">手机号注册</string>
-    <string name="auth_register_phone_subtitle">用手机号接收验证码注册，注册即登录，密码可以稍后再设。</string>
-    <string name="auth_nickname_optional_label">昵称（选填）</string>
-    <string name="auth_nickname_hint">不填会自动生成「用户xxxx」</string>
-    <string name="auth_reset_tab_email">邮箱找回</string>
-    <string name="auth_reset_tab_phone">手机号找回</string>
-    <string name="auth_reset_phone_subtitle">用注册手机号接收验证码，验证后设置新密码。</string>
-    <string name="auth_reset_code_subtitle">输入收到的 6 位验证码，并设置新密码。</string>
-    <string name="auth_change_phone">换个手机号</string>
     <string name="auth_debug_code">本地调试验证码：%1$s</string>
-    <string name="auth_agree_dialog_title">请先勾选协议</string>
-    <string name="auth_agree_dialog_body">登录前需要勾选并同意《用户协议》与《隐私政策》。</string>
-    <string name="auth_agree_dialog_confirm">同意并继续</string>
-    <string name="auth_agreement_prefix">我已阅读并同意</string>
     <string name="auth_agreement_connector">与</string>
     <string name="auth_agreement_terms">《用户协议》</string>
     <string name="auth_agreement_privacy">《隐私政策》</string>
@@ -364,4 +310,106 @@
     <string name="update_up_to_date">当前已是最新版本</string>
     <string name="update_failed">检查更新失败，请稍后重试</string>
     <string name="auth_session_expired">登录已失效，请重新登录</string>
+
+    <!-- 登录相关页面：入口页、账号密码登录、验证码登录、注册、重置密码 -->
+    <string name="auth_welcome_login">你好，\n欢迎登录 %1$s</string>
+    <string name="auth_welcome_register">你好，\n欢迎注册 %1$s</string>
+    <string name="auth_sms_login">验证码登录</string>
+    <string name="auth_account_login">账号密码登录</string>
+    <string name="auth_other_login_methods">其他登录方式</string>
+    <string name="auth_third_party_wechat">微信</string>
+    <string name="auth_third_party_qq">QQ</string>
+    <string name="auth_third_party_unavailable">%1$s登录暂未开放，请先用其他方式登录</string>
+    <string name="auth_third_party_not_installed">请先安装%1$s，再用它登录</string>
+    <string name="auth_third_party_failed">授权没有完成，请重试</string>
+    <string name="auth_agreement_login_prefix">登录即代表您已阅读并同意</string>
+    <string name="auth_agreement_register_prefix">注册即代表您已阅读并同意</string>
+    <string name="auth_agreement_bind_prefix">绑定即代表您已阅读并同意</string>
+    <!-- 第三方登录第一次使用：绑定手机号 -->
+    <string name="auth_oauth_bind_title">绑定手机号</string>
+    <string name="auth_oauth_bind_greeting">你好，%1$s</string>
+    <string name="auth_oauth_bind_tip">第一次用%1$s登录，验证手机号后即可完成登录</string>
+    <string name="auth_oauth_bind_button">绑定并登录</string>
+    <string name="auth_oauth_expired">授权信息已过期，请重新登录</string>
+    <string name="auth_oauth_back_to_login">返回重新登录</string>
+
+    <!-- 引导页：首次启动时展示，设置里可以再看一遍 -->
+    <string name="guide_skip">跳过</string>
+    <string name="guide_continue">继续</string>
+    <string name="guide_start">开始使用</string>
+    <string name="guide_page_1_title">多端一致</string>
+    <string name="guide_page_1_desc">Android、iOS、鸿蒙共用同一套设计规范和接口，换一个端也是熟悉的样子</string>
+    <string name="guide_page_2_title">常用页面开箱即用</string>
+    <string name="guide_page_2_desc">登录、注册、账号安全、设置这些页面都已经做好，接上你的数据就能用</string>
+    <string name="guide_page_3_title">连的是真实接口</string>
+    <string name="guide_page_3_desc">示例页面调用的都是后端真实接口，配套管理后台，从接口到界面一整套</string>
+    <string name="guide_page_4_title">外观随心换</string>
+    <string name="guide_page_4_desc">明暗外观、九种主题色和中英文随时切换，也可以换成你自己的品牌色</string>
+    <string name="settings_guide">应用引导</string>
+    <string name="auth_phone_code">+86</string>
+    <string name="auth_login_account_hint">请输入用户名、邮箱或手机号</string>
+    <string name="auth_get_code">获取验证码</string>
+    <string name="auth_code_sending">发送中…</string>
+    <string name="auth_code_resend">%1$ds 后重发</string>
+    <string name="auth_go_register">去注册</string>
+    <string name="auth_forgot_password">忘记密码</string>
+    <string name="auth_register_button">注册</string>
+    <string name="auth_nickname_hint">昵称（选填）</string>
+    <string name="auth_reset_account_hint">请输入手机号或邮箱</string>
+    <string name="auth_set_new_password">请设置新密码</string>
+    <string name="auth_confirm_new_password">请确认新密码</string>
+    <string name="auth_reset_tip">重置密码后，请使用新密码登录</string>
+    <string name="auth_error_generic">加载失败，请重试</string>
+
+    <!-- 账号与安全 -->
+    <string name="account_security_title">账号与安全</string>
+    <string name="account_section_profile">账号信息</string>
+    <string name="account_section_security">安全设置</string>
+    <string name="account_username">用户名</string>
+    <string name="account_nickname">昵称</string>
+    <string name="profile_edit_title">编辑个人资料</string>
+    <string name="profile_edit_nickname">编辑昵称</string>
+    <string name="profile_edit_saving">正在保存…</string>
+    <string name="profile_edit_invalid_nickname">请输入 1–50 个字符的昵称</string>
+    <string name="account_phone">手机号</string>
+    <string name="account_security_email">账号邮箱</string>
+    <string name="account_last_login">最近登录</string>
+    <string name="account_not_bound">未绑定</string>
+    <string name="account_change_password">修改密码</string>
+    <string name="account_bind_phone">绑定手机号</string>
+    <string name="account_current_password">请输入当前密码</string>
+    <string name="account_password_changed">密码已修改，请重新登录</string>
+    <string name="account_bind_email">绑定邮箱</string>
+    <string name="account_bind_qq">绑定 QQ</string>
+    <string name="account_bind_wechat">绑定微信</string>
+    <string name="account_bound">已绑定</string>
+    <string name="account_oauth_phone_required">请先绑定手机号</string>
+    <string name="account_binding_success">绑定成功</string>
+    <string name="account_email_hint">请输入邮箱地址</string>
+    <string name="account_delete">注销账号</string>
+    <string name="account_deleted">账号已注销</string>
+    <string name="account_delete_warning">注销后账号无法恢复。请输入用户名 %1$s 和当前密码确认。</string>
+    <string name="account_delete_confirm_name">请输入完整用户名</string>
+
+    <!-- 主题色：Ant Design 的九个预设主色 -->
+    <string name="theme_color_blue">蓝</string>
+    <string name="theme_color_geekblue">极客蓝</string>
+    <string name="theme_color_purple">紫</string>
+    <string name="theme_color_magenta">洋红</string>
+    <string name="theme_color_cyan">青</string>
+    <string name="theme_color_green">绿</string>
+    <string name="theme_color_gold">金</string>
+    <string name="theme_color_orange">橙</string>
+    <string name="theme_color_red">红</string>
+
+    <!-- 设置页分组 -->
+    <string name="settings_section_appearance">外观与语言</string>
+    <string name="settings_dark_mode">夜间模式</string>
+    <string name="settings_theme_color">主题颜色</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_section_general">通用</string>
+
+    <!-- 关于我们：应用信息卡片和协议分组 -->
+    <string name="about_section_privacy">隐私与协议</string>
+    <string name="about_version_value">版本 %1$s</string>
 </resources>

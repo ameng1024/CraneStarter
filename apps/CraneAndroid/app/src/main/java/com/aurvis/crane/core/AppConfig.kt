@@ -24,7 +24,8 @@ object AppConfig {
     val versionCode: Int = BuildConfig.VERSION_CODE
     val applicationId: String = BuildConfig.APPLICATION_ID
 
-    val versionDescription: String = "$versionName ($versionCode)"
+    /** 页面上和反馈、邮件正文里写的版本号：只写版本名，不带构建号。 */
+    val versionDescription: String = versionName
 
     /** 官网域名：合规文件、官网入口都从这里拼，换域名只改这一处。 */
     val webBaseUrl: String = "https://crane.aurvis.com.cn"

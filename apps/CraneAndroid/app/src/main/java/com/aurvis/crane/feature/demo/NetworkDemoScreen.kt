@@ -127,7 +127,7 @@ fun NetworkDemoScreen(
                         if (index < items.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 2.dp).fillMaxWidth(),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
                     }

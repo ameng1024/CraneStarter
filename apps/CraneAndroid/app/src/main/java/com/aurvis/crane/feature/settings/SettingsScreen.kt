@@ -1,22 +1,21 @@
 package com.aurvis.crane.feature.settings
 
-import android.widget.Toast
-import androidx.compose.foundation.clickable
+import android.text.format.Formatter
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -29,8 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,30 +43,38 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aurvis.crane.BuildConfig
 import com.aurvis.crane.R
 import com.aurvis.crane.app.AppContainer
+import com.aurvis.crane.core.design.ChoiceOption
+import com.aurvis.crane.core.design.ChoiceSheet
 import com.aurvis.crane.core.design.CraneCard
 import com.aurvis.crane.core.design.CraneSpacing
-import com.aurvis.crane.core.design.DocumentRow
 import com.aurvis.crane.core.design.InfoRow
-import com.aurvis.crane.core.design.SectionHeader
-import com.aurvis.crane.core.design.SettingsRow
-import com.aurvis.crane.core.design.Success
+import com.aurvis.crane.core.design.PageTopBar
+import com.aurvis.crane.core.design.ListRow
+import com.aurvis.crane.core.design.ListRowDivider
+import com.aurvis.crane.core.design.SectionTitle
+import com.aurvis.crane.core.design.swatch
 import com.aurvis.crane.core.design.titleRes
 import com.aurvis.crane.core.settings.AppSettings
-import com.aurvis.crane.core.web.WebLinks
-import com.aurvis.crane.core.web.openWebPage
-import com.aurvis.crane.feature.demo.DemoHeader
+import com.aurvis.crane.core.settings.AppAppearance
+import com.aurvis.crane.core.settings.AppLanguage
+import com.aurvis.crane.core.settings.AppThemeColor
 import kotlinx.coroutines.launch
 
 /**
- * 设置页：外观、语言、缓存，加支持、协议与关于入口。
- * 清缓存先弹确认，完成后用 Snackbar 反馈，不静默改动数据。
+ * 设置页，分三组卡片：账号与安全；外观与语言（夜间模式、主题颜色、语言）；
+ * 通用（清除缓存、意见反馈、帮助中心、检查更新、关于应用）。
+ * 三个外观选项都从底部弹层里选，选完立刻生效并存到本机。
+ * 协议文件不在这里重复列，统一收在「关于我们」。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     container: AppContainer,
     checkingUpdate: Boolean,
     onCheckUpdate: () -> Unit,
+    onOpenAccountSecurity: () -> Unit,
     onOpenHelp: () -> Unit,
+    onOpenGuide: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
     onBack: () -> Unit,
@@ -81,18 +90,21 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val clearedMessage = stringResource(R.string.settings_cache_cleared)
-    var confirmClearCache by remember { mutableStateOf(false) }
-
-    fun openLegal(slug: String) {
-        if (!context.openWebPage(WebLinks.legalUrl(slug))) {
-            Toast.makeText(context, R.string.error_no_browser, Toast.LENGTH_SHORT).show()
-        }
-    }
+    var confirmClearCache by rememberSaveable { mutableStateOf(false) }
+    var showAppearanceSheet by rememberSaveable { mutableStateOf(false) }
+    var showThemeColorSheet by rememberSaveable { mutableStateOf(false) }
+    var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            PageTopBar(
+                title = stringResource(R.string.settings_title),
+                onBack = onBack,
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         Column(
@@ -101,150 +113,119 @@ fun SettingsScreen(
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = CraneSpacing.screen)
-                .padding(top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
+                .padding(top = 4.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            DemoHeader(title = stringResource(R.string.settings_title), onBack = onBack)
+            CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                ListRow(
+                    title = stringResource(R.string.account_security_title),
+                    onClick = onOpenAccountSecurity,
+                )
+            }
 
-            SettingsCards(
-                settings = settings,
-                cacheSize = cacheSize,
-                onAppearanceChange = { appearance ->
-                    scope.launch { container.settings.setAppearance(appearance) }
-                },
-                onLanguageChange = { language ->
-                    // 只写偏好；MainActivity 会把带 locale 的 Context 提供给整个组合。
-                    scope.launch { container.settings.setLanguage(language) }
-                },
-                onClearCache = { confirmClearCache = true },
+            SectionTitle(
+                text = stringResource(R.string.settings_section_appearance),
+                modifier = Modifier.padding(top = 12.dp),
             )
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeader(stringResource(R.string.settings_section_support))
-
-                CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                    SettingsRow(
-                        icon = Icons.Filled.Info,
-                        title = stringResource(R.string.profile_service_help),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onOpenHelp)
-                            .padding(horizontal = CraneSpacing.card, vertical = 13.dp),
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 62.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                    )
-                    SettingsRow(
-                        icon = Icons.Filled.Edit,
-                        title = stringResource(R.string.profile_service_feedback),
-                        tint = Success,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onOpenFeedback)
-                            .padding(horizontal = CraneSpacing.card, vertical = 13.dp),
-                    )
-                }
+            CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                ListRow(
+                    title = stringResource(R.string.settings_dark_mode),
+                    trailingText = stringResource(settings.appearance.titleRes),
+                    onClick = { showAppearanceSheet = true },
+                )
+                ListRowDivider()
+                ListRow(
+                    title = stringResource(R.string.settings_theme_color),
+                    trailing = { ColorDot(settings.themeColor.swatch()) },
+                    onClick = { showThemeColorSheet = true },
+                )
+                ListRowDivider()
+                ListRow(
+                    title = stringResource(R.string.settings_language),
+                    trailingText = stringResource(settings.language.titleRes),
+                    onClick = { showLanguageSheet = true },
+                )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeader(stringResource(R.string.settings_section_legal))
-
-                CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                    DocumentRow(
-                        title = stringResource(R.string.legal_user_agreement),
-                        onClick = { openLegal("user-agreement") },
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = CraneSpacing.card),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                    )
-                    DocumentRow(
-                        title = stringResource(R.string.legal_privacy_policy),
-                        onClick = { openLegal("privacy-policy") },
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = CraneSpacing.card),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                    )
-                    DocumentRow(
-                        title = stringResource(R.string.profile_legal_more),
-                        onClick = onOpenAbout,
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeader(stringResource(R.string.settings_section_about))
-
-                CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
-                    SettingsRow(
-                        icon = Icons.Filled.Settings,
-                        title = stringResource(R.string.profile_service_about),
-                        subtitle = container.config.versionDescription,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onOpenAbout)
-                            .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 62.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                    )
-                    SettingsRow(
-                        icon = Icons.Filled.Refresh,
-                        title = stringResource(R.string.settings_check_update),
-                        subtitle = if (checkingUpdate) {
-                            stringResource(R.string.settings_check_update_running)
-                        } else {
-                            container.config.versionDescription
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = !checkingUpdate, onClick = onCheckUpdate)
-                            .padding(horizontal = CraneSpacing.card, vertical = 12.dp),
-                    )
-                }
+            SectionTitle(
+                text = stringResource(R.string.settings_section_general),
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            CraneCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                ListRow(
+                    title = stringResource(R.string.extension_clear_cache),
+                    trailingText = Formatter.formatShortFileSize(context, cacheSize),
+                    onClick = { confirmClearCache = true },
+                )
+                ListRowDivider()
+                ListRow(
+                    title = stringResource(R.string.profile_service_feedback),
+                    onClick = onOpenFeedback,
+                )
+                ListRowDivider()
+                ListRow(
+                    title = stringResource(R.string.profile_service_help),
+                    onClick = onOpenHelp,
+                )
+                ListRowDivider()
+                ListRow(
+                    title = stringResource(R.string.settings_guide),
+                    onClick = onOpenGuide,
+                )
+                ListRowDivider()
+                ListRow(
+                    title = stringResource(R.string.settings_check_update),
+                    trailingText = if (checkingUpdate) {
+                        stringResource(R.string.settings_check_update_running)
+                    } else {
+                        container.config.versionDescription
+                    },
+                    // 检查中不响应点击，也不显示箭头
+                    onClick = if (checkingUpdate) null else onCheckUpdate,
+                )
+                ListRowDivider()
+                ListRow(
+                    title = stringResource(R.string.profile_service_about),
+                    onClick = onOpenAbout,
+                )
             }
 
             if (BuildConfig.DEBUG) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader(stringResource(R.string.settings_section_developer))
-
-                    CraneCard {
-                        InfoRow(
-                            label = stringResource(R.string.settings_environment),
-                            value = stringResource(container.config.environment.titleRes()),
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                        )
-                        InfoRow(
-                            label = stringResource(R.string.home_api_base_url),
-                            value = container.config.apiBaseUrl
-                                .ifBlank { stringResource(R.string.not_configured) },
-                            monospaced = true,
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                        )
-                        InfoRow(
-                            label = stringResource(R.string.home_bundle_id),
-                            value = container.config.applicationId,
-                            monospaced = true,
-                        )
-                    }
+                SectionTitle(
+                    text = stringResource(R.string.settings_section_developer),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                CraneCard {
+                    val labelStyle = MaterialTheme.typography.bodyLarge
+                    InfoRow(
+                        label = stringResource(R.string.settings_environment),
+                        value = stringResource(container.config.environment.titleRes()),
+                        labelStyle = labelStyle,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    InfoRow(
+                        label = stringResource(R.string.home_api_base_url),
+                        value = container.config.apiBaseUrl
+                            .ifBlank { stringResource(R.string.not_configured) },
+                        monospaced = true,
+                        labelStyle = labelStyle,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                    )
+                    InfoRow(
+                        label = stringResource(R.string.home_bundle_id),
+                        value = container.config.applicationId,
+                        monospaced = true,
+                        labelStyle = labelStyle,
+                    )
                 }
             }
 
-            Text(
-                text = stringResource(R.string.app_version_footer, container.config.versionDescription),
-                modifier = Modifier.padding(horizontal = 4.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 
@@ -274,4 +255,55 @@ fun SettingsScreen(
             },
         )
     }
+
+    if (showAppearanceSheet) {
+        ChoiceSheet(
+            title = stringResource(R.string.settings_dark_mode),
+            options = AppAppearance.entries.map { ChoiceOption(it, stringResource(it.titleRes)) },
+            selected = settings.appearance,
+            onSelect = { appearance ->
+                showAppearanceSheet = false
+                scope.launch { container.settings.setAppearance(appearance) }
+            },
+            onDismiss = { showAppearanceSheet = false },
+        )
+    }
+    if (showThemeColorSheet) {
+        ChoiceSheet(
+            title = stringResource(R.string.settings_theme_color),
+            options = AppThemeColor.entries.map {
+                ChoiceOption(it, stringResource(it.titleRes), it.swatch())
+            },
+            selected = settings.themeColor,
+            onSelect = { themeColor ->
+                showThemeColorSheet = false
+                scope.launch { container.settings.setThemeColor(themeColor) }
+            },
+            onDismiss = { showThemeColorSheet = false },
+        )
+    }
+    if (showLanguageSheet) {
+        ChoiceSheet(
+            title = stringResource(R.string.settings_language),
+            options = AppLanguage.entries.map { ChoiceOption(it, stringResource(it.titleRes)) },
+            selected = settings.language,
+            onSelect = { language ->
+                showLanguageSheet = false
+                // 只写偏好；MainActivity 会把带 locale 的 Context 提供给整个组合。
+                scope.launch { container.settings.setLanguage(language) }
+            },
+            onDismiss = { showLanguageSheet = false },
+        )
+    }
+}
+
+/** 主题颜色那一行尾部的小圆点。 */
+@Composable
+private fun ColorDot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(20.dp)
+            .clip(CircleShape)
+            .background(color),
+    )
 }

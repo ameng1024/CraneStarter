@@ -136,7 +136,7 @@ fun DatabaseDemoScreen(
                         }
                         if (index < notes.lastIndex) {
                             HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                color = MaterialTheme.colorScheme.outlineVariant,
                             )
                         }
                     }

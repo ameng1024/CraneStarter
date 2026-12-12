@@ -2,6 +2,7 @@ package com.aurvis.crane.core.settings
 
 import android.content.Context
 import androidx.annotation.StringRes
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -14,9 +15,30 @@ import kotlinx.coroutines.flow.map
 data class AppSettings(
     val appearance: AppAppearance = AppAppearance.System,
     val language: AppLanguage = AppLanguage.System,
+    val themeColor: AppThemeColor = AppThemeColor.Blue,
+    /** 看没看过引导页。没看过的话启动时先展示，看完或跳过后记下来。 */
+    val guideCompleted: Boolean = false,
 ) {
     companion object {
         val Default = AppSettings()
+    }
+}
+
+/** 主题色，取 Ant Design 的九个预设主色；取值见 `core/design/BrandPalettes.kt`。 */
+enum class AppThemeColor(val storageValue: String, @StringRes val titleRes: Int) {
+    Blue("blue", R.string.theme_color_blue),
+    GeekBlue("geekblue", R.string.theme_color_geekblue),
+    Purple("purple", R.string.theme_color_purple),
+    Magenta("magenta", R.string.theme_color_magenta),
+    Cyan("cyan", R.string.theme_color_cyan),
+    Green("green", R.string.theme_color_green),
+    Gold("gold", R.string.theme_color_gold),
+    Orange("orange", R.string.theme_color_orange),
+    Red("red", R.string.theme_color_red);
+
+    companion object {
+        fun from(raw: String?): AppThemeColor =
+            entries.firstOrNull { it.storageValue == raw } ?: Blue
     }
 }
 
@@ -54,11 +76,21 @@ class SettingsStore(private val context: Context) {
             AppSettings(
                 appearance = AppAppearance.from(preferences[KEY_APPEARANCE]),
                 language = AppLanguage.from(preferences[KEY_LANGUAGE]),
+                themeColor = AppThemeColor.from(preferences[KEY_THEME_COLOR]),
+                guideCompleted = preferences[KEY_GUIDE_COMPLETED] ?: false,
             )
         }
 
     suspend fun setAppearance(appearance: AppAppearance) {
         context.dataStore.edit { it[KEY_APPEARANCE] = appearance.storageValue }
+    }
+
+    suspend fun setGuideCompleted(done: Boolean) {
+        context.dataStore.edit { it[KEY_GUIDE_COMPLETED] = done }
+    }
+
+    suspend fun setThemeColor(themeColor: AppThemeColor) {
+        context.dataStore.edit { it[KEY_THEME_COLOR] = themeColor.storageValue }
     }
 
     suspend fun setLanguage(language: AppLanguage) {
@@ -68,5 +100,7 @@ class SettingsStore(private val context: Context) {
     private companion object {
         val KEY_APPEARANCE = stringPreferencesKey("appearance")
         val KEY_LANGUAGE = stringPreferencesKey("language")
+        val KEY_THEME_COLOR = stringPreferencesKey("theme_color")
+        val KEY_GUIDE_COMPLETED = booleanPreferencesKey("guide_completed")
     }
 }

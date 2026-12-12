@@ -1,220 +1,219 @@
 package com.aurvis.crane.feature.auth
 
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aurvis.crane.R
-import com.aurvis.crane.core.design.CraneCard
-import com.aurvis.crane.core.design.PrimaryButton
-import com.aurvis.crane.core.design.SecondaryButton
-
-/** 登录方式：密码（账号/邮箱）或手机号验证码。 */
-private enum class LoginMode { Password, Phone }
+import com.aurvis.crane.core.design.PageTopBar
 
 /**
- * 登录页：密码登录走 `POST /api/v1/auth/login`（audience=web），
- * 验证码登录走 `POST /api/v1/auth/phone/code` + `/auth/phone/login`。
- * 成功后 Token 与账号摘要写进 SessionStore，页面直接返回调用方。
+ * 登录入口页：Logo 从上方落下来，底部的入口区从下方升上去。
+ * 验证码登录是主按钮，账号密码登录是描边按钮，下面是第三方登录和协议。
+ *
+ * 微信、QQ 走的是真实登录：SDK 授权后把凭据交给后端核实。这个身份第一次使用时要先绑定手机号，
+ * 由 [onOpenBindPhone] 去绑定页。没配 AppID 的渠道点了给提示。
  */
 @Composable
 fun LoginScreen(
     repository: AuthRepository,
+    thirdPartyLogin: ThirdPartyLogin,
     onBack: () -> Unit,
-    onOpenRegister: () -> Unit,
-    onOpenReset: () -> Unit,
-    onSignedIn: () -> Unit,
+    onOpenSmsLogin: () -> Unit,
+    onOpenAccountLogin: () -> Unit,
+    onOpenBindPhone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel: LoginViewModel = viewModel(
-        factory = viewModelFactory { initializer { LoginViewModel(repository) } },
+    val viewModel: ThirdPartyLoginViewModel = viewModel(
+        factory = viewModelFactory { initializer { ThirdPartyLoginViewModel(repository, thirdPartyLogin) } },
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var modeIndex by remember { mutableIntStateOf(0) }
-    var account by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var agreed by remember { mutableStateOf(false) }
-    var showAgreeDialog by remember { mutableStateOf(false) }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val mode = if (modeIndex == 1) LoginMode.Phone else LoginMode.Password
-
-    LaunchedEffect(state.signedIn) {
-        if (state.signedIn) onSignedIn()
-    }
-    // 本地未配短信通道时后端回显 debug_code，直接填进输入框，省得手抄
-    LaunchedEffect(state.debugCode) {
-        state.debugCode?.let { code = it }
+    val context = LocalContext.current
+    // 拉起授权要用宿主 Activity。只认根视图的 Context：应用为了切语言会把 LocalContext 换成一份
+    // 和 Activity 没有链条关系的 Context，LocalActivity 的默认查找也会因此落空
+    val activity = LocalView.current.context.activityOrNull()
+    // 进页面只播一次入场动画；旋转或进程重建后不再重播
+    var played by rememberSaveable { mutableStateOf(false) }
+    val animationState = remember { MutableTransitionState(played) }
+    LaunchedEffect(Unit) {
+        animationState.targetState = true
+        played = true
     }
 
-    AuthScaffold(
-        title = stringResource(R.string.auth_login_title),
-        subtitle = stringResource(
-            if (mode == LoginMode.Phone) R.string.auth_login_phone_subtitle else R.string.auth_login_subtitle,
-        ),
-        onBack = onBack,
-        modifier = modifier,
+    LaunchedEffect(state.bindRequired) {
+        if (state.bindRequired) {
+            viewModel.consumeBindRequired()
+            onOpenBindPhone()
+        }
+    }
+
+    // 没拿到凭据的原因用 Toast 提示一次；用户自己取消的就不打扰了
+    val failure = state.failure
+    val failureText = when (failure?.reason) {
+        ThirdPartyFailure.NotConfigured ->
+            context.getString(R.string.auth_third_party_unavailable, failure.provider.label())
+        ThirdPartyFailure.NotInstalled ->
+            context.getString(R.string.auth_third_party_not_installed, failure.provider.label())
+        ThirdPartyFailure.Failed -> context.getString(R.string.auth_third_party_failed)
+        ThirdPartyFailure.Cancelled, null -> null
+    }
+    LaunchedEffect(failure) {
+        if (failure != null) {
+            failureText?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            viewModel.consumeFailure()
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
     ) {
-        AuthModeTabs(
-            options = listOf(
-                stringResource(R.string.auth_login_tab_password),
-                stringResource(R.string.auth_login_tab_phone),
-            ),
-            selectedIndex = modeIndex,
-            onSelect = { index ->
-                if (index != modeIndex) {
-                    modeIndex = index
-                    viewModel.clearError()
-                }
-            },
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AnimatedVisibility(
+                visibleState = animationState,
+                enter = slideInVertically(
+                    initialOffsetY = { -it },
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow,
+                    ),
+                ),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.brand_mark),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(top = 80.dp, bottom = 30.dp)
+                        .size(120.dp)
+                        .clip(MaterialTheme.shapes.extraLarge),
+                )
+            }
 
-        CraneCard {
-            if (mode == LoginMode.Password) {
-                AuthField(
-                    value = account,
-                    onValueChange = { account = it },
-                    label = stringResource(R.string.auth_account_label),
-                    keyboardType = KeyboardType.Email,
-                    hint = stringResource(R.string.auth_account_hint),
-                )
-                Spacer(Modifier.height(12.dp))
-                AuthField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = stringResource(R.string.auth_password_label),
-                    isPassword = true,
-                    imeAction = ImeAction.Done,
-                )
-            } else {
-                AuthField(
-                    value = phone,
-                    onValueChange = { input -> phone = input.filter { it.isDigit() }.take(11) },
-                    label = stringResource(R.string.auth_phone_label),
-                    keyboardType = KeyboardType.Phone,
-                    hint = stringResource(R.string.auth_phone_hint),
-                )
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            Spacer(modifier = Modifier.weight(1f))
+
+            AnimatedVisibility(
+                visibleState = animationState,
+                enter = slideInVertically(
+                    initialOffsetY = { it },
+                    animationSpec = tween(durationMillis = 500, delayMillis = 100),
+                ),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AuthField(
-                        value = code,
-                        onValueChange = { input -> code = input.filter { it.isDigit() }.take(6) },
-                        label = stringResource(R.string.auth_code_label),
-                        keyboardType = KeyboardType.Number,
-                        modifier = Modifier.weight(1f),
+                    AuthButton(
+                        text = stringResource(R.string.auth_sms_login),
+                        onClick = onOpenSmsLogin,
                     )
-                    SecondaryButton(
-                        text = when {
-                            state.cooldown > 0 -> stringResource(R.string.auth_register_code_resend, state.cooldown)
-                            state.sendingCode -> stringResource(R.string.auth_register_code_sending)
-                            else -> stringResource(R.string.auth_register_code_send)
-                        },
-                        onClick = {
-                            keyboard?.hide()
-                            viewModel.sendPhoneCode(phone)
-                        },
-                        enabled = state.cooldown == 0 && !state.sendingCode,
+                    Spacer(modifier = Modifier.height(32.dp))
+                    AuthButton(
+                        text = stringResource(R.string.auth_account_login),
+                        onClick = onOpenAccountLogin,
+                        outlined = true,
                     )
-                }
-                if (state.debugCode != null) {
-                    Spacer(Modifier.height(8.dp))
-                    AuthNoticeBanner(stringResource(R.string.auth_debug_code, state.debugCode.orEmpty()))
-                }
-            }
+                    Spacer(modifier = Modifier.height(48.dp))
+                    Text(
+                        text = stringResource(R.string.auth_other_login_methods),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
 
-            if (state.error != null) {
-                Spacer(Modifier.height(12.dp))
-                AuthErrorBanner(state.error)
-            }
-
-            AuthAgreementRow(
-                checked = agreed,
-                onCheckedChange = { agreed = it },
-                modifier = Modifier.padding(top = 4.dp),
-            )
-
-            Spacer(Modifier.height(10.dp))
-            PrimaryButton(
-                text = stringResource(R.string.auth_login_action),
-                onClick = {
-                    if (!agreed) {
-                        showAgreeDialog = true
-                    } else {
-                        keyboard?.hide()
-                        if (mode == LoginMode.Password) {
-                            viewModel.submit(account, password)
-                        } else {
-                            viewModel.submitPhone(phone, code)
-                        }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            space = 64.dp,
+                            alignment = Alignment.CenterHorizontally,
+                        ),
+                    ) {
+                        ThirdPartyLoginButton(
+                            icon = R.drawable.ic_login_wechat,
+                            name = stringResource(R.string.auth_third_party_wechat),
+                            onClick = { viewModel.login(activity, ThirdPartyProvider.WeChat) },
+                        )
+                        ThirdPartyLoginButton(
+                            icon = R.drawable.ic_login_qq,
+                            name = stringResource(R.string.auth_third_party_qq),
+                            onClick = { viewModel.login(activity, ThirdPartyProvider.QQ) },
+                        )
                     }
-                },
-                modifier = Modifier.height(50.dp),
-                loading = state.submitting,
-            )
+
+                    AuthAgreement(
+                        prefix = stringResource(R.string.auth_agreement_login_prefix),
+                        centered = true,
+                        modifier = Modifier.padding(top = 32.dp),
+                    )
+                }
+            }
         }
 
-        AuthLinkRow(
-            startText = stringResource(R.string.auth_forgot),
-            onStart = onOpenReset,
-            endText = stringResource(R.string.auth_register),
-            onEnd = onOpenRegister,
-        )
+        PageTopBar(title = null, onBack = onBack)
     }
+}
 
-    if (showAgreeDialog) {
-        AlertDialog(
-            onDismissRequest = { showAgreeDialog = false },
-            title = { Text(stringResource(R.string.auth_agree_dialog_title)) },
-            text = { Text(stringResource(R.string.auth_agree_dialog_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        agreed = true
-                        showAgreeDialog = false
-                        keyboard?.hide()
-                        if (mode == LoginMode.Password) {
-                            viewModel.submit(account, password)
-                        } else {
-                            viewModel.submitPhone(phone, code)
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.auth_agree_dialog_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAgreeDialog = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+/** 第三方登录入口：图标在上、名字在下。 */
+@Composable
+private fun ThirdPartyLoginButton(icon: Int, name: String, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(onClick = onClick) {
+            Image(
+                painter = painterResource(icon),
+                contentDescription = name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(32.dp),
+            )
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

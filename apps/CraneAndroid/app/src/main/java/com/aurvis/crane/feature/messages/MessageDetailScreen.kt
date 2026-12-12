@@ -28,7 +28,7 @@ import com.aurvis.crane.core.design.CraneSpacing
 import com.aurvis.crane.core.design.ErrorState
 import com.aurvis.crane.core.design.LoadingState
 import com.aurvis.crane.core.network.ApiError
-import com.aurvis.crane.feature.demo.DemoHeader
+import com.aurvis.crane.core.design.PageTopBar
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,50 +44,52 @@ fun MessageDetailScreen(
     onSignIn: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = CraneSpacing.screen).padding(top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
-    ) {
-        DemoHeader(title = stringResource(R.string.messages_detail), onBack = onBack)
-        if (token.isNullOrBlank()) {
-            SignInPrompt(onSignIn)
-            return
-        }
-
-        val viewModel: MessageDetailViewModel = viewModel(
-            key = "message-$messageId-${token.hashCode()}",
-            factory = viewModelFactory { initializer { MessageDetailViewModel(repository, messageId) } },
-        )
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        val message = state.message
-        val error = state.error
-        LaunchedEffect(message?.readAt) {
-            if (message?.readAt != null) onMessageRead(message.id)
-        }
-
-        when {
-            state.signInRequired -> SignInPrompt(onSignIn)
-            message != null -> Column(
-                modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(message.title, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    formatTime(message.createdAt),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(message.content, style = MaterialTheme.typography.bodyLarge)
-                if (error == R.string.messages_read_failed) {
-                    Text(stringResource(R.string.messages_read_failed), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = viewModel::markRead) { Text(stringResource(R.string.retry)) }
-                }
+    Column(modifier = Modifier.fillMaxSize()) {
+        PageTopBar(title = stringResource(R.string.messages_detail), onBack = onBack)
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = CraneSpacing.screen).padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(CraneSpacing.section),
+        ) {
+            if (token.isNullOrBlank()) {
+                SignInPrompt(onSignIn)
+                return
             }
-            error != null -> ErrorState(
-                message = stringResource(error),
-                onRetry = if (error == R.string.messages_not_found) null else viewModel::load,
+
+            val viewModel: MessageDetailViewModel = viewModel(
+                key = "message-$messageId-${token.hashCode()}",
+                factory = viewModelFactory { initializer { MessageDetailViewModel(repository, messageId) } },
             )
-            else -> LoadingState()
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val message = state.message
+            val error = state.error
+            LaunchedEffect(message?.readAt) {
+                if (message?.readAt != null) onMessageRead(message.id)
+            }
+
+            when {
+                state.signInRequired -> SignInPrompt(onSignIn)
+                message != null -> Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(message.title, style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        formatTime(message.createdAt),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(message.content, style = MaterialTheme.typography.bodyLarge)
+                    if (error == R.string.messages_read_failed) {
+                        Text(stringResource(R.string.messages_read_failed), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = viewModel::markRead) { Text(stringResource(R.string.retry)) }
+                    }
+                }
+                error != null -> ErrorState(
+                    message = stringResource(error),
+                    onRetry = if (error == R.string.messages_not_found) null else viewModel::load,
+                )
+                else -> LoadingState()
+            }
         }
     }
 }

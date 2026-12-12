@@ -63,6 +63,7 @@ import com.aurvis.crane.core.design.Success
 import com.aurvis.crane.core.design.titleRes
 import com.aurvis.crane.core.design.Warning
 import com.aurvis.crane.core.settings.AppAppearance
+import com.aurvis.crane.core.settings.AppThemeColor
 import com.aurvis.crane.core.settings.AppLanguage
 import com.aurvis.crane.core.settings.AppSettings
 import com.aurvis.crane.feature.settings.SettingsCards
@@ -120,6 +121,9 @@ fun PlaygroundScreen(
             cacheSize = cacheSize,
             onAppearanceChange = { appearance ->
                 scope.launch { container.settings.setAppearance(appearance) }
+            },
+            onThemeColorChange = { themeColor ->
+                scope.launch { container.settings.setThemeColor(themeColor) }
             },
             onLanguageChange = { language ->
                 // 只写偏好；MainActivity 会把带 locale 的 Context 提供给整个组合。
@@ -277,13 +281,14 @@ private fun ExtensionSection(
     settings: AppSettings,
     cacheSize: Long,
     onAppearanceChange: (AppAppearance) -> Unit,
+    onThemeColorChange: (AppThemeColor) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onClearCache: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeader(stringResource(R.string.section_extension))
 
-        // 拓展章第一行是屏幕适配示例，下面是和「我的 → 设置」共用的三张卡。
+        // 拓展章第一行是屏幕适配示例，下面是主题、主题颜色、语言、清缓存四张卡。
         DemoRowsCard(
             rows = listOf(
                 DemoRowSpec(
@@ -296,11 +301,11 @@ private fun ExtensionSection(
             ),
         )
 
-        // 主题、语言、清缓存三张卡和「我的 → 设置」共用一份实现。
         SettingsCards(
             settings = settings,
             cacheSize = cacheSize,
             onAppearanceChange = onAppearanceChange,
+            onThemeColorChange = onThemeColorChange,
             onLanguageChange = onLanguageChange,
             onClearCache = onClearCache,
         )
@@ -328,7 +333,7 @@ private fun DemoRowsCard(
             if (divided && index < rows.lastIndex) {
                 HorizontalDivider(
                     modifier = Modifier.padding(start = 62.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                 )
             }
         }
@@ -348,7 +353,7 @@ private fun DemoRow(spec: DemoRowSpec) {
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(spec.tint.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {

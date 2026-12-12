@@ -1,16 +1,20 @@
 package com.aurvis.crane.feature.settings
 
 import android.text.format.Formatter
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -31,27 +35,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.aurvis.crane.R
 import com.aurvis.crane.core.design.CraneCard
 import com.aurvis.crane.core.design.CraneSpacing
 import com.aurvis.crane.core.design.SettingsRow
 import com.aurvis.crane.core.design.Warning
+import com.aurvis.crane.core.design.swatch
 import com.aurvis.crane.core.settings.AppAppearance
 import com.aurvis.crane.core.settings.AppLanguage
 import com.aurvis.crane.core.settings.AppSettings
+import com.aurvis.crane.core.settings.AppThemeColor
 
 /**
- * 主题、语言、清除缓存三张卡：能力页的拓展章节和「我的」设置页共用这一份实现，
- * 避免两处各写一套开关，改一处即可。
+ * 能力页「拓展」一章用的四张卡：主题、主题颜色、语言、清除缓存。
+ * 这里直接把开关摆在卡片上，方便逐个演示；「我的 → 设置」是另一套列表式的呈现，不共用。
  */
 @Composable
 fun SettingsCards(
     settings: AppSettings,
     cacheSize: Long,
     onAppearanceChange: (AppAppearance) -> Unit,
+    onThemeColorChange: (AppThemeColor) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onClearCache: () -> Unit,
     modifier: Modifier = Modifier,
@@ -91,6 +101,19 @@ fun SettingsCards(
             }
         }
 
+        CraneCard {
+            Text(
+                text = stringResource(R.string.settings_theme_color),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ThemeColorDots(
+                selected = settings.themeColor,
+                onSelect = onThemeColorChange,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+
         CraneCard(contentPadding = PaddingValues(CraneSpacing.card)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -113,8 +136,8 @@ fun SettingsCards(
                     DropdownMenu(
                         expanded = languageExpanded,
                         onDismissRequest = { languageExpanded = false },
-                        shape = RoundedCornerShape(14.dp),
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        shape = MaterialTheme.shapes.extraSmall,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         AppLanguage.entries.forEach { language ->
                             DropdownMenuItem(
@@ -148,6 +171,50 @@ fun SettingsCards(
                     )
                 },
             )
+        }
+    }
+}
+
+/**
+ * 一排主题色小圆点，均分一行。选中的那颗外面多一圈同色的浅底。
+ * 每颗按单选项暴露给无障碍服务，读出来是颜色名。
+ */
+@Composable
+fun ThemeColorDots(
+    selected: AppThemeColor,
+    onSelect: (AppThemeColor) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppThemeColor.entries.forEach { color ->
+            val tint = color.swatch()
+            val label = stringResource(color.titleRes)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(if (color == selected) tint.copy(alpha = 0.18f) else Color.Transparent)
+                    .selectable(
+                        selected = color == selected,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(color) },
+                    )
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Spacer(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(tint),
+                )
+            }
         }
     }
 }
