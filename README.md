@@ -12,7 +12,7 @@
 | 环境配置（Debug/Release） | `AppConfig` | `AppConfig` + BuildConfig | `AppConfig` |
 | 网络层（统一 `code/message/data` 契约） | `APIClient` actor | `ApiClient` + OkHttp | `HttpClient` |
 | Token 存储 | Keychain + `SessionStore` | DataStore + `SessionStore` | Preferences + `SessionStore` |
-| 账号体系 | `Core/Auth` + `Features/Profile/LoginView`（仅登录） | `feature/auth`（登录 / 注册 / 重置密码 / 账号安全） | `core/AuthRepository` + `pages/LoginPage`（仅登录） |
+| 账号体系 | `Core/Auth` + `Features/Profile/LoginView`（仅登录） | `feature/auth`（登录 / 注册 / 重置密码 / 账号安全） | `pages/LoginPage`、`AccountForm`、`AccountPage`（登录 / 注册 / 找回 / 安全） |
 | 401 统一处理 | `APIClient` 回调 → 清 Token + 顶部提示 | `ApiClient` 回调 → 清 DataStore + Snackbar | `HttpClient` 回调 → 清 Preferences + 我的页提示条 |
 | 偏好设置 | `SettingsStore` | `SettingsStore` | `SettingsStore` |
 | 外观（跟随系统/浅色/深色） | ✅ | ✅ | ✅ |
@@ -69,11 +69,12 @@
 
 - 能力 `pages/CapabilitiesPage`：核心（工程信息 + 网络四态、分页、本地存储）、导航（带参跳转、结果回传、登录）、拓展（`SettingsCards` 三张卡）。
 - 组件 / 业务 `pages/ComponentsPage`、`pages/BusinessPage`：陈列位，暂时留空。
-- 我的 `pages/ProfilePage`：未登录点卡片进登录页，登录后展示昵称、已登录状态与退出登录；下面是设置、帮助中心、意见反馈、关于我们。
-- 账号 `pages/LoginPage`：**原生端只做登录**，密码 / 验证码两种方式；底部「忘记密码」「注册」通过 `WebLinks` 拉起浏览器打开官网，App 内没有注册页与找回页（路由表里也不再有 `register` / `resetPassword`）。登录前必须勾选协议（未勾会弹窗确认，确认后自动勾选并继续），接口与校验都在 `core/AuthRepository`；Token 落 Preferences，昵称单独存一份只用于展示。
-- 设置 `pages/SettingsPage`：主题、语言、清缓存与能力页拓展章节共用 `components/SettingsCards`；调试包额外显示环境、API、Bundle ID。
-- 帮助 `pages/HelpPage`：就地展开的常见问题 + 邮件联系（`mailto:` 拉起系统邮件，邮箱取 `AppConfig.supportEmail`）。
-- 意见反馈 `pages/FeedbackPage`：描述 + 联系方式，提交走 `POST /api/v1/feedback`，失败保留已填内容。
+- 我的 `pages/ProfilePage` 提供登录、注册、消息和常用服务。登录后显示昵称、邮箱与角色，点账号卡进入个人资料，退出前需确认。
+- 账号 `pages/LoginPage` 和 `pages/AccountForm` 提供密码登录、验证码登录、手机号注册及手机或邮箱找回密码。登录和注册需要手动勾选协议。协议正文由 `OnlinePage` 在应用内联网加载。
+- 资料与安全 `pages/AccountPage` 支持查看账号资料、修改昵称、绑定手机或邮箱、修改密码及注销账号。[华为、微信和 QQ 登录](apps/CraneHarmonyOS/LOGIN.md)需先配置平台应用标识和服务端凭据。
+- 消息 `pages/InboxPage` 支持未读角标、分页、详情、单条和全部已读。
+- 设置 `pages/SettingsPage` 包括外观、主题色、语言、缓存、账号安全、使用指南与检查更新。浅色模式默认白底，深色模式使用独立资源。
+- 帮助中心提供五项常见问题、意见反馈、官网及邮件入口。反馈提交到 `POST /api/v1/feedback`，正文为 8 至 800 字，联系方式最多 120 字。失败时保留内容。
 - 示例页 `pages/demo/`：网络四态（含模拟空数据开关）、分页（滚到底自动续页）、本地存储（Preferences 计数 + FileCache 读写）、带参跳转、结果回传。
 - 路由名与参数包集中在 `pages/Index.ets`：二级页用 `pushPathByName` 压栈，`NavDestination` 自带返回；结果回传走 `pushPathByName` 的 `onPop` 回调 + `pop(result)`。
 - 登录态 `SessionStore` 改成 `@ObservedV2` + `@Trace`，登录/退出后能力页与我的页自动刷新；401 清完 Token 会在我的页顶部留一条「登录已失效」提示，点「知道了」收起。
