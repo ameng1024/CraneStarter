@@ -4,23 +4,23 @@ import "time"
 
 // PlanView 客户端付费墙套餐。不含其他渠道的商品 ID。
 type PlanView struct {
-	PlanKey         string   `json:"plan_key"`
-	Name            string   `json:"name"`
-	Description     string   `json:"description"`
-	OriginalPrice   int64    `json:"original_price"`
-	SalePrice       int64    `json:"sale_price"`
-	PointsPrice     int64    `json:"points_price"`
-	Type            string   `json:"type"`
-	DurationDays    int      `json:"duration_days"`
-	EntitlementKeys []string `json:"entitlement_keys"`
+	PlanKey         string        `json:"plan_key"`
+	Name            string        `json:"name"`
+	Description     string        `json:"description"`
+	OriginalPrice   int64         `json:"original_price"`
+	SalePrice       int64         `json:"sale_price"`
+	PointsPrice     int64         `json:"points_price"`
+	Type            string        `json:"type"`
+	DurationDays    int           `json:"duration_days"`
+	EntitlementKeys []string      `json:"entitlement_keys"`
 	Benefits        []BenefitView `json:"benefits"`
-	ChannelSku      string   `json:"channel_sku,omitempty"`
+	ChannelSku      string        `json:"channel_sku,omitempty"`
 }
 
 // BenefitView 是付费墙展示用的权益文案。Key 仍用于客户端判断功能，名称和说明用于用户展示。
 type BenefitView struct {
 	Key         string `json:"key"`
-	Name       string `json:"name"`
+	Name        string `json:"name"`
 	Description string `json:"description"`
 }
 
