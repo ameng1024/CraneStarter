@@ -1,5 +1,5 @@
 # 生产镜像：编译阶段与运行阶段分离
-FROM golang:1.24-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 RUN apk add --no-cache git ca-certificates
 

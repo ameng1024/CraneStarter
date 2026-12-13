@@ -69,7 +69,7 @@ gin-template/
 
 ### 前置要求
 
-- Go 1.21+
+- Go 1.27.5（由 `go.mod` 的 `toolchain` 行指定，较低版本的 `go` 会自动下载切换）
 - PostgreSQL 15+
 - Redis 7+ (可选)
 

@@ -35,5 +35,8 @@ func NewRedis(cfg *config.Config) *redis.Client {
 		ReadTimeout:  800 * time.Millisecond,
 		WriteTimeout: 800 * time.Millisecond,
 		PoolSize:     10,
+		// go-redis 新版本每次拨号各算一次 DialTimeout，默认拨 5 次；
+		// 只拨一次才能保住上面说的 800ms。
+		DialerRetries: 1,
 	})
 }
