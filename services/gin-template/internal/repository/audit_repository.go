@@ -12,14 +12,14 @@ import (
 
 // AuditFilter 审计日志筛选条件
 type AuditFilter struct {
-	Module   string
-	Action   string
-	Actor    string
-	Keyword  string
-	StartAt  *time.Time
-	EndAt    *time.Time
-	Offset   int
-	Limit    int
+	Module  string
+	Action  string
+	Actor   string
+	Keyword string
+	StartAt *time.Time
+	EndAt   *time.Time
+	Offset  int
+	Limit   int
 }
 
 // AuditRepository 审计日志仓储

@@ -44,11 +44,11 @@ type MediaStatsResponse struct {
 
 // ListMediaResponse 媒体素材列表
 type ListMediaResponse struct {
-	Page     int                    `json:"page"`
-	PageSize int                    `json:"page_size"`
-	Total    int64                  `json:"total"`
-	Stats    *MediaStatsResponse    `json:"stats"`
-	List     []*MediaAssetResponse  `json:"list"`
+	Page     int                   `json:"page"`
+	PageSize int                   `json:"page_size"`
+	Total    int64                 `json:"total"`
+	Stats    *MediaStatsResponse   `json:"stats"`
+	List     []*MediaAssetResponse `json:"list"`
 }
 
 // MediaIDRequest 媒体素材 ID

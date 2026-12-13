@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 const COOKIE_NAME = "crane_session";
 const MAX_AGE = 60 * 60 * 24; // 与后端 JWT 有效期一致：24 小时
 
+function apiBase() {
+  return process.env.API_INTERNAL_BASE || process.env.API_PROXY_TARGET || "http://127.0.0.1:18080";
+}
+
 function cookieOptions() {
   return {
     httpOnly: true,
@@ -37,10 +41,9 @@ export async function POST(request: Request) {
 export async function DELETE() {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (token) {
-    const base = process.env.API_INTERNAL_BASE || process.env.API_PROXY_TARGET || "http://127.0.0.1:18080";
     // Always expire the browser cookie even when the service is temporarily offline.
     try {
-      await fetch(`${base}/api/v1/auth/logout`, {
+      await fetch(`${apiBase()}/api/v1/auth/logout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",

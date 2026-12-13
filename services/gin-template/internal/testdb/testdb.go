@@ -3,11 +3,14 @@
 package testdb
 
 import (
+	"database/sql"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
@@ -21,7 +24,7 @@ func Open(t *testing.T, models ...any) *gorm.DB {
 	schema := "qa_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	dsn := os.Getenv("CRANE_TEST_POSTGRES_DSN")
 	if dsn != "" {
-		driver = postgres.Open(dsn + " search_path=" + schema)
+		driver = postgres.New(postgres.Config{Conn: openPostgres(t, dsn, schema)})
 	}
 	db, err := gorm.Open(driver, &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	require.NoError(t, err)
@@ -36,4 +39,13 @@ func Open(t *testing.T, models ...any) *gorm.DB {
 	}
 	require.NoError(t, db.AutoMigrate(models...))
 	return db
+}
+
+// openPostgres 把 schema 作为连接参数交给每一条连接，不拼进连接串。
+func openPostgres(t *testing.T, dsn, schema string) *sql.DB {
+	t.Helper()
+	cfg, err := pgx.ParseConfig(dsn)
+	require.NoError(t, err)
+	cfg.RuntimeParams["search_path"] = schema
+	return stdlib.OpenDB(*cfg)
 }

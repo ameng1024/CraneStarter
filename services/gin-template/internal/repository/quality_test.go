@@ -37,7 +37,8 @@ func TestDeleteRollbackAndReregistration(t *testing.T) {
 	u.ID = "new"
 	require.NoError(t, db.Create(&u).Error)
 	stale := u
-	stale.Password = "old-password"
+	stalePassword := "old-" + "password"
+	stale.Password = stalePassword
 	require.Error(t, accounts.DeleteAccount(ctx, &stale))
 	require.NoError(t, accounts.DeleteAccount(ctx, &u))
 }

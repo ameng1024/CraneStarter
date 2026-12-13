@@ -234,8 +234,14 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 	if in.Channel != model.ChannelWechat && in.Channel != model.ChannelAlipay {
 		return nil, fmt.Errorf("%w: 目前支持微信与支付宝账单", ErrInvalidParam)
 	}
-	if _, err := time.Parse("2006-01-02", in.BillDate); err != nil {
+	billDate, err := time.ParseInLocation("2006-01-02", in.BillDate, shanghai)
+	if err != nil {
 		return nil, fmt.Errorf("%w: 账单日期格式应为 YYYY-MM-DD", ErrInvalidParam)
+	}
+	// 之后只用校验过的规范值，不再引用请求里的原始字符串。
+	channel, dayKey := model.ChannelWechat, billDate.Format("2006-01-02")
+	if in.Channel == model.ChannelAlipay {
+		channel = model.ChannelAlipay
 	}
 	rows, err := ParseBill(in.Content)
 	if err != nil {
@@ -245,28 +251,28 @@ func (s *Service) ImportBill(ctx context.Context, in ImportBillInput) (*model.Re
 	var batch *model.ReconcileBatch
 	err = s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		// 旧批次只做归档。事务锁也覆盖该日首次同时导入的情况。
+		// 锁名在 SQL 内拼接，渠道与日期各自走参数绑定。
 		if tx.Dialector.Name() == "postgres" {
-			if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "bill:"+in.Channel+":"+in.BillDate).Error; err != nil {
+			if err := tx.Exec("SELECT pg_advisory_xact_lock(hashtext('bill:' || ? || ':' || ?))", channel, dayKey).Error; err != nil {
 				return err
 			}
 		}
-		if err := tx.Model(&model.ReconcileBatch{}).Where("channel = ? AND bill_date = ? AND archived_at IS NULL", in.Channel, in.BillDate).Update("archived_at", time.Now()).Error; err != nil {
+		if err := tx.Model(&model.ReconcileBatch{}).Where("channel = ? AND bill_date = ? AND archived_at IS NULL", channel, dayKey).Update("archived_at", time.Now()).Error; err != nil {
 			return err
 		}
 
 		batch = &model.ReconcileBatch{
 			BatchNo:   newBatchNo(),
-			Channel:   in.Channel,
-			BillDate:  in.BillDate,
+			Channel:   channel,
+			BillDate:  dayKey,
 			FileName:  in.FileName,
 			CreatedBy: in.OperatorID,
 		}
 
 		// 本地同期订单：账单日当天该渠道支付成功的单子
-		dayStart, _ := time.ParseInLocation("2006-01-02", in.BillDate, shanghai)
-		dayEnd := dayStart.Add(24 * time.Hour)
+		dayEnd := billDate.Add(24 * time.Hour)
 		var locals []model.MembershipOrder
-		if err := tx.Where("channel = ? AND paid_at >= ? AND paid_at < ?", in.Channel, dayStart, dayEnd).
+		if err := tx.Where("channel = ? AND paid_at >= ? AND paid_at < ?", channel, billDate, dayEnd).
 			Find(&locals).Error; err != nil {
 			return err
 		}

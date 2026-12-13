@@ -43,7 +43,7 @@ MAILTO=ops@example.com
 * * * * * /usr/bin/python3 /opt/crane/check-availability.py https://example.com/ready /var/lib/crane-monitor/production.json
 ```
 
-脚本检查 HTTP 和业务状态。默认连续三次失败输出一次异常，持续异常保持安静，恢复后输出一次恢复。`--threshold` 可以调整连续失败次数。`/ready` 包含数据库检查，`/health` 只检查服务是否响应。先手动运行并检查状态文件中的 `down` 和 `failures`，再用本机模拟服务测试告警和恢复。运行 `python3 scripts/test_check_availability.py` 可在服务端目录执行离线回归。脚本不会自动配置计划任务。
+脚本检查 HTTP 和业务状态。默认连续三次失败输出一次异常，持续异常保持安静，恢复后输出一次恢复。`--threshold` 可以调整连续失败次数。`/ready` 包含数据库检查，`/health` 只检查服务是否响应。先手动运行并检查状态文件中的 `down` 和 `failures`，再用本机模拟服务测试告警和恢复。脚本默认只探测公网的 http/https 地址，回环、内网和保留地址会被拒绝；用本机模拟服务或监测内网地址时加 `--allow-private`。运行 `python3 scripts/test_check_availability.py` 可在服务端目录执行离线回归。脚本不会自动配置计划任务。
 
 ## 消息与工单
 
