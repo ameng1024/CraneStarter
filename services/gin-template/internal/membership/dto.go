@@ -13,7 +13,15 @@ type PlanView struct {
 	Type            string   `json:"type"`
 	DurationDays    int      `json:"duration_days"`
 	EntitlementKeys []string `json:"entitlement_keys"`
+	Benefits        []BenefitView `json:"benefits"`
 	ChannelSku      string   `json:"channel_sku,omitempty"`
+}
+
+// BenefitView 是付费墙展示用的权益文案。Key 仍用于客户端判断功能，名称和说明用于用户展示。
+type BenefitView struct {
+	Key         string `json:"key"`
+	Name       string `json:"name"`
+	Description string `json:"description"`
 }
 
 // EntitlementView 客户端权益状态

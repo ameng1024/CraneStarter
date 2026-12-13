@@ -6069,6 +6069,20 @@ const docTemplate = `{
                 }
             }
         },
+        "membership.BenefitView": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
         "membership.CustomerInfoResponse": {
             "type": "object",
             "properties": {
@@ -6167,6 +6181,12 @@ const docTemplate = `{
         "membership.PlanView": {
             "type": "object",
             "properties": {
+                "benefits": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/membership.BenefitView"
+                    }
+                },
                 "channel_sku": {
                     "type": "string"
                 },

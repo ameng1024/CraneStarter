@@ -1524,6 +1524,15 @@ definitions:
       username:
         type: string
     type: object
+  membership.BenefitView:
+    properties:
+      description:
+        type: string
+      key:
+        type: string
+      name:
+        type: string
+    type: object
   membership.CustomerInfoResponse:
     properties:
       active_keys:
@@ -1588,6 +1597,10 @@ definitions:
     type: object
   membership.PlanView:
     properties:
+      benefits:
+        items:
+          $ref: '#/definitions/membership.BenefitView'
+        type: array
       channel_sku:
         type: string
       description:
