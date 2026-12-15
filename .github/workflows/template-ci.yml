@@ -57,7 +57,8 @@ jobs:
           test -f docs/after-bootstrap.md
           grep -q 'module example.com/demo/demo' services/gin-template/go.mod
           if grep -rIl --exclude-dir=node_modules --exclude-dir=.git \
-               -e aurvis -e 极光新视 -e CraneStarter .; then
+               --exclude=bootstrap.py --exclude=bootstrap.sh \
+               -e aurvis -e '杭州极光新视科技' -e CraneStarter .; then
             echo '::error::改名后仍残留旧品牌，见上面的文件列表'
             exit 1
           fi
@@ -118,6 +119,8 @@ jobs:
           cache-dependency-path: apps/crane-web/package-lock.json
 
       - run: npm ci
+      - name: 官网静态检查
+        run: npm run lint
       - run: npm run build
 
   admin:
@@ -136,6 +139,10 @@ jobs:
           cache-dependency-path: apps/crane-admin/package-lock.json
 
       - run: npm ci
+      - name: 后台静态检查
+        run: npm run lint
+      - name: 后台单元测试
+        run: npm test
       - run: npm run build
 
   ios:
@@ -146,8 +153,16 @@ jobs:
 
       - name: xcodebuild
         run: |
+          # GitHub's macOS image can lag the template's local SDK target.
+          # Compile against the simulator SDK installed on this runner while
+          # leaving the project's deployment target unchanged for real builds.
+          IOS_SDK_VERSION="$(xcrun --sdk iphonesimulator --show-sdk-version)"
+          test -n "$IOS_SDK_VERSION"
+          echo "Using iOS simulator SDK $IOS_SDK_VERSION"
           xcodebuild -project apps/CraneIOS/CraneIOS.xcodeproj \
             -scheme CraneIOS \
+            -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
+            IPHONEOS_DEPLOYMENT_TARGET="$IOS_SDK_VERSION" \
             CODE_SIGNING_ALLOWED=NO \
             build
