@@ -139,6 +139,8 @@ jobs:
           cache-dependency-path: apps/crane-admin/package-lock.json
 
       - run: npm ci
+      - name: 安装 Playwright Chromium
+        run: npx playwright install --with-deps chromium
       - name: 后台静态检查
         run: npm run lint
       - name: 后台单元测试
@@ -147,7 +149,7 @@ jobs:
 
   ios:
     name: iOS 编译
-    runs-on: macos-latest
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
 
